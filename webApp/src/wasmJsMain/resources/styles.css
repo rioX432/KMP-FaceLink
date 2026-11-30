@@ -1,0 +1,86 @@
+:root {
+  font: 1rem/1.55 system-ui, sans-serif;
+  color: #f4f3ed;
+  background: #141719;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  max-width: 46rem;
+  padding: clamp(1.25rem, 6vw, 4rem);
+  margin-inline: auto;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 3.8rem);
+  font-weight: 640;
+  letter-spacing: -.045em;
+}
+
+p, dt {
+  color: #b8c2c4;
+}
+
+header {
+  margin-bottom: 2rem;
+}
+
+section {
+  background: #1c2224;
+  border: 1px solid #394649;
+  border-radius: 1rem;
+  padding: clamp(1rem, 4vw, 1.75rem);
+}
+
+.camera, .controls, dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+
+button {
+  padding: .55rem .9rem;
+  border: 1px solid #566467;
+  border-radius: .55rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+#start:not(:disabled) {
+  background: #b2ead5;
+  border-color: #b2ead5;
+  color: #132320;
+}
+
+button:disabled {
+  opacity: .52;
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid #b2ead5;
+  outline-offset: 3px;
+}
+
+dl {
+  margin: 1.25rem 0 0;
+}
+
+dl > div {
+  padding-block: .6rem;
+  border-top: 1px solid #394649;
+}
+
+dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

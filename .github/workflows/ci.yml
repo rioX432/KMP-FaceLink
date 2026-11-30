@@ -127,8 +127,10 @@ jobs:
           unzip -q xcodegen.zip -d "$RUNNER_TEMP/xcodegen"
           echo "$RUNNER_TEMP/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
 
-      - name: Setup pinned OpenSeeFace models for JVM contract tests
-        run: ./scripts/setup-openseeface-models.sh
+      - name: Set up pinned face models for SDK contract tests
+        run: |
+          ./scripts/setup-openseeface-models.sh
+          bash scripts/setup-face-landmarker-model.sh
 
       - name: Verify SDK contracts and public-safety boundary
         run: ./gradlew sdkQualityCheck

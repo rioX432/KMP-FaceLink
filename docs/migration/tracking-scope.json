@@ -1,0 +1,24 @@
+{
+  "modules": [
+    {"name": "kmp-facelink", "scope": "retain", "maven": true, "swiftProduct": "KMPFaceLink"},
+    {"name": "kmp-facelink-avatar", "scope": "retain", "maven": true, "swiftProduct": "KMPFaceLinkAvatar"},
+    {"name": "kmp-facelink-actions", "scope": "extract-recording", "maven": true, "swiftProduct": "KMPFaceLinkActions"},
+    {"name": "kmp-facelink-voice", "scope": "retire", "maven": true, "swiftProduct": "KMPFaceLinkVoice"},
+    {"name": "kmp-facelink-llm", "scope": "retire", "maven": true, "swiftProduct": "KMPFaceLinkLlm"},
+    {"name": "kmp-facelink-pipeline", "scope": "retire", "maven": true, "swiftProduct": "KMPFaceLinkPipeline"},
+    {"name": "kmp-facelink-networking", "scope": "retain", "maven": true, "swiftProduct": "KMPFaceLinkNetworking"},
+    {"name": "kmp-facelink-vmc", "scope": "retain", "maven": true, "swiftProduct": "KMPFaceLinkVMC"},
+    {"name": "kmp-facelink-ifm", "scope": "retain", "maven": true, "swiftProduct": "KMPFaceLinkIFM"},
+    {"name": "kmp-facelink-stream", "scope": "retain", "maven": true, "swiftProduct": null},
+    {"name": "kmp-facelink-vts", "scope": "retain", "maven": true, "swiftProduct": null},
+    {"name": "kmp-facelink-interact", "scope": "retire", "maven": true, "swiftProduct": "KMPFaceLinkInteract"},
+    {"name": "kmp-facelink-capture", "scope": "internal", "maven": false, "swiftProduct": null},
+    {"name": "kmp-facelink-compose", "scope": "retain", "maven": true, "swiftProduct": null},
+    {"name": "kmp-facelink-bom", "scope": "retain", "maven": true, "swiftProduct": null},
+    {"name": "sampleShared", "scope": "sample", "maven": false, "swiftProduct": null},
+    {"name": "androidApp", "scope": "sample", "maven": false, "swiftProduct": null},
+    {"name": "captureApp", "scope": "internal", "maven": false, "swiftProduct": null},
+    {"name": "desktopApp", "scope": "sample", "maven": false, "swiftProduct": null},
+    {"name": "webApp", "scope": "sample", "maven": false, "swiftProduct": null}
+  ]
+}

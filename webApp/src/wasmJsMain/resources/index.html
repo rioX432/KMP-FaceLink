@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>KMP-FaceLink · Web</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script>
+    globalThis.__faceLinkVision = import("./vendor/vision_bundle.mjs");
+    globalThis.__faceLinkVisionWasmRoot = new URL("./vendor/wasm", location.href).href;
+  </script>
+  <script type="module" src="./KMP-FaceLink-webApp.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>KMP-FaceLink</h1>
+      <p>Browser face tracking. Camera frames stay on this device.</p>
+    </header>
+    <section aria-label="Camera">
+      <div class="camera">
+        <strong id="status" role="status">Loading tracker…</strong>
+        <div class="controls">
+          <button id="start" disabled>Start camera</button>
+          <button id="stop" disabled>Stop</button>
+        </div>
+      </div>
+      <dl>
+        <div><dt>Tracking</dt><dd id="observation">—</dd></div>
+        <div><dt>Input</dt><dd id="input-size">—</dd></div>
+        <div><dt>Left blink</dt><dd id="eyeBlinkLeft">—</dd></div>
+        <div><dt>Right blink</dt><dd id="eyeBlinkRight">—</dd></div>
+        <div><dt>Jaw open</dt><dd id="jawOpen">—</dd></div>
+      </dl>
+    </section>
+  </main>
+</body>
+</html>

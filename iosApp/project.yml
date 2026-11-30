@@ -48,6 +48,7 @@ targets:
     info:
       path: FaceLink/Info.plist
       properties:
+        CADisableMinimumFrameDurationOnPhone: true
         NSCameraUsageDescription: "Face tracking requires camera access"
         UIRequiredDeviceCapabilities:
           - arkit

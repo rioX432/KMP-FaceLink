@@ -22,7 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Pin JVM OpenSeeFace FP32 inputs to one upstream revision and verify model digests and ONNX contracts before camera access; unqualified INT8 output is no longer selected at runtime
 
 ### Fixed
-- Supply the frame-pacing setting required by Compose in the iOS sample
+- Supply Compose's iOS frame-pacing setting and display unsupported face-tracking errors
 - Align JavaCV and its native presets to restore OpenCV video input on Apple silicon
 - Initialize Web Face Landmarker with the host fileset and release camera resources on stop and error
 - Use browser monotonic submission timestamps and schedule inference on new video frames

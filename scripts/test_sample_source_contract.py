@@ -108,6 +108,15 @@ class SampleSourceContractTest(unittest.TestCase):
         self.assertIn("CADisableMinimumFrameDurationOnPhone: true", project)
         self.assertIs(plist.get("CADisableMinimumFrameDurationOnPhone"), True)
 
+    def test_ios_face_sample_start_can_report_exceptions_to_swift(self) -> None:
+        config = self._read(
+            "sampleShared/src/iosMain/kotlin/io/github/kmpfacelink/sample/ui/"
+            "SampleTrackerConfigs.kt"
+        )
+        _, face_session = config.split("public class IosFaceSampleSession", maxsplit=1)
+        face_session, _ = face_session.split("public class IosHandSampleSession", maxsplit=1)
+        self.assertIn("@Throws(Exception::class)\n    public suspend fun start()", face_session)
+
     def test_active_ios_sample_uses_single_kotlin_native_umbrella(self) -> None:
         project_spec = self._read("iosApp/project.yml")
         checked_project = self._read("iosApp/FaceLink.xcodeproj/project.pbxproj")

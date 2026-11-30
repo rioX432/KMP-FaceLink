@@ -14,19 +14,20 @@ import io.github.kmpfacelink.model.TrackerOperationStatus
 import io.github.kmpfacelink.model.filterByActive
 import io.github.kmpfacelink.util.FaceLinkLogger
 import io.github.kmpfacelink.util.GazeEstimator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.js.JsAny
+import kotlin.js.Promise
 
 /**
  * Face tracker for Wasm/JS that uses MediaPipe Tasks Vision FaceLandmarker.
@@ -45,6 +46,7 @@ internal class MediaPipeWasmFaceTracker(
     private val mutableTrackingData = MutableSharedFlow<FaceTrackingData>(
         replay = 1,
         extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     override val trackingData: Flow<FaceTrackingData> = mutableTrackingData.asSharedFlow()
 
@@ -54,48 +56,62 @@ internal class MediaPipeWasmFaceTracker(
     private val _errorMessage = MutableStateFlow<String?>(null)
     override val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
-    private var landmarker: JsFaceLandmarker? = null
-    private var mediaStream: JsMediaStream? = null
-    private var videoElement: JsVideoElement? = null
-    private var trackingScope: CoroutineScope? = null
-    private var trackingJob: Job? = null
-    private var released = false
-    private var frameCounter = 0
-    private var activeBackend: GpuBackend = GpuBackend.NONE
+    private class Session {
+        var landmarker: JsFaceLandmarker? = null
+        var stream: JsMediaStream? = null
+        var cameraEndListener: JsAny? = null
+        var video: JsVideoElement? = null
+        var job: Job? = null
+        var lastVideoTime: Double = -1.0
+        var lastInferenceTimeMs: Double = -1.0
+    }
+
+    private var session: Session? = null
+    private var cameraFacing: CameraFacing = config.cameraFacing
 
     override suspend fun start() {
         checkNotReleased("start")
         if (_state.value == TrackingState.TRACKING || _state.value == TrackingState.STARTING) return
 
+        val starting = Session()
+        session = starting
         _state.value = TrackingState.STARTING
         _errorMessage.value = null
 
         try {
-            initializeAndTrack()
+            initializeAndTrack(starting)
+        } catch (cancelled: CancellationException) {
+            if (session === starting) stopSession(TrackingState.STOPPED)
+            throw cancelled
         } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
-            FaceLinkLogger.e(TAG, "Failed to start face tracking", e)
-            _errorMessage.value = e.message ?: "Unknown error starting face tracking"
-            _state.value = TrackingState.ERROR
+            failSession(starting, "Failed to start face tracking", e)
         }
     }
 
-    private suspend fun initializeAndTrack() {
+    private suspend fun initializeAndTrack(starting: Session) {
         val backend = resolveBackend()
-        activeBackend = backend
+        if (session !== starting) return
         val delegate = WebGpuCapability.resolveDelegate(backend)
         FaceLinkLogger.d(TAG, "Initializing FaceLandmarker with delegate=$delegate (backend=$backend)")
+        initializeLandmarker(starting, delegate)
+        val landmarker = starting.landmarker ?: return
 
-        val lm = createLandmarkerWithFallback(delegate)
-        landmarker = lm
-
-        val stream = awaitJsPromise<JsMediaStream>(getUserMediaJs())
-        mediaStream = stream
-
-        val video = awaitJsPromise<JsVideoElement>(createVideoElementJs(stream))
-        videoElement = video
+        val facingMode = if (cameraFacing == CameraFacing.FRONT) "user" else "environment"
+        awaitResource(starting, getFaceCameraJs(facingMode), ::stopMediaStreamJs) { starting.stream = it }
+        val stream = starting.stream ?: return
+        starting.cameraEndListener = listenForVideoTrackEndJs(stream) {
+            if (!hasLiveVideoTrackJs(stream)) {
+                failSession(starting, "Face tracking stopped", IllegalStateException("Camera stream ended"))
+            }
+        }
+        check(hasLiveVideoTrackJs(stream)) { "Camera stream ended" }
+        awaitResource(starting, createVideoElementJs(stream), ::removeVideoElementJs) { starting.video = it }
+        val video = starting.video ?: return
 
         _state.value = TrackingState.TRACKING
-        startTrackingLoop(lm, video)
+        starting.job = CoroutineScope(Dispatchers.Default).launch {
+            runTrackingLoop(starting, landmarker, video)
+        }
     }
 
     private suspend fun resolveBackend(): GpuBackend = when (config.performanceConfig.inferenceDelegate) {
@@ -105,61 +121,80 @@ internal class MediaPipeWasmFaceTracker(
         -> WebGpuCapability.detect()
     }
 
-    private suspend fun createLandmarkerWithFallback(delegate: String): JsFaceLandmarker =
+    private suspend fun initializeLandmarker(starting: Session, delegate: String) {
         try {
-            awaitJsPromise(
-                createFaceLandmarkerJs(
-                    config.modelAssetPath,
-                    config.detectionConfig.maxFaces,
-                    delegate,
-                ),
-            )
+            awaitLandmarker(starting, delegate)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
-            if (delegate != CPU_DELEGATE) {
-                FaceLinkLogger.w(TAG, "GPU delegate failed, falling back to CPU", e)
-                activeBackend = GpuBackend.NONE
-                awaitJsPromise(
-                    createFaceLandmarkerJs(
-                        config.modelAssetPath,
-                        config.detectionConfig.maxFaces,
-                        CPU_DELEGATE,
-                    ),
-                )
-            } else {
-                throw e
-            }
+            if (session !== starting) return
+            if (delegate == CPU_DELEGATE) throw e
+            FaceLinkLogger.w(TAG, "GPU delegate failed, falling back to CPU", e)
+            awaitLandmarker(starting, CPU_DELEGATE)
         }
+    }
 
-    private fun startTrackingLoop(lm: JsFaceLandmarker, video: JsVideoElement) {
-        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-        trackingScope = scope
-        trackingJob = scope.launch {
-            runTrackingLoop(lm, video)
+    private suspend fun awaitLandmarker(starting: Session, delegate: String) {
+        val detection = config.detectionConfig
+        val promise = createFaceLandmarkerJs(
+            modelUrl = config.modelAssetPath,
+            maxFaces = detection.maxFaces,
+            delegate = delegate,
+            minDetectionConfidence = detection.minDetectionConfidence,
+            minPresenceConfidence = detection.minPresenceConfidence,
+            minTrackingConfidence = detection.minTrackingConfidence,
+        )
+        awaitResource(starting, promise, ::closeFaceLandmarkerJs) { starting.landmarker = it }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun <T : JsAny> awaitResource(
+        starting: Session,
+        promise: Promise<JsAny?>,
+        dispose: (T) -> Unit,
+        install: (T) -> Unit,
+    ) {
+        // The browser promise can complete after the requesting coroutine has been cancelled.
+        val registered = promise.then<JsAny?> { result ->
+            val resource = checkNotNull(result) as T
+            if (session === starting) install(resource) else dispose(resource)
+            result
         }
+        awaitJsPromise<JsAny?>(registered)
     }
 
     private suspend fun runTrackingLoop(
+        running: Session,
         lm: JsFaceLandmarker,
         video: JsVideoElement,
     ) {
-        val scope = trackingScope ?: return
-        while (scope.isActive && _state.value == TrackingState.TRACKING) {
-            processFrame(lm, video)
-            awaitAnimationFrame()
+        try {
+            while (session === running) {
+                val mediaTime = awaitFaceVideoFrame(video)
+                processFrame(running, lm, video, mediaTime)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+            failSession(running, "Face tracking stopped", e)
         }
     }
 
-    private fun processFrame(lm: JsFaceLandmarker, video: JsVideoElement) {
-        frameCounter++
-        val timestamp = frameCounter
-        val jsResult = detectForVideoJs(lm, video, timestamp) ?: return
+    private fun processFrame(running: Session, lm: JsFaceLandmarker, video: JsVideoElement, videoTime: Double) {
+        if (videoTime < 0 || videoTime == running.lastVideoTime) return
+        val submissionTimeMs = browserMonotonicTimeMsJs()
+        if (submissionTimeMs <= running.lastInferenceTimeMs) return
+        running.lastVideoTime = videoTime
+        running.lastInferenceTimeMs = submissionTimeMs
+        val jsResult = detectForVideoJs(lm, video, submissionTimeMs) ?: return
 
         @Suppress("UNCHECKED_CAST", "UNCHECKED_CAST_TO_EXTERNAL_INTERFACE")
         val result = jsResult as JsFaceLandmarkerResult
         val faceCount = getResultFaceCountJs(result)
+        val timestamp = submissionTimeMs.toLong()
 
         if (faceCount == 0) {
-            mutableTrackingData.tryEmit(FaceTrackingData.notTracking(timestamp.toLong()))
+            mutableTrackingData.tryEmit(FaceTrackingData.notTracking(timestamp))
             return
         }
 
@@ -170,24 +205,19 @@ internal class MediaPipeWasmFaceTracker(
         result: JsFaceLandmarkerResult,
         faceCount: Int,
         video: JsVideoElement,
-        timestamp: Int,
+        timestamp: Long,
     ) {
-        val rawPrimaryBlendShapes = WasmResultMapper.extractBlendShapes(result, 0)
-        val primaryBlendShapes = rawPrimaryBlendShapes.filterByActive(config.activeBlendShapes)
-        val primaryLandmarks = WasmResultMapper.extractLandmarks(result, 0)
-        val primaryTransform = WasmResultMapper.extractHeadTransform(result, 0)
-        val primaryGaze = GazeEstimator.estimate(rawPrimaryBlendShapes)
-
         val faces = buildTrackedFaces(result, faceCount)
+        val primary = faces.first()
 
         val data = FaceTrackingData(
-            blendShapes = primaryBlendShapes,
-            headTransform = primaryTransform,
-            gazeData = primaryGaze,
-            landmarks = primaryLandmarks,
+            blendShapes = primary.blendShapes,
+            headTransform = primary.headTransform,
+            gazeData = primary.gazeData,
+            landmarks = primary.landmarks,
             sourceImageWidth = getVideoWidthJs(video),
             sourceImageHeight = getVideoHeightJs(video),
-            timestampMs = timestamp.toLong(),
+            timestampMs = timestamp,
             isTracking = true,
             faces = faces,
         )
@@ -210,31 +240,41 @@ internal class MediaPipeWasmFaceTracker(
 
     override suspend fun stop() {
         if (_state.value == TrackingState.STOPPED || _state.value == TrackingState.RELEASED) return
-        trackingJob?.cancel()
-        trackingJob = null
-        trackingScope?.cancel()
-        trackingScope = null
-        _state.value = TrackingState.STOPPED
+        stopSession(TrackingState.STOPPED)
     }
 
     override fun release() {
-        if (released) return
-        released = true
+        if (_state.value == TrackingState.RELEASED) return
+        stopSession(TrackingState.RELEASED)
+    }
 
-        trackingJob?.cancel()
-        trackingScope?.cancel()
+    private fun stopSession(state: TrackingState) {
+        val previous = session
+        session = null
+        previous?.job?.cancel()
+        previous?.stream?.let { stream ->
+            previous.cameraEndListener?.let { removeVideoTrackEndListenerJs(stream, it) }
+            stopMediaStreamJs(stream)
+        }
+        previous?.video?.let { removeVideoElementJs(it) }
+        previous?.landmarker?.let {
+            runCatching { closeFaceLandmarkerJs(it) }.onFailure { failure ->
+                FaceLinkLogger.w(TAG, "Failed to close FaceLandmarker", failure)
+            }
+        }
+        previous?.stream = null
+        previous?.cameraEndListener = null
+        previous?.video = null
+        previous?.landmarker = null
+        mutableTrackingData.tryEmit(FaceTrackingData.notTracking(browserMonotonicTimeMsJs().toLong()))
+        _state.value = state
+    }
 
-        landmarker?.let { closeFaceLandmarkerJs(it) }
-        mediaStream?.let { stopMediaStreamJs(it) }
-        videoElement?.let { removeVideoElementJs(it) }
-
-        landmarker = null
-        mediaStream = null
-        videoElement = null
-        trackingJob = null
-        trackingScope = null
-
-        _state.value = TrackingState.RELEASED
+    private fun failSession(failing: Session, message: String, cause: Throwable) {
+        if (session !== failing) return
+        FaceLinkLogger.e(TAG, message, cause)
+        _errorMessage.value = cause.message ?: message
+        stopSession(TrackingState.ERROR)
     }
 
     override fun resetCalibration(): TrackerOperationStatus {
@@ -257,13 +297,15 @@ internal class MediaPipeWasmFaceTracker(
 
     override suspend fun switchCamera(facing: CameraFacing) {
         checkNotReleased("switchCamera")
-        // Browser getUserMedia facing mode is set at start;
-        // switching would require stop + restart with new constraints
-        FaceLinkLogger.w(TAG, "switchCamera not yet supported on Wasm")
+        if (cameraFacing == facing) return
+        cameraFacing = facing
+        if (session == null) return
+        stop()
+        start()
     }
 
     private fun checkNotReleased(action: String) {
-        check(!released) { "Cannot $action on a released tracker" }
+        check(_state.value != TrackingState.RELEASED) { "Cannot $action on a released tracker" }
     }
 
     private companion object {

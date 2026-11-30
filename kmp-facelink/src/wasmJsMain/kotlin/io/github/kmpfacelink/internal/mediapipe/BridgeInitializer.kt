@@ -8,16 +8,13 @@ import kotlin.js.Promise
 /**
  * JS bridge functions for MediaPipe Tasks Vision initialization.
  *
- * Uses Kotlin/Wasm `js()` inline functions to call the MediaPipe JS API
- * loaded from CDN. The host HTML page must include the MediaPipe Tasks Vision
- * script before the Wasm module loads.
+ * Uses a MediaPipe Tasks Vision module supplied by the host page.
  */
 
 /**
  * Initializes the MediaPipe vision fileset and creates a FaceLandmarker.
  *
- * Loads `@mediapipe/tasks-vision` from CDN, then calls
- * `FaceLandmarker.createFromOptions` with VIDEO running mode and blend shapes enabled.
+ * Resolves the host's Wasm assets before creating the task in VIDEO mode.
  *
  * @param modelUrl URL or path to the face landmarker model asset
  * @param maxFaces Maximum number of faces to detect
@@ -28,20 +25,28 @@ internal fun createFaceLandmarkerJs(
     modelUrl: String,
     maxFaces: Int,
     delegate: String,
+    minDetectionConfidence: Float,
+    minPresenceConfidence: Float,
+    minTrackingConfidence: Float,
 ): Promise<JsAny?> = js("""(async () => {
     const vision = await globalThis.__faceLinkVision;
     if (!vision) throw new Error('MediaPipe Tasks Vision not loaded. Set globalThis.__faceLinkVision to the vision module.');
-    const landmarker = await vision.FaceLandmarker.createFromOptions(
-        vision,
+    const fileset = vision.FilesetResolver
+        ? await vision.FilesetResolver.forVisionTasks(globalThis.__faceLinkVisionWasmRoot)
+        : vision;
+    return vision.FaceLandmarker.createFromOptions(
+        fileset,
         {
             baseOptions: { modelAssetPath: modelUrl, delegate: delegate },
             runningMode: 'VIDEO',
             numFaces: maxFaces,
+            minFaceDetectionConfidence: minDetectionConfidence,
+            minFacePresenceConfidence: minPresenceConfidence,
+            minTrackingConfidence: minTrackingConfidence,
             outputFaceBlendshapes: true,
             outputFacialTransformationMatrixes: true
         }
     );
-    return landmarker;
 })()""")
 
 /**
@@ -51,6 +56,21 @@ internal fun createFaceLandmarkerJs(
  */
 internal fun getUserMediaJs(): Promise<JsAny?> =
     js("navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } })")
+
+internal fun getFaceCameraJs(facingMode: String): Promise<JsAny?> =
+    js("navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } } })")
+
+internal fun hasLiveVideoTrackJs(stream: JsMediaStream): Boolean =
+    js("stream.getVideoTracks().some(track => track.readyState === 'live')")
+
+internal fun listenForVideoTrackEndJs(stream: JsMediaStream, callback: () -> Unit): JsAny = js("""(() => {
+    const listener = () => callback();
+    stream.getVideoTracks().forEach(track => track.addEventListener('ended', listener));
+    return listener;
+})()""")
+
+internal fun removeVideoTrackEndListenerJs(stream: JsMediaStream, listener: JsAny): Unit =
+    js("{ stream.getVideoTracks().forEach(track => track.removeEventListener('ended', listener)); }")
 
 /**
  * Creates an HTMLVideoElement, attaches the media stream, and starts playback.
@@ -62,11 +82,18 @@ internal fun createVideoElementJs(stream: JsMediaStream): Promise<JsAny?> = js("
     const video = document.createElement('video');
     video.setAttribute('playsinline', '');
     video.setAttribute('autoplay', '');
+    video.muted = true;
     video.srcObject = stream;
     video.style.display = 'none';
     document.body.appendChild(video);
-    await video.play();
-    return video;
+    try {
+        await video.play();
+        return video;
+    } catch (error) {
+        video.srcObject = null;
+        video.remove();
+        throw error;
+    }
 })()""")
 
 /**
@@ -79,7 +106,7 @@ internal fun stopMediaStreamJs(stream: JsMediaStream): Unit =
  * Removes the video element from the DOM.
  */
 internal fun removeVideoElementJs(video: JsVideoElement): Unit =
-    js("{ if (video && video.parentNode) video.parentNode.removeChild(video); }")
+    js("{ video.srcObject = null; video.remove(); }")
 
 /**
  * Closes the FaceLandmarker and releases its resources.

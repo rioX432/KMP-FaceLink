@@ -14,7 +14,7 @@ plugins {
 
 apiValidation {
     // Exclude sample apps (no public API to track)
-    ignoredProjects += listOf("androidApp", "sampleShared", "captureApp")
+    ignoredProjects += listOf("androidApp", "sampleShared", "captureApp", "desktopApp", "webApp")
     // The capture module is the study's measurement harness, not a published artifact (it is absent
     // from publishableModules). Tracking its ABI would only add churn: it has no consumers outside
     // this repository, and its surface moves with the experiment.

@@ -63,6 +63,7 @@ public class IosFaceSampleSession {
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var observation: Job? = null
 
+    @Throws(Exception::class)
     public suspend fun start() {
         if (observation != null) return
         observation = scope.launch { tracker.trackingData.collect { trackingDataState.value = it } }

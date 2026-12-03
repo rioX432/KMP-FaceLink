@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Local Web and JVM face-tracking samples, with pinned browser model assets
+- Experimental frozen neutral and landmark-aperture calibration candidates for capture replay
 - Capability, provenance, fallback, offline-inference, and opt-in pipeline-performance contracts
 - Internal shared guided-capture harness and Android/iOS evaluation applications
 - `sdkQualityCheck` source/API/platform/capture/privacy gate and separate authorized private replay lane
@@ -20,6 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Pin JVM OpenSeeFace FP32 inputs to one upstream revision and verify model digests and ONNX contracts before camera access; unqualified INT8 output is no longer selected at runtime
 
 ### Fixed
+- Supply Compose's iOS frame-pacing setting and display unsupported face-tracking errors
+- Align JavaCV and its native presets to restore OpenCV video input on Apple silicon
+- Initialize Web Face Landmarker with the host fileset and release camera resources on stop and error
+- Use browser monotonic submission timestamps and schedule inference on new video frames
 - Reject tracked raster capture formats even when they appear outside a conventionally private
   directory, with ordinary-path JPEG/PNG/WebP/DNG mutation controls
 - Decode the actual OpenSeeFace landmark output (`[1,198,28,28]`, grouped confidence/row/column channels) instead of casting it to a rank-2 interleaved 27×27 layout
@@ -27,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Package pinned JVM model resources in publication jobs and exercise both models with synthetic zero-input contract tests
 
 ### Documentation
+- Inventory the migration to the face-first SDK, including recording compatibility and rollback
 - Correct module graph, tool versions, current capture-app boundaries, and iOS runtime support wording
 - Separate source/synthetic CI, authorized same-recording replay, and independent device/measurement qualification
 

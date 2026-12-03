@@ -8,8 +8,10 @@
 [![API Docs](https://img.shields.io/badge/API%20Docs-Dokka-blue)](https://riox432.github.io/KMP-FaceLink/)
 [![Coverage](https://img.shields.io/badge/Coverage-Report-brightgreen)](https://github.com/rioX432/KMP-FaceLink/actions/workflows/ci.yml)
 
-Unified face, hand & body tracking SDK for Kotlin Multiplatform — one API across platforms. The
-shared API does not imply equal estimator capability or measured quality on every platform.
+Face-first avatar tracking SDK for Kotlin Multiplatform, with hand and body tracking through the
+same API. The shared API does not imply equal estimator capability or measured quality
+on every platform. See the [migration guide](docs/migration/tracking-only.md) for the transition
+of orchestration modules.
 
 ## Modules
 
@@ -50,6 +52,7 @@ performance remain experimental and require Tier 3 qualification.
 - Min SDK 24
 - CAMERA permission
 - MediaPipe model files in `assets/models/`
+- Run `bash scripts/setup-face-landmarker-model.sh` to prepare the pinned model for the face sample
 
 ### iOS
 - iOS 17.0+
@@ -58,6 +61,7 @@ performance remain experimental and require Tier 3 qualification.
 - ARKit capability in entitlements
 
 ### JVM/Desktop (Experimental estimator)
+- For a local camera smoke test, see the [JVM sample](desktopApp/README.md).
 - Run `./scripts/setup-openseeface-models.sh` before a local source build. The script downloads
   OpenSeeFace FP32 models from revision `85aa70fc67582d046e771ea73625182a0d8f7475` and verifies
   both SHA-256 digests. The publication workflow runs the same step before packaging the JAR.
@@ -70,7 +74,7 @@ performance remain experimental and require Tier 3 qualification.
 - Kotlin/Wasm target (`wasmJs`) — requires a browser with [WebAssembly GC](https://developer.mozilla.org/en-US/docs/WebAssembly/GC) support (Chrome 119+, Firefox 120+)
 - Face (with gaze estimation), hand, and body tracker implementations are available through MediaPipe JS interop (`MediaPipeWasmFaceTracker` / `MediaPipeWasmHandTracker` / `MediaPipeWasmBodyTracker`). Tier 1 compiles and API-checks this target; browser runtime behavior remains separately qualified
 - Remaining gaps: holistic tracking is a no-op stub, smoothing (`SmoothingConfig` filters) is not yet implemented on the Wasm trackers, and there is no depth estimation (Android-only)
-- Host page must set `globalThis.__faceLinkVision` to the loaded `@mediapipe/tasks-vision` module before starting a tracker
+- To try face tracking or configure a host page, see the [browser sample](webApp/README.md)
 - See [docs/research/kotlin-wasm-web-target.md](docs/research/kotlin-wasm-web-target.md) for roadmap
 
 ## Quick Start

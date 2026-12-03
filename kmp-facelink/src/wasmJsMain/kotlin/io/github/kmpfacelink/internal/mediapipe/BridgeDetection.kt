@@ -20,9 +20,11 @@ import kotlin.js.JsAny
 internal fun detectForVideoJs(
     landmarker: JsFaceLandmarker,
     video: JsVideoElement,
-    timestampMs: Int,
+    timestampMs: Double,
 ): JsAny? =
     js("(video.readyState >= 2 ? landmarker.detectForVideo(video, timestampMs) : null)")
+
+internal fun browserMonotonicTimeMsJs(): Double = js("performance.now()")
 
 /**
  * Returns the number of detected faces in the result.

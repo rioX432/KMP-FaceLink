@@ -10,11 +10,11 @@ package io.github.kmpfacelink.internal.onnx
  * - 27-35: Nose (9 points)
  * - 36-41: Right eye (6 points)
  * - 42-47: Left eye (6 points)
- * - 48-59: Outer mouth (12 points)
- * - 60-65: Inner mouth (6 points)
+ * - 48-57: Outer lip contours (5 upper, 5 lower)
+ * - 58-65: Inner lip contour, including the shared mouth corners
  *
- * Note: OpenSeeFace has 66 points (not 68) — the two outer mouth corner
- * duplicates from iBUG are omitted.
+ * The shared corners are in the inner contour. Omitting them from the outer contour shifts
+ * the indices of the outer lip centers and the inner upper lip center relative to iBUG.
  */
 @Suppress("MagicNumber")
 internal object OpenSeeFaceLandmarkIndices {
@@ -56,7 +56,7 @@ internal object OpenSeeFaceLandmarkIndices {
     const val LEFT_EYE_LOWER_2 = 46
     const val LEFT_EYE_LOWER_1 = 47
 
-    // Outer mouth
+    // Existing mouth solvers use these sample names, which may differ from the anatomical points.
     const val MOUTH_RIGHT = 48
     const val MOUTH_UPPER_RIGHT = 49
     const val MOUTH_UPPER_CENTER_RIGHT = 50
@@ -70,8 +70,7 @@ internal object OpenSeeFaceLandmarkIndices {
     const val MOUTH_LOWER_CENTER_RIGHT = 58
     const val MOUTH_LOWER_RIGHT = 59
 
-    // Inner mouth
-    const val INNER_MOUTH_RIGHT = 60
+    const val INNER_MOUTH_UPPER_CENTER = 60
     const val INNER_MOUTH_UPPER = 61
     const val INNER_MOUTH_LEFT = 62
     const val INNER_MOUTH_LOWER_LEFT = 63

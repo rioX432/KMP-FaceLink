@@ -80,14 +80,14 @@ class LandmarkToBlendShapeMapperTest {
     }
 
     @Test
-    fun openMouthProducesJawOpen() {
+    fun innerLipCentersMeasureJawOpening() {
         val landmarks = neutralFaceLandmarks()
-        // Move inner mouth lower point down significantly
+        val neutral = LandmarkToBlendShapeMapper.map(landmarks).getValue(BlendShape.JAW_OPEN)
         landmarks[INNER_MOUTH_LOWER * 2 + 1] += 0.08f
 
-        val result = LandmarkToBlendShapeMapper.map(landmarks)
-        val jawOpen = result[BlendShape.JAW_OPEN] ?: 0f
-        assertTrue(jawOpen > 0.2f, "Jaw open $jawOpen should be elevated for open mouth")
+        val opening = LandmarkToBlendShapeMapper.map(landmarks).getValue(BlendShape.JAW_OPEN)
+        assertTrue(neutral < 0.15f, "Closed inner lip centers should report little opening: $neutral")
+        assertTrue(opening > 0.8f, "Separated inner lip centers should report opening: $opening")
     }
 
     companion object {
@@ -171,12 +171,11 @@ class LandmarkToBlendShapeMapperTest {
                 // 42-47: Left eye
                 0.57f, 0.40f, 0.60f, 0.38f, 0.63f, 0.38f, 0.65f, 0.40f,
                 0.63f, 0.42f, 0.60f, 0.42f,
-                // 48-59: Outer mouth
+                // Mouth sample positions
                 0.42f, 0.67f, 0.44f, 0.65f, 0.47f, 0.64f, 0.50f, 0.65f,
                 0.53f, 0.64f, 0.56f, 0.65f, 0.58f, 0.67f, 0.56f, 0.70f,
                 0.53f, 0.71f, 0.50f, 0.72f, 0.47f, 0.71f, 0.44f, 0.70f,
-                // 60-65: Inner mouth
-                0.44f, 0.67f, 0.50f, 0.66f, 0.56f, 0.67f, 0.56f, 0.69f,
+                0.50f, 0.685f, 0.50f, 0.66f, 0.56f, 0.67f, 0.56f, 0.69f,
                 0.50f, 0.69f, 0.44f, 0.69f,
             )
         }

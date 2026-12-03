@@ -104,6 +104,10 @@ internal class FrameInterpolationHandler(config: FaceTrackerConfig) {
     fun rotateTo(epoch: TrackingContextEpoch) {
         if (sourceEpoch?.epochFingerprint == epoch.epochFingerprint) return
         sourceEpoch = epoch
+        resetHistory()
+    }
+
+    fun resetHistory() {
         sourceProvenance = null
         lastConfidence = 0f
         interpolator.reset()

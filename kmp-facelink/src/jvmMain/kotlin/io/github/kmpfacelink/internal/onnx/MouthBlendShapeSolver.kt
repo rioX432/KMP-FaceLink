@@ -93,7 +93,7 @@ internal object MouthBlendShapeSolver {
     }
 
     private fun solveJawOpen(landmarks: FloatArray, faceIod: Float, output: MutableMap<BlendShape, Float>) {
-        val innerMouthHeight = dist(landmarks, LM.INNER_MOUTH_UPPER, LM.INNER_MOUTH_LOWER) / faceIod
+        val innerMouthHeight = dist(landmarks, LM.INNER_MOUTH_UPPER_CENTER, LM.INNER_MOUTH_LOWER) / faceIod
         output[BlendShape.JAW_OPEN] = remap(innerMouthHeight, JAW_OPEN_LOW, JAW_OPEN_HIGH)
     }
 

@@ -34,8 +34,8 @@ import io.github.kmpfacelink.util.withLock
  * and assembles multi-face [TrackedFace] output.
  *
  * Thread safety: [processPrimary] and [buildTrackedFaces] acquire [pipelineLock] internally
- * (called from the MediaPipe callback thread). [resetCalibration] and [updateSmoothing] must
- * be called with [pipelineLock] already held by the caller.
+ * (called from the MediaPipe callback thread). State resets and forks require the caller to hold
+ * [pipelineLock].
  */
 @OptIn(ExperimentalFaceLinkApi::class)
 @Suppress("LongParameterList")
@@ -45,7 +45,7 @@ internal class FaceResultProcessor private constructor(
     private val isReleased: () -> Boolean,
     private val isEnhancerDisabled: () -> Boolean,
     private val calibrationState: CalibrationPipelineState,
-    private val processingStateRevision: ULong,
+    private var processingStateRevision: ULong,
     private val candidateProducerFactories: List<CandidateObservationProducerFactory>,
 ) {
 
@@ -87,6 +87,7 @@ internal class FaceResultProcessor private constructor(
 
     private val primarySmoother: BlendShapeSmoother? = config.createSmoother()
     private val secondarySmoothers = mutableMapOf<Int, BlendShapeSmoother>()
+    private var hasSmoothingHistory = false
     private val enhancer: BlendShapeEnhancer? = BlendShapeEnhancer.create(config.enhancerConfig)
     private val defaultOffCandidateSession = CandidateObservationSession(candidateProducerFactories)
 
@@ -160,7 +161,7 @@ internal class FaceResultProcessor private constructor(
                 calibrationState.revision++
             }
 
-            primarySmoother?.let { result = it.smooth(result, timestampMs) }
+            result = smoothPrimary(result, timestampMs)
 
             // Defensive copy: pipeline stages return reusable scratch maps.
             // The result is stored in FaceTrackingData (held by the SharedFlow replay buffer),
@@ -195,6 +196,7 @@ internal class FaceResultProcessor private constructor(
         epoch: TrackingContextEpoch,
     ): List<TrackedFace> {
         val faceCount = result.faceBlendshapes().get().size
+        pipelineLock.withLock { secondarySmoothers.keys.removeAll { it >= faceCount } }
         return List(faceCount) { index ->
             if (index == 0) {
                 buildPrimaryFace(processedPrimary, primaryLandmarks, primaryHeadTransform)
@@ -227,6 +229,14 @@ internal class FaceResultProcessor private constructor(
      */
     fun forkResetSmoothing(): FaceResultProcessor = forkWithSmoothing(config.smoothingConfig)
 
+    fun resetSmoothingAfterTrackingLoss() {
+        if (!hasSmoothingHistory) return
+        primarySmoother?.reset()
+        secondarySmoothers.clear()
+        hasSmoothingHistory = false
+        processingStateRevision++
+    }
+
     /**
      * Creates a lane for a new smoothing configuration while preserving calibration state.
      * Must be called with [pipelineLock] already held.
@@ -240,6 +250,13 @@ internal class FaceResultProcessor private constructor(
         processingStateRevision = processingStateRevision + 1u,
         candidateProducerFactories = candidateProducerFactories,
     )
+
+    private fun smoothPrimary(data: BlendShapeData, timestampMs: Long): BlendShapeData {
+        val smoother = primarySmoother ?: return data
+        val smoothed = smoother.smooth(data, timestampMs)
+        hasSmoothingHistory = true
+        return smoothed
+    }
 
     private fun buildPrimaryFace(
         processedPrimary: ProcessedPrimary,

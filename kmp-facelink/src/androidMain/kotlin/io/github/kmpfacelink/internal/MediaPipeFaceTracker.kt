@@ -22,6 +22,7 @@ import io.github.kmpfacelink.model.TrackingContextEpoch
 import io.github.kmpfacelink.util.FaceLinkLogger
 import io.github.kmpfacelink.util.FrameThrottler
 import io.github.kmpfacelink.util.GazeEstimator
+import io.github.kmpfacelink.util.PlatformLock
 import io.github.kmpfacelink.util.PowerModeManager
 import io.github.kmpfacelink.util.withLock
 import kotlinx.coroutines.CoroutineScope
@@ -94,6 +95,8 @@ internal class MediaPipeFaceTracker(
     private var resolvedDelegate: Delegate? = null
     private var modelSha256: String? = null
     private val submittedFrameContexts = SubmittedFrameContextStore()
+    private val resultCallbackLock = PlatformLock()
+    private var latestDetectionTimestampMs = Long.MIN_VALUE
 
     private val analysisExecutor = Executors.newSingleThreadExecutor()
     private val imageConverter = ImageProxyConverter()
@@ -306,21 +309,22 @@ internal class MediaPipeFaceTracker(
     private fun onFaceLandmarkerResult(
         result: FaceLandmarkerResult,
         @Suppress("UNUSED_PARAMETER") input: com.google.mediapipe.framework.image.MPImage,
-    ) {
+    ): Unit = resultCallbackLock.withLock {
         cameraPipeline.returnBitmapAfterResult(result.timestampMs())
 
         val timestampMs = result.timestampMs()
         val submittedContext = submittedFrameContexts.take(timestampMs)
         if (submittedContext == null) {
             FaceLinkLogger.w(TAG, "Dropping result without submission-time context: timestamp=$timestampMs")
-            return
+            return@withLock
         }
+        if (timestampMs <= latestDetectionTimestampMs) return@withLock
         val epoch = submittedContext.epoch
         val submittedProcessor = submittedContext.resultProcessor
 
         if (!result.faceBlendshapes().isPresent || result.faceBlendshapes().get().isEmpty()) {
-            mutableTrackingData.tryEmit(FaceTrackingData.notTracking(timestampMs))
-            return
+            onTrackingLost(submittedContext, timestampMs)
+            return@withLock
         }
 
         val primaryLandmarks = FaceLandmarkerResultMapper.extractLandmarks(result, faceIndex = 0)
@@ -331,7 +335,7 @@ internal class MediaPipeFaceTracker(
             timestampMs,
             epoch,
         )
-            ?: return
+            ?: return@withLock
         val primaryHeadTransform = FaceLandmarkerResultMapper.extractHeadTransform(result, faceIndex = 0)
 
         val faces = submittedProcessor.buildTrackedFaces(
@@ -366,7 +370,19 @@ internal class MediaPipeFaceTracker(
             contextEpoch = epoch,
         )
 
+        latestDetectionTimestampMs = timestampMs
         mutableTrackingData.tryEmit(data)
+    }
+
+    private fun onTrackingLost(submittedContext: SubmittedFrameContext, timestampMs: Long) {
+        // Serialize the notification with interpolation produced on the camera thread.
+        pipelineLock.withLock {
+            if (currentEpoch?.epochFingerprint != submittedContext.epoch.epochFingerprint) return
+            latestDetectionTimestampMs = timestampMs
+            submittedContext.resultProcessor.resetSmoothingAfterTrackingLoss()
+            interpolationHandler.resetHistory()
+            mutableTrackingData.tryEmit(FaceTrackingData.notTracking(timestampMs))
+        }
     }
 
     @Suppress("LongParameterList")
@@ -377,19 +393,18 @@ internal class MediaPipeFaceTracker(
         primaryConfidence: Float,
         epoch: TrackingContextEpoch,
     ) {
-        val isCurrentEpoch = pipelineLock.withLock {
-            currentEpoch?.epochFingerprint == epoch.epochFingerprint
+        pipelineLock.withLock {
+            if (currentEpoch?.epochFingerprint != epoch.epochFingerprint) return
+            interpolationHandler.onFrameProcessed(
+                processedPrimary.blendShapes,
+                primaryHeadTransform,
+                timestampMs,
+                primaryConfidence,
+                epoch,
+                processedPrimary.provenance,
+            )
+            powerModeManager?.onFrameProcessed(processedPrimary.blendShapes, timestampMs)
         }
-        if (!isCurrentEpoch) return
-        interpolationHandler.onFrameProcessed(
-            processedPrimary.blendShapes,
-            primaryHeadTransform,
-            timestampMs,
-            primaryConfidence,
-            epoch,
-            processedPrimary.provenance,
-        )
-        powerModeManager?.onFrameProcessed(processedPrimary.blendShapes, timestampMs)
     }
 
     /** Whether a frame at the given timestamp should be processed. */
@@ -401,17 +416,17 @@ internal class MediaPipeFaceTracker(
         }
         if (!throttleAllowed) return false
 
-        val epoch = pipelineLock.withLock { currentEpoch } ?: return true
-        if (interpolationHandler.shouldSkip(epoch)) {
+        return pipelineLock.withLock {
+            val epoch = currentEpoch ?: return@withLock true
+            if (!interpolationHandler.shouldSkip(epoch)) return@withLock true
             interpolationHandler.buildInterpolatedData(
                 timestampMs = timestampMs,
                 imageWidth = cameraPipeline.lastImageWidth,
                 imageHeight = cameraPipeline.lastImageHeight,
                 thermalState = thermalMonitor.thermalState.value,
             )?.let { mutableTrackingData.tryEmit(it) }
-            return false
+            false
         }
-        return true
     }
 
     private fun isEnhancerDisabled(): Boolean = if (powerModeManager != null) {

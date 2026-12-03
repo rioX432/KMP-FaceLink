@@ -65,6 +65,7 @@ import platform.ARKit.ARSessionDelegateProtocol
 import platform.Foundation.NSError
 import platform.Foundation.NSNumber
 import platform.Foundation.NSProcessInfo
+import platform.Foundation.NSUUID
 import platform.darwin.NSObject
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
@@ -126,6 +127,7 @@ internal class ARKitFaceTracker(
 
     private val frameSkipStrategy = ConfidenceFrameStrategy(config.frameSkipConfig)
     private val interpolator = BlendShapeInterpolator()
+    private val faceAnchorContinuity = FaceAnchorContinuity<NSUUID>(::resetFaceHistoryLocked)
     private var lastConfidence: Float = 0f
     private var nextEpochId: ULong = 1u
     private var currentEpoch: TrackingContextEpoch? = null
@@ -278,7 +280,9 @@ internal class ARKitFaceTracker(
         faceAnchor: ARFaceAnchor,
         measurement: CallbackMeasurementContext,
     ) {
-        val epoch = pipelineLock.withLock { currentEpoch }
+        val epoch = pipelineLock.withLock {
+            currentEpoch?.also { faceAnchorContinuity.onUpdate(faceAnchor.identifier) }
+        }
         if (epoch == null) {
             emitDropPerformance(
                 measurement.anchorBatchSequence,
@@ -551,6 +555,14 @@ internal class ARKitFaceTracker(
         if (currentEpoch != null) rotateEpochLocked()
     }
 
+    private fun resetFaceHistoryLocked() {
+        smoother?.let {
+            it.reset()
+            processingStateRevision++
+        }
+        resetInterpolationLocked()
+    }
+
     private fun resetInterpolationLocked() {
         interpolationEpoch = null
         interpolationProvenance = null
@@ -688,12 +700,12 @@ internal class ARKitFaceTracker(
 
         @ObjCSignatureOverride
         override fun session(session: ARSession, didRemoveAnchors: List<*>) {
-            for (anchor in didRemoveAnchors) {
-                if (anchor is ARFaceAnchor) {
-                    mutableTrackingData.tryEmit(
-                        FaceTrackingData.notTracking(monotonicNowNs() / NANOS_PER_MILLISECOND),
-                    )
-                    break
+            callbackBarrier.inCallback(monotonicNowNs()) { enteredNs ->
+                pipelineLock.withLock {
+                    if (currentEpoch == null) return@withLock
+                    if (didRemoveAnchors.any { it is ARFaceAnchor && faceAnchorContinuity.onRemoval(it.identifier) }) {
+                        mutableTrackingData.tryEmit(FaceTrackingData.notTracking(enteredNs / NANOS_PER_MILLISECOND))
+                    }
                 }
             }
         }

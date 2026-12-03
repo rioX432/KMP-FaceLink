@@ -19,6 +19,7 @@ import io.github.kmpfacelink.model.InferenceRunningMode
 import io.github.kmpfacelink.model.TrackingContextEpoch
 import io.github.kmpfacelink.util.GazeEstimator
 import io.github.kmpfacelink.util.PlatformLock
+import io.github.kmpfacelink.util.withLock
 import java.nio.ByteBuffer
 
 @OptIn(ExperimentalFaceLinkApi::class)
@@ -103,6 +104,11 @@ private class MediaPipeOfflineFaceInference(
             InferenceRunningMode.LIVE_STREAM -> null
         }
         val endedNs = SystemClock.elapsedRealtimeNanos()
+        if (mode == InferenceRunningMode.VIDEO && result?.faceLandmarks()?.isEmpty() == true &&
+            result.faceBlendshapes().orElse(emptyList()).isEmpty()
+        ) {
+            pipelineLock.withLock { resultProcessor.resetSmoothingAfterTrackingLoss() }
+        }
         return EstimatorInvocation(result, startedNs, endedNs)
     }
 
@@ -140,7 +146,7 @@ private class MediaPipeOfflineFaceInference(
         epoch: TrackingContextEpoch,
     ): FaceTrackingData? {
         val result = this ?: return null
-        if (!result.faceBlendshapes().isPresent || result.faceBlendshapes().get().isEmpty()) return null
+        if (result.faceBlendshapes().orElse(emptyList()).isEmpty()) return null
 
         val primaryLandmarks = FaceLandmarkerResultMapper.extractLandmarks(result, faceIndex = 0)
         val primaryBlendShapes = FaceLandmarkerResultMapper.extractBlendShapes(result, faceIndex = 0)

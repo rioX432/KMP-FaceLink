@@ -270,30 +270,6 @@ history.addUser("Hello!")
 client.chat(history).collect { token -> print(token) }
 ```
 
-## Pipeline Module: kmp-facelink-pipeline (Experimental)
-
-Orchestrates: ASR -> LLM -> TTS -> LipSync -> Expression.
-
-```kotlin
-val pipeline = buildAvatarPipeline {
-    llm(LlmConfig.OpenAi(apiKey = "sk-...", model = "gpt-4o-mini"))
-    persona(PersonaConfig(name = "Ai", systemPrompt = "You are a friendly assistant"))
-    ttsEngine(myTtsEngine)
-    lipSyncEngine(myLipSyncEngine)
-    expressionBlendRatio(0.7f)
-}
-
-pipeline.start()
-pipeline.listen()  // Voice input mode: ASR -> LLM -> TTS -> lip sync
-pipeline.processText("Tell me a joke")  // Text input mode
-
-pipeline.output.collect { frame ->
-    // frame.blendShapes — combined tracking + lip sync + emotion
-    // frame.audioChunk — TTS audio to play
-    // frame.text — LLM response text
-}
-```
-
 ## Interact Module: kmp-facelink-interact
 
 Streaming platform event sources for audience interaction. Connect to Twitch EventSub, YouTube Live Chat, or use MockStreamEventSource for demo/testing.
@@ -457,22 +433,6 @@ val sender = VmcSender(VmcConfig(host = "192.168.1.100"))
 sender.start(tracker.trackingData, scope)
 ```
 
-### AI Avatar Chatbot
-
-```kotlin
-val pipeline = buildAvatarPipeline {
-    llm(LlmConfig.Hybrid(
-        onDeviceConfig = LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4"),
-        cloudConfig = LlmConfig.OpenAi(apiKey = "sk-..."),
-        routingStrategy = RoutingStrategy.Auto(complexityThreshold = 0.5f),
-    ))
-    persona(PersonaConfig(name = "Assistant"))
-}
-pipeline.start()
-pipeline.listen()
-pipeline.output.collect { frame -> /* render avatar + play audio */ }
-```
-
 ### Gesture-Controlled Actions
 
 ```kotlin
@@ -552,7 +512,7 @@ dependencies: [
 ]
 ```
 
-SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkActions, KMPFaceLinkInteract, KMPFaceLinkVoice, KMPFaceLinkLlm, KMPFaceLinkPipeline, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
+SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkActions, KMPFaceLinkInteract, KMPFaceLinkVoice, KMPFaceLinkLlm, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
 
 ## Android Requirements
 
@@ -609,7 +569,6 @@ Task {
 - `kmp-facelink-actions/` — Action and gesture trigger module
 - `kmp-facelink-voice/` — Voice (ASR/TTS/LipSync) module
 - `kmp-facelink-llm/` — LLM streaming module
-- `kmp-facelink-pipeline/` — AI avatar pipeline module
 - `kmp-facelink-networking/` — Shared networking utilities
 - `kmp-facelink-vmc/` — VMC Protocol module
 - `kmp-facelink-ifm/` — iFacialMocap protocol module

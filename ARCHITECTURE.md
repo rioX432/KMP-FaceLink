@@ -33,7 +33,6 @@ KMP-FaceLink/
 ├── kmp-facelink-actions/          # Gesture triggers, emotion classification
 ├── kmp-facelink-voice/            # TTS, ASR, multilingual lip sync
 ├── kmp-facelink-llm/              # LLM streaming (cloud + on-device + hybrid)
-├── kmp-facelink-pipeline/         # AI avatar pipeline orchestration
 ├── kmp-facelink-networking/       # Shared UDP socket, time utils, mDNS discovery
 ├── kmp-facelink-vmc/              # VMC Protocol (OSC over UDP) sender/receiver
 ├── kmp-facelink-ifm/              # iFacialMocap protocol output
@@ -88,7 +87,6 @@ graph TD
     actions[kmp-facelink-actions]
     voice[kmp-facelink-voice]
     llm[kmp-facelink-llm]
-    pipeline[kmp-facelink-pipeline]
     net[kmp-facelink-networking]
     vmc[kmp-facelink-vmc]
     ifm[kmp-facelink-ifm]
@@ -104,11 +102,6 @@ graph TD
     voice --> net
     llm --> core
     llm --> net
-    pipeline --> core
-    pipeline --> voice
-    pipeline --> llm
-    pipeline --> actions
-    pipeline --> avatar
     vmc --> core
     vmc --> net
     ifm --> core
@@ -130,7 +123,6 @@ graph TD
 | `kmp-facelink-actions` | Android, iOS, Wasm | **Stable** | Gesture triggers, emotion classification |
 | `kmp-facelink-voice` | Android, iOS | **Experimental** | TTS (OpenAI, ElevenLabs, Voicevox), ASR (Whisper), lip sync |
 | `kmp-facelink-llm` | Android, iOS | **Experimental** | LLM streaming with cloud, on-device (llama.cpp, Apple FM), and hybrid routing |
-| `kmp-facelink-pipeline` | Common only | **Experimental** | Voice → LLM → TTS → LipSync → Expression orchestration |
 | `kmp-facelink-networking` | Android, iOS | **Stable** | Shared UDP socket, mDNS/NSD discovery |
 | `kmp-facelink-vmc` | Common only | **Stable** | VMC Protocol (OSC over UDP) for VRM apps |
 | `kmp-facelink-ifm` | Common only | **Stable** | iFacialMocap protocol output for VTube Studio |

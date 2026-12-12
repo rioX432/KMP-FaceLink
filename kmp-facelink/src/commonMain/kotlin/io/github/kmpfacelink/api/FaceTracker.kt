@@ -31,8 +31,6 @@ import kotlinx.coroutines.flow.emptyFlow
  *   [io.github.kmpfacelink.avatar.AvatarParameterMapper].
  * - **kmp-facelink-actions**: Register gesture/expression triggers via
  *   [io.github.kmpfacelink.actions.ActionSystem].
- * - **kmp-facelink-pipeline**: Orchestrate voice, LLM, and avatar animation via
- *   [io.github.kmpfacelink.pipeline.AvatarPipeline].
  *
  * Usage:
  * ```kotlin

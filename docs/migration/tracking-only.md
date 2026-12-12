@@ -51,7 +51,6 @@ verifier itself), because those are history or this inventory.
 | `:kmp-facelink-actions` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkActions` |
 | `:kmp-facelink-voice` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkVoice` |
 | `:kmp-facelink-llm` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkLlm` |
-| `:kmp-facelink-pipeline` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkPipeline` |
 | `:kmp-facelink-networking` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkNetworking` |
 | `:kmp-facelink-vmc` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkVMC` |
 | `:kmp-facelink-ifm` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkIFM` |
@@ -123,14 +122,14 @@ is the starting point of each deletion PR.
 
 A valid deletion order, enforced by `removeAfter`: `kmp-facelink-pipeline` first; `kmp-facelink-llm`
 and `kmp-facelink-voice` after the pipeline; `kmp-facelink-actions` after the pipeline and after the
-recording extraction (#974); `kmp-facelink-interact` after actions.
+recording extraction (#974); `kmp-facelink-interact` after actions. Completed removals leave this
+table and are listed under [Removed modules](#removed-modules).
 
 | Candidate | Prerequisites | Surfaces it owns beyond its directory |
 | --- | --- | --- |
-| `kmp-facelink-pipeline` | None | None; no sample depends on it |
-| `kmp-facelink-llm` | Pipeline removed | `docs/on-device-llm.md`; llama.cpp JNI sources inside the module |
-| `kmp-facelink-voice` | Pipeline removed | `scripts/setup-whisper-ios.sh` and its workflow steps; whisper `.gitignore` entries; Android Voice screen and `RECORD_AUDIO` permission; `iosApp/FaceLink/VoiceTrackingView.swift` (already excluded from the default iOS sample) |
-| `kmp-facelink-actions` | Pipeline removed; recording/playback extracted and callers migrated (#974, done) | Android Actions screen; `iosApp/FaceLink/ActionsTrackingView.swift` (already excluded); `sampleShared` dependency |
+| `kmp-facelink-llm` | Pipeline removed (done) | `docs/on-device-llm.md`; llama.cpp JNI sources inside the module |
+| `kmp-facelink-voice` | Pipeline removed (done) | `scripts/setup-whisper-ios.sh` and its workflow steps; whisper `.gitignore` entries; Android Voice screen and `RECORD_AUDIO` permission; `iosApp/FaceLink/VoiceTrackingView.swift` (already excluded from the default iOS sample) |
+| `kmp-facelink-actions` | Pipeline removed (done); recording/playback extracted and callers migrated (#974, done) | Android Actions screen; `iosApp/FaceLink/ActionsTrackingView.swift` (already excluded); `sampleShared` dependency |
 | `kmp-facelink-interact` | Actions removed (actions has a public `api` dependency on it) | `sampleShared` `InteractDemoScreen.kt` and dependency |
 
 Each deletion PR also updates, in the same change: `settings.gradle.kts`, `publishableModules`,
@@ -141,7 +140,17 @@ generated `Package.swift` changes on the next release; validate it against that 
 
 ## Migration log
 
-Each entry is one removal-series commit. Coordinates are `com.anotherball:<artifact>`; Swift
+### Removed modules
+
+| Artifact | Removed by | Last coordinates | Replacement |
+| --- | --- | --- | --- |
+| `kmp-facelink-pipeline` | #975 S03 | `com.anotherball:kmp-facelink-pipeline`, Swift `KMPFaceLinkPipeline`, package `io.github.kmpfacelink.pipeline` | None |
+
+The verifier fails when a removed module is still included, still has tracked files, or is named by
+a tracked file outside its `historicalReferences` in the JSON (each with a reason). The committed
+`Package.swift` is such a reference until the next release regenerates it.
+
+Each entry below is one removal-series commit. Coordinates are `com.anotherball:<artifact>`; Swift
 products come from the `KMPFaceLink*` XCFrameworks of the GitHub Release. Releases published before
 an entry keep the removed artifacts and are the rollback point: pin the last release that carried a
 module if you still need it.
@@ -166,6 +175,17 @@ data. Callers change imports and add the new dependency; no source-compatibility
 `kmp-facelink-actions`. The new module depends only on `kmp-facelink` and `kotlinx-coroutines-core`.
 `TrackingRecordingRoundTripTest` pins the record → session → replay behavior, including timestamps,
 missing blend shapes, speed scaling, loop restart, cancellation, capacity and non-tracking frames.
+
+### #975 S03 — `kmp-facelink-pipeline` removed
+
+Deleted `kmp-facelink-pipeline/` (sources, tests, klib API dump, consumer ProGuard rules) and its
+entries in `settings.gradle.kts`, `publishableModules`, POM descriptions, Dokka aggregation, detekt
+source sets, the module dependency allowlist and `AGENTS.md` tree, the BOM, the XCFramework publish
+matrix and `CANONICAL_ORDER`. No sample depended on it. Current module tables and API guides
+(`README.md`, `AGENTS.md`, `ARCHITECTURE.md`, `llms.txt`, `llms-full.txt`, `docs/api-overview.md`,
+`docs/publishing.md`, `docs/quick-start-integration.md`) and the `FaceTracker` KDoc no longer list it.
+This is the ASR → LLM → TTS orchestration module only; `CameraPipelineHelper` and face-result
+processing are unrelated and unchanged.
 
 ## Consumer search (2026-12-12)
 

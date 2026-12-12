@@ -116,8 +116,6 @@ jobs:
             framework: KMPFaceLinkVoice
           - name: kmp-facelink-llm
             framework: KMPFaceLinkLlm
-          - name: kmp-facelink-pipeline
-            framework: KMPFaceLinkPipeline
           - name: kmp-facelink-networking
             framework: KMPFaceLinkNetworking
           - name: kmp-facelink-vmc
@@ -139,9 +137,9 @@ jobs:
       - name: Set up local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      # Always run: kmp-facelink-pipeline (and any module depending on
-      # kmp-facelink-voice) compiles voice's iosMain, which needs the whisper.cpp
-      # cinterop. Restricting this to the voice module breaks dependents.
+      # Always run: any module depending on kmp-facelink-voice compiles voice's
+      # iosMain, which needs the whisper.cpp cinterop. Restricting this to the
+      # voice module breaks dependents.
       - name: Setup whisper.cpp for iOS
         run: ./scripts/setup-whisper-ios.sh
 

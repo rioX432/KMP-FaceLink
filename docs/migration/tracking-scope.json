@@ -114,10 +114,6 @@
         ],
         "inboundReferences": [
           {
-            "path": "kmp-facelink-pipeline/",
-            "surface": "source"
-          },
-          {
             "path": ".claude/agents/build-runner.md",
             "surface": "tooling"
           },
@@ -274,10 +270,6 @@
         ],
         "inboundReferences": [
           {
-            "path": "kmp-facelink-pipeline/",
-            "surface": "source"
-          },
-          {
             "path": ".claude/agents/build-runner.md",
             "surface": "tooling"
           },
@@ -403,10 +395,6 @@
         ],
         "inboundReferences": [
           {
-            "path": "kmp-facelink-pipeline/",
-            "surface": "source"
-          },
-          {
             "path": ".claude/agents/build-runner.md",
             "surface": "tooling"
           },
@@ -461,99 +449,6 @@
           {
             "path": "kmp-facelink-bom/build.gradle.kts",
             "surface": "distribution"
-          },
-          {
-            "path": "llms-full.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "llms.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "scripts/generate-package-swift.py",
-            "surface": "distribution"
-          },
-          {
-            "path": "settings.gradle.kts",
-            "surface": "build"
-          }
-        ]
-      }
-    },
-    {
-      "path": ":kmp-facelink-pipeline",
-      "classification": "out-of-scope-candidate",
-      "disposition": "removal-approved",
-      "maven": true,
-      "bom": true,
-      "dokka": true,
-      "xcframework": "KMPFaceLinkPipeline",
-      "xcframeworkPublished": true,
-      "swiftProduct": true,
-      "dependsOn": [
-        ":kmp-facelink",
-        ":kmp-facelink-actions",
-        ":kmp-facelink-avatar",
-        ":kmp-facelink-llm",
-        ":kmp-facelink-voice"
-      ],
-      "packages": [
-        "io.github.kmpfacelink.pipeline"
-      ],
-      "protectedContracts": [],
-      "notes": "ASR -> LLM -> TTS -> expression orchestration. Not the camera/tracking pipeline: CameraPipelineHelper and face-result processing are unrelated.",
-      "removal": {
-        "removeAfter": [],
-        "extraPrerequisites": [],
-        "ownedSurfaces": [
-          "kmp-facelink-pipeline/ (sources, tests, klib API dump)",
-          "No sample module depends on it at the baseline"
-        ],
-        "inboundReferences": [
-          {
-            "path": ".github/workflows/publish-github-packages.yml",
-            "surface": "distribution"
-          },
-          {
-            "path": "AGENTS.md",
-            "surface": "docs"
-          },
-          {
-            "path": "ARCHITECTURE.md",
-            "surface": "docs"
-          },
-          {
-            "path": "Package.swift",
-            "surface": "distribution"
-          },
-          {
-            "path": "README.md",
-            "surface": "docs"
-          },
-          {
-            "path": "build.gradle.kts",
-            "surface": "build"
-          },
-          {
-            "path": "docs/api-overview.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/publishing.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-integration.md",
-            "surface": "docs"
-          },
-          {
-            "path": "kmp-facelink-bom/build.gradle.kts",
-            "surface": "distribution"
-          },
-          {
-            "path": "kmp-facelink/src/commonMain/kotlin/io/github/kmpfacelink/api/FaceTracker.kt",
-            "surface": "source"
           },
           {
             "path": "llms-full.txt",
@@ -806,7 +701,6 @@
         ":kmp-facelink-interact",
         ":kmp-facelink-llm",
         ":kmp-facelink-networking",
-        ":kmp-facelink-pipeline",
         ":kmp-facelink-recording",
         ":kmp-facelink-stream",
         ":kmp-facelink-vmc",
@@ -1051,6 +945,28 @@
       "sources": [
         "Package.swift",
         ".github/workflows/publish-github-packages.yml"
+      ]
+    }
+  ],
+  "removedModules": [
+    {
+      "path": ":kmp-facelink-pipeline",
+      "removedBy": "#975 S03",
+      "mavenCoordinate": "com.anotherball:kmp-facelink-pipeline",
+      "xcframework": "KMPFaceLinkPipeline",
+      "packages": [
+        "io.github.kmpfacelink.pipeline"
+      ],
+      "replacement": "None. The SDK no longer orchestrates ASR, LLM, TTS or lip sync; applications that need it compose their own pipeline on top of tracking output. Pin the last release that shipped the module to keep using it.",
+      "deletedSurfaces": [
+        "kmp-facelink-pipeline/ (sources, tests, klib API dump)",
+        "No sample module depends on it at the baseline"
+      ],
+      "historicalReferences": [
+        {
+          "path": "Package.swift",
+          "reason": "Manifest of the last release (v0.3.202612120831), which still shipped KMPFaceLinkPipeline; the next release regenerates it without the product."
+        }
       ]
     }
   ]

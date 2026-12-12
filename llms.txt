@@ -22,7 +22,6 @@
 - [kmp-facelink-interact](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-interact): Streaming platform event sources (Twitch EventSub, YouTube Live Chat). MockStreamEventSource for demo/testing. StreamEventAggregator for multi-platform. Platforms: Android, iOS, JVM, Wasm.
 - [kmp-facelink-voice](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-voice): TTS (OpenAI, ElevenLabs, Voicevox), ASR (Whisper on-device), multilingual lip sync. Experimental.
 - [kmp-facelink-llm](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-llm): Streaming LLM API — cloud (OpenAI, Anthropic), on-device (Gemma 3n, llama.cpp), hybrid routing. Experimental.
-- [kmp-facelink-pipeline](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-pipeline): AI avatar pipeline orchestration: ASR -> LLM -> TTS -> LipSync -> Expression. Experimental.
 - [kmp-facelink-vmc](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-vmc): VMC Protocol (OSC over UDP) sender/receiver for VRM apps (VSeeFace, VMagicMirror).
 - [kmp-facelink-ifm](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-ifm): iFacialMocap protocol output compatible with VTube Studio.
 - [kmp-facelink-stream](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-stream): WebSocket streaming server for phone-as-tracker use cases. Experimental.

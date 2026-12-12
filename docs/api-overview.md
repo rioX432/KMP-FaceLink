@@ -9,7 +9,6 @@ graph TD
     App[Your Application]
 
     subgraph High-Level Modules
-        pipeline["pipeline<br/><small>ASR → LLM → TTS → Lip</small>"]
         vmc["vmc<br/><small>OSC/UDP · VRM apps</small>"]
         ifm["ifm<br/><small>iFacialMocap proto</small>"]
         vts["vts<br/><small>VTube Studio</small>"]
@@ -35,8 +34,7 @@ graph TD
         ios["iOS: ARKit + Vision"]
     end
 
-    App --> pipeline & vmc & ifm & vts & stream & compose
-    pipeline --> voice & llm & actions & avatar & trackers
+    App --> avatar & actions & voice & llm & vmc & ifm & vts & stream & compose
     voice --> networking & trackers
     llm --> networking & trackers
     actions --> interact & trackers
@@ -207,35 +205,6 @@ client.chat(history).collect { token -> print(token) }
 
 See [On-Device LLM](on-device-llm.md) for model details, benchmarks, and setup.
 
-### Pipeline: `kmp-facelink-pipeline`
-
-Orchestrates the full AI avatar pipeline: ASR -> LLM -> TTS -> LipSync -> Expression.
-
-```kotlin
-val pipeline = buildAvatarPipeline {
-    llm(LlmConfig.OpenAi(apiKey = "sk-...", model = "gpt-4o-mini"))
-    persona(PersonaConfig(name = "Ai", systemPrompt = "You are a friendly assistant"))
-    ttsEngine(myTtsEngine)
-    lipSyncEngine(myLipSyncEngine)
-    expressionBlendRatio(0.7f)
-}
-
-pipeline.start()
-
-// Voice input mode
-pipeline.listen()  // ASR -> LLM -> TTS -> lip sync
-
-// Text input mode
-pipeline.processText("Tell me a joke")
-
-// Collect avatar output for rendering
-pipeline.output.collect { frame ->
-    // frame.blendShapes — combined tracking + lip sync + emotion
-    // frame.audioChunk — TTS audio to play
-    // frame.text — LLM response text
-}
-```
-
 ### Protocol Output Modules
 
 #### VMC: `kmp-facelink-vmc`
@@ -297,23 +266,6 @@ tracker.trackingData.collect { data ->
 val tracker = createFaceTracker(context)
 val sender = VmcSender(VmcConfig(host = "192.168.1.100"))
 sender.start(tracker.trackingData, scope)
-```
-
-### AI Avatar Chatbot
-
-```kotlin
-// Full pipeline: listen -> think -> speak -> animate
-val pipeline = buildAvatarPipeline {
-    llm(LlmConfig.Hybrid(
-        onDeviceConfig = LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4"),
-        cloudConfig = LlmConfig.OpenAi(apiKey = "sk-..."),
-        routingStrategy = RoutingStrategy.Auto(complexityThreshold = 0.5f),
-    ))
-    persona(PersonaConfig(name = "Assistant"))
-}
-pipeline.start()
-pipeline.listen()
-pipeline.output.collect { frame -> /* render avatar + play audio */ }
 ```
 
 ### Gesture-Controlled Actions

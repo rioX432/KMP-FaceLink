@@ -16,7 +16,6 @@ KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking
 | `kmp-facelink-actions` | Gesture/expression/stream-event trigger system with debounce | Stable |
 | `kmp-facelink-voice` | ASR (Whisper) / TTS (OpenAI, ElevenLabs, Voicevox) + lip sync | Experimental |
 | `kmp-facelink-llm` | LLM streaming API (cloud + on-device) with hybrid routing | Experimental |
-| `kmp-facelink-pipeline` | AI avatar pipeline: Voice → LLM → TTS → LipSync → Expression | Experimental |
 | `kmp-facelink-networking` | Shared UDP socket and time utilities for protocol modules | Stable |
 | `kmp-facelink-vmc` | VMC Protocol (OSC over UDP) sender/receiver for VRM apps | Stable |
 | `kmp-facelink-ifm` | iFacialMocap protocol output (MeowFace replacement) for VTube Studio | Stable |
@@ -38,7 +37,6 @@ kmp-facelink (core)
   ├── kmp-facelink-actions      → depends on core, interact
   ├── kmp-facelink-voice        → depends on core, networking
   ├── kmp-facelink-llm          → depends on core, networking
-  ├── kmp-facelink-pipeline     → depends on core, voice, llm, actions, avatar
   ├── kmp-facelink-networking   → standalone (UDP + time utils)
   ├── kmp-facelink-vmc          → depends on core, networking
   ├── kmp-facelink-ifm          → depends on core, networking
@@ -64,7 +62,7 @@ Each library module follows this pattern:
 ```
 
 Modules with platform code: `kmp-facelink` (android/ios/jvm/wasmJs), `kmp-facelink-networking` (android/ios), `kmp-facelink-voice` (android/ios), `kmp-facelink-llm` (android/ios), `kmp-facelink-compose` (android/ios/jvm), `kmp-facelink-capture` (android/ios)
-Pure common modules: `kmp-facelink-pipeline`, `kmp-facelink-vmc`, `kmp-facelink-ifm`, `kmp-facelink-interact`
+Pure common modules: `kmp-facelink-vmc`, `kmp-facelink-ifm`, `kmp-facelink-interact`
 Wasm-enabled common modules: `kmp-facelink-avatar` (commonMain + wasmJsMain)
 JVM-only modules: `kmp-facelink-stream`, `kmp-facelink-vts` (JVM target only, no Android/iOS)
 Wasm modules: `kmp-facelink` and `kmp-facelink-avatar` include a `wasmJs` target (face/hand/body tracking is implemented via MediaPipe JS interop; holistic is a no-op stub; smoothing and depth estimation are not available on Wasm; avatar mapping is available)
@@ -140,7 +138,6 @@ Note: `kmp-facelink-llm` includes platform-specific inference engines (llama.cpp
 | LLM | `ModelManager`, `ModelRegistry` | Model download/cache, on-device inference (llama.cpp), Gemma 4 E2B/E4B support |
 | LLM | `ModelFormat`, `OnDeviceBackend` | Dual-backend config: GGUF (llama.cpp) or LiteRT-LM format; AUTO/LLAMA_CPP/LITERT_LM backend selection |
 | LLM | `FoundationModelsProvider`, `FoundationModelsProviderRegistry` | Apple Foundation Models bridge (iOS 26+, no download needed) |
-| Pipeline | `AvatarPipeline`, `buildAvatarPipeline {}` | `listen()`, `processText()`, `output: Flow<AvatarPipelineOutput>`, streaming LLM→TTS→LipSync |
 | VMC | `VmcSender`, `VmcReceiver` | `start()`/`stop()`, UDP OSC packets, VRM 1.0 expressions, exponential backoff |
 | IFM | `IfmSender`, `IfmReceiver` | `start()`/`stop()`, UDP packets, handshake, connection drop recovery |
 | VTS | `VtsClient`, `VtsSender` | WebSocket Plugin API, token persistence, auto-reconnection |

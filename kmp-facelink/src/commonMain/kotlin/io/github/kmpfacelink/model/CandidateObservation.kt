@@ -256,7 +256,20 @@ public class CandidateObservationReceipt(
     public val alternatives: List<CandidateObservation> = alternatives.toList()
     public val selected: BlendShapeData = HashMap(selected)
     public val selectionProvenance: List<CandidateSelectionProvenance> = selectionProvenance.toList()
+
+    init {
+        // A receipt is one input's record. An observation stamped with another context, revision, face or
+        // timestamp would carry a value from elsewhere under this input's identity.
+        require(this.alternatives.all { it.identity.describesSameInputAs(identity) }) {
+            "every alternative observation must carry the receipt's input identity"
+        }
+    }
 }
+
+@OptIn(ExperimentalFaceLinkApi::class)
+private fun CandidateInputIdentity.describesSameInputAs(other: CandidateInputIdentity): Boolean =
+    contextEpochId == other.contextEpochId && processingStateRevision == other.processingStateRevision &&
+        faceIndex == other.faceIndex && timestampMs == other.timestampMs
 
 /**
  * Stateful observation seam shared by live processing and replay.

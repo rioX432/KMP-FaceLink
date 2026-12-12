@@ -1,10 +1,7 @@
 package io.github.kmpfacelink
 
-import io.github.kmpfacelink.model.BlendShape
-import io.github.kmpfacelink.model.BlendShapeData
 import io.github.kmpfacelink.model.LiveLinkBlendShapes
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.float
@@ -27,6 +24,9 @@ import kotlin.test.assertTrue
  * injected via the `kmpfacelink.conformance.fixture` system property set by the module's
  * `jvmTest` Gradle task. The target-portable literal smoke tests remain in commonTest
  * ([LiveLinkBlendShapesTest]).
+ *
+ * The value checks delegate to [LiveLinkConformanceOracle], so [LiveLinkConformanceMutationTest]
+ * judges deliberately broken encoders by exactly the rules applied here.
  */
 class LiveLinkConformanceFixtureTest {
 
@@ -65,18 +65,14 @@ class LiveLinkConformanceFixtureTest {
         for (case in cases) {
             val name = case.getValue("name").jsonPrimitive.content
             val expected = case.expected().getValue("blendShapesLiveLink").jsonArray
-                .map { it.jsonPrimitive.float }
             assertEquals(LiveLinkBlendShapes.COUNT, expected.size, "case '$name': expected array size")
-
-            val lowered = LiveLinkBlendShapes.lower(case.inputBlendShapes())
-            for (i in lowered.indices) {
-                assertEquals(
-                    expected[i],
-                    lowered[i],
-                    "case '$name': channel $i (${LiveLinkBlendShapes.names[i]})",
-                )
-            }
         }
+        assertEquals(emptyList(), LiveLinkConformanceOracle.loweringFailures(LiveLinkBlendShapes::lower))
+    }
+
+    @Test
+    fun presentMaskMarksExactlyTheChannelsEachCaseSupplied() {
+        assertEquals(emptyList(), LiveLinkConformanceOracle.presentMaskFailures(LiveLinkBlendShapes::presentMask))
     }
 
     @Test
@@ -102,41 +98,19 @@ class LiveLinkConformanceFixtureTest {
                 )
             }
         }
+        assertEquals(emptyList(), LiveLinkConformanceOracle.headFailures(::bridgeHeadLayout))
     }
 
     @Test
     fun expectedHeadRadiansMatchesDegreesTimesFactor() {
-        val degToRad = fixture.getValue("degToRadFactor").jsonPrimitive.double
-        for (case in cases) {
-            val name = case.getValue("name").jsonPrimitive.content
-            val degrees = case.getValue("input").jsonObject.getValue("head").jsonObject
-            val radians = case.expected().getValue("headRadians").jsonObject
-            for (axis in ROTATION_FIELDS) {
-                assertEquals(
-                    degrees.getValue(axis).jsonPrimitive.double * degToRad,
-                    radians.getValue(axis).jsonPrimitive.double,
-                    RADIANS_TOLERANCE,
-                    "case '$name': headRadians.$axis must equal $axis degrees * degToRadFactor",
-                )
-            }
-        }
+        val degToRad = LiveLinkConformanceOracle.degToRadFactor
+        assertEquals(emptyList(), LiveLinkConformanceOracle.headRadiansFailures { degrees -> degrees * degToRad })
     }
 
     private fun JsonObject.expected(): JsonObject = getValue("expected").jsonObject
 
-    private fun JsonObject.inputBlendShapes(): BlendShapeData =
-        getValue("input").jsonObject.getValue("blendShapes").jsonObject
-            .map { (arKitName: String, value: JsonElement) ->
-                val shape = BlendShape.fromArKitName(arKitName)
-                assertNotNull(shape, "fixture uses unknown ARKit blendshape name '$arKitName'")
-                shape to value.jsonPrimitive.float
-            }
-            .toMap()
-
     private companion object {
         const val FIXTURE_PATH_PROPERTY = "kmpfacelink.conformance.fixture"
-        const val RADIANS_TOLERANCE = 1e-6
         val HEAD_FIELDS = listOf("pitch", "yaw", "roll", "positionX", "positionY", "positionZ")
-        val ROTATION_FIELDS = listOf("pitch", "yaw", "roll")
     }
 }

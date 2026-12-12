@@ -53,6 +53,12 @@ The KMP-FaceLink Kotlin side of these assertions lives in two places:
   via `:kmp-facelink:allTests`.
 - `kmp-facelink/src/commonTest/kotlin/io/github/kmpfacelink/LiveLinkBlendShapesTest.kt` —
   target-portable literal smoke tests (no file I/O, run on every KMP target).
+- `kmp-facelink/src/jvmTest/kotlin/io/github/kmpfacelink/LiveLinkConformanceMutationTest.kt` —
+  runs the same checks (`LiveLinkConformanceOracle`) against deliberately broken encoders
+  (one-channel ordering swap, a second left/right mirror, a second degrees→radians
+  conversion, zero-filled sparse input) and requires each to fail. The fixture has no
+  present-but-zero channel, so a mask that infers presence from non-zero values is caught
+  by a local synthetic case there rather than by this file.
 
 When this fixture changes, the downstream consumer must re-mirror its copy (and update
 the SHA-256 it records) — its drift-check test fails until re-mirrored.

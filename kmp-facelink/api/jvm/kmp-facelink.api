@@ -224,7 +224,7 @@ public final class io/github/kmpfacelink/api/TrackingState : java/lang/Enum {
 
 public final class io/github/kmpfacelink/calibration/PersonalFaceCalibration {
 	public static final field Companion Lio/github/kmpfacelink/calibration/PersonalFaceCalibration$Companion;
-	public synthetic fun <init> (Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationContext;Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationSource;Ljava/util/Map;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationContext;Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationSource;Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationArm;Ljava/util/Map;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun producersFor (Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationContext;)Ljava/util/List;
 }
 

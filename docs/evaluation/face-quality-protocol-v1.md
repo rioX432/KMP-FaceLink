@@ -1,4 +1,4 @@
-# Face-quality evaluation protocol v1 (E01)
+# Face-quality evaluation protocol v1 (E01) and event evaluator (Q07)
 
 **Status: draft.** The machine-readable protocol is
 [`tools/facelink_evaluation/protocols/face-quality-protocol-v1.json`](../../tools/facelink_evaluation/protocols/face-quality-protocol-v1.json)
@@ -6,8 +6,7 @@
 is evidence about people, devices or product quality. The only data in Git is a constructed
 synthetic square-wave fixture (Tier 1 in [quality gates](../quality-gates.md)).
 
-Issues: #990 (E01 protocol, parent). The evaluator that consumes this protocol is #997 (Q07); the
-evaluator requirements below are what the protocol obliges it to do. Research input #1018 is a specification
+Issues: #990 (E01 protocol, parent), #997 (Q07 evaluator). Research input #1018 is a specification
 proposal; this protocol reuses its statistics defaults (participant cluster, 10000 replicates, seed
 20261211, 95% level, 50 ms eye-event tolerance) but does not adopt its benchmark schema.
 
@@ -18,6 +17,8 @@ proposal; this protocol reuses its statistics defaults (participant cluster, 100
 | `tools/facelink_evaluation/protocol.py` | Authoritative strict validator for the protocol, freeze record and dataset manifest (standard library only). |
 | `tools/facelink_evaluation/schemas/*.schema.json` | JSON Schema (2020-12) documentation copies; a test checks they agree with the validator on core cases when `jsonschema` is installed. |
 | `tools/facelink_evaluation/validate_protocol.py` | CLI: prints the canonical digest and resolved status; optionally checks manifests (never opens payloads). |
+| `tools/facelink_evaluation/evaluate_events.py` | Protocol-bound event evaluator; writes an aggregate-only report. |
+| `tools/facelink_evaluation/cluster_bootstrap.py` | Aggregate statistics and the participant-cluster percentile bootstrap. |
 | `tools/facelink_evaluation/examples/` | Synthetic dataset and its generator. |
 
 ## Tasks and events
@@ -168,11 +169,18 @@ python3 -m tools.facelink_evaluation.validate_protocol \
   --manifest tools/facelink_evaluation/examples/synthetic_dataset/manifest.json \
   --evaluation-date 2026-12-12
 
+# Synthetic dry run (the fixture's retention date is fixed, so pass the evaluation date).
+python3 -m tools.facelink_evaluation.evaluate_events \
+  --protocol tools/facelink_evaluation/protocols/face-quality-protocol-v1.json \
+  --manifest tools/facelink_evaluation/examples/synthetic_dataset/manifest.json \
+  --evaluation-date 2026-12-12 --report-out build/synthetic-evaluation-report.json
+
 # Regenerate the synthetic fixture after a protocol change (a test fails until you do).
 python3 -m tools.facelink_evaluation.examples.build_synthetic_dataset
 
 # Tests (also run by CI).
-python3 -m unittest tools.facelink_evaluation.tests.test_protocol
+python3 -m unittest tools.facelink_evaluation.tests.test_protocol \
+  tools.facelink_evaluation.tests.test_cluster_bootstrap tools.facelink_evaluation.tests.test_evaluate_events
 ```
 
 ## Not covered here

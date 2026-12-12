@@ -36,6 +36,17 @@ final enum class io.github.kmpfacelink.api/TrackingState : kotlin/Enum<io.github
     final fun values(): kotlin/Array<io.github.kmpfacelink.api/TrackingState> // io.github.kmpfacelink.api/TrackingState.values|values#static(){}[0]
 }
 
+final enum class io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource : kotlin/Enum<io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource> { // io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource|null[0]
+    enum entry ESTIMATOR // io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource.ESTIMATOR|null[0]
+    enum entry MEDIAPIPE_APERTURE // io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource.MEDIAPIPE_APERTURE|null[0]
+
+    final val entries // io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource> // io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource // io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource> // io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource.values|values#static(){}[0]
+}
+
 final enum class io.github.kmpfacelink.model/ArmSource : kotlin/Enum<io.github.kmpfacelink.model/ArmSource> { // io.github.kmpfacelink.model/ArmSource|null[0]
     enum entry BODY_ONLY // io.github.kmpfacelink.model/ArmSource.BODY_ONLY|null[0]
     enum entry FUSED // io.github.kmpfacelink.model/ArmSource.FUSED|null[0]
@@ -1313,6 +1324,36 @@ final class io.github.kmpfacelink.api/OfflineMeasuredFaceResult { // io.github.k
 
 final class io.github.kmpfacelink.api/PlatformContext { // io.github.kmpfacelink.api/PlatformContext|null[0]
     constructor <init>() // io.github.kmpfacelink.api/PlatformContext.<init>|<init>(){}[0]
+}
+
+final class io.github.kmpfacelink.calibration/PersonalFaceCalibration { // io.github.kmpfacelink.calibration/PersonalFaceCalibration|null[0]
+    final fun producersFor(io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext): kotlin.collections/List<io.github.kmpfacelink.model/CandidateObservationProducerFactory> // io.github.kmpfacelink.calibration/PersonalFaceCalibration.producersFor|producersFor(io.github.kmpfacelink.calibration.PersonalFaceCalibrationContext){}[0]
+
+    final object Companion { // io.github.kmpfacelink.calibration/PersonalFaceCalibration.Companion|null[0]
+        final fun fit(io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext, io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource, kotlin.collections/List<io.github.kmpfacelink.model/CandidateObservationInput>, kotlin.collections/Map<io.github.kmpfacelink.model/BlendShape, kotlin.collections/List<io.github.kmpfacelink.model/CandidateObservationInput>>, kotlin/Long): io.github.kmpfacelink.calibration/PersonalFaceCalibration? // io.github.kmpfacelink.calibration/PersonalFaceCalibration.Companion.fit|fit(io.github.kmpfacelink.calibration.PersonalFaceCalibrationContext;io.github.kmpfacelink.calibration.PersonalFaceCalibrationSource;kotlin.collections.List<io.github.kmpfacelink.model.CandidateObservationInput>;kotlin.collections.Map<io.github.kmpfacelink.model.BlendShape,kotlin.collections.List<io.github.kmpfacelink.model.CandidateObservationInput>>;kotlin.Long){}[0]
+    }
+}
+
+final class io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext { // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext|null[0]
+    constructor <init>(io.github.kmpfacelink.model/ParticipantEnrollmentBinding, io.github.kmpfacelink.model/TrackingContextEpoch, kotlin/ULong, kotlin/String) // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.<init>|<init>(io.github.kmpfacelink.model.ParticipantEnrollmentBinding;io.github.kmpfacelink.model.TrackingContextEpoch;kotlin.ULong;kotlin.String){}[0]
+
+    final val enrollment // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.enrollment|{}enrollment[0]
+        final fun <get-enrollment>(): io.github.kmpfacelink.model/ParticipantEnrollmentBinding // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.enrollment.<get-enrollment>|<get-enrollment>(){}[0]
+    final val epoch // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.epoch|{}epoch[0]
+        final fun <get-epoch>(): io.github.kmpfacelink.model/TrackingContextEpoch // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.epoch.<get-epoch>|<get-epoch>(){}[0]
+    final val preprocessingId // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.preprocessingId|{}preprocessingId[0]
+        final fun <get-preprocessingId>(): kotlin/String // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.preprocessingId.<get-preprocessingId>|<get-preprocessingId>(){}[0]
+    final val processingRevision // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.processingRevision|{}processingRevision[0]
+        final fun <get-processingRevision>(): kotlin/ULong // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.processingRevision.<get-processingRevision>|<get-processingRevision>(){}[0]
+
+    final fun component1(): io.github.kmpfacelink.model/ParticipantEnrollmentBinding // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.component1|component1(){}[0]
+    final fun component2(): io.github.kmpfacelink.model/TrackingContextEpoch // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.component2|component2(){}[0]
+    final fun component3(): kotlin/ULong // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.component3|component3(){}[0]
+    final fun component4(): kotlin/String // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.component4|component4(){}[0]
+    final fun copy(io.github.kmpfacelink.model/ParticipantEnrollmentBinding = ..., io.github.kmpfacelink.model/TrackingContextEpoch = ..., kotlin/ULong = ..., kotlin/String = ...): io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.copy|copy(io.github.kmpfacelink.model.ParticipantEnrollmentBinding;io.github.kmpfacelink.model.TrackingContextEpoch;kotlin.ULong;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.toString|toString(){}[0]
 }
 
 final class io.github.kmpfacelink.model/AlternativeSignalObservation { // io.github.kmpfacelink.model/AlternativeSignalObservation|null[0]

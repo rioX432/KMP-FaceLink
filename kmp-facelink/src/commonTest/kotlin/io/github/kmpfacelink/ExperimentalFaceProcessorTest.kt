@@ -515,6 +515,53 @@ class ExperimentalFaceProcessorTest {
     }
 
     @Test
+    fun timestampCategoryRunsIndependentOracleAndRejectedFramesDoNotTouchState() {
+        val fixed = SmoothingConfig.OneEuro(minCutoff = 1f, beta = 0f, dCutoff = 1f)
+        val processor = timestampProcessor(fixed)
+        val expected = listOf(100L to 0f, 200L to 0.385869545095038f, 400L to 0.727855903193318f)
+        val inputs = listOf(0f, 1f, 1f)
+        for ((index, entry) in expected.withIndex()) {
+            val (time, value) = entry
+            if (index == 2) {
+                // A duplicate and a regressed frame must not change filter state.
+                val duplicate = experimentalTestFrame(200, mapOf(LEFT_BLINK to 0f))
+                val regressed = experimentalTestFrame(150, mapOf(LEFT_BLINK to 0f))
+                assertRejected(DUPLICATE_INPUT, processor.process(duplicate))
+                assertRejected(OUT_OF_ORDER_INPUT, processor.process(regressed))
+            }
+            val packet = processor.process(experimentalTestFrame(time, mapOf(LEFT_BLINK to inputs[index])))
+            assertEquals("kotlin-timestamp-category-one-euro/v1", packet.processing.temporalAlgorithmId)
+            assertEquals(value, assertNotNull(packet.processedBlendShapes).getValue(LEFT_BLINK), 1e-6f)
+        }
+    }
+
+    @Test
+    fun timestampCategoryShadowAndSelectedShareOneTemporalTrial() {
+        val fixed = SmoothingConfig.OneEuro(minCutoff = 1f, beta = 0f, dCutoff = 1f)
+        val shadow = timestampProcessor(fixed, ExperimentalProcessingMode.SHADOW)
+        val selected = timestampProcessor(fixed, ExperimentalProcessingMode.SELECTED)
+        for ((time, value) in listOf(100L to 0f, 133L to 1f, 166L to 0.8f)) {
+            val frame = experimentalTestFrame(time, mapOf(LEFT_BLINK to value))
+            val shadowPacket = shadow.process(frame)
+            val selectedPacket = selected.process(frame)
+            assertEquals(shadowPacket.processedBlendShapes, selectedPacket.processedBlendShapes)
+            assertEquals(frame.blendShapes, shadowPacket.publishedBlendShapes)
+            assertEquals(selectedPacket.processedBlendShapes, selectedPacket.publishedBlendShapes)
+        }
+    }
+
+    @Test
+    fun timestampCategoryReseedsAfterGapAndAfterNoFace() {
+        val processor = timestampProcessor(SmoothingConfig.OneEuro(minCutoff = 1f, beta = 0f, dCutoff = 1f))
+        processor.process(experimentalTestFrame(100, mapOf(LEFT_BLINK to 0f)))
+        // 251 ms gap with resetGapMs = 250 re-seeds from the raw value.
+        assertEquals(1f, processor.processedLeftBlink(351, 1f))
+        processor.process(experimentalTestFrame(400, mapOf(LEFT_BLINK to 0f)))
+        processor.process(FaceTrackingData.notTracking(430))
+        assertEquals(0.9f, processor.processedLeftBlink(460, 0.9f))
+    }
+
+    @Test
     fun baselinePreservesSparseRawValuesAndStillReturnsAnObservationReceipt() {
         val input = experimentalTestFrame(100)
         val packet = baselineProcessor().process(input)
@@ -758,3 +805,28 @@ internal fun experimentalTestFrame(
         contextEpoch = epoch,
     )
 }
+
+private fun timestampProcessor(
+    fixed: SmoothingConfig.OneEuro,
+    mode: ExperimentalProcessingMode = ExperimentalProcessingMode.SELECTED,
+) = ExperimentalFaceProcessor(
+    ExperimentalFaceProcessingConfig(
+        "timestamp-category",
+        mode,
+        temporal = ExperimentalTemporalConfig(
+            ExperimentalTemporalAlgorithm.TIMESTAMP_CATEGORY_V1,
+            categories = SmoothingConfig.CategoryAware(
+                mouthConfig = fixed,
+                eyeConfig = fixed,
+                browConfig = fixed,
+                cheekConfig = fixed,
+                jawConfig = fixed,
+                otherConfig = fixed,
+            ),
+        ),
+    ),
+)
+
+private fun ExperimentalFaceProcessor.processedLeftBlink(time: Long, value: Float): Float =
+    assertNotNull(process(experimentalTestFrame(time, mapOf(LEFT_BLINK to value))).processedBlendShapes)
+        .getValue(LEFT_BLINK)

@@ -4,11 +4,19 @@ import io.github.kmpfacelink.ExperimentalFaceLinkApi
 import io.github.kmpfacelink.model.SmoothingConfig
 
 @ExperimentalFaceLinkApi
-public enum class ExperimentalTemporalAlgorithm { NONE, LEGACY_ONE_EURO, LEGACY_CATEGORY_AWARE }
+public enum class ExperimentalTemporalAlgorithm {
+    NONE,
+    LEGACY_ONE_EURO,
+    LEGACY_CATEGORY_AWARE,
+
+    /** Per-channel f64 One Euro driven by source timestamps; no prediction. */
+    TIMESTAMP_CATEGORY_V1,
+}
 
 /**
  * One Euro uses [oneEuro], including prediction. Category-aware smoothing uses the cutoffs and
- * beta in [categories]. Legacy filters keep their original gap behavior.
+ * beta in [categories]. Legacy filters keep their original gap behavior; TIMESTAMP_CATEGORY_V1 uses
+ * [categories] with [resetGapMs] as a per-channel re-seed threshold.
  */
 @ExperimentalFaceLinkApi
 public class ExperimentalTemporalConfig(
@@ -27,7 +35,9 @@ public class ExperimentalTemporalConfig(
                 oneEuro.requireFiniteCutoffsAndBeta()
                 require(oneEuro.predictionMs.isFinite()) { "predictionMs must be finite" }
             }
-            ExperimentalTemporalAlgorithm.LEGACY_CATEGORY_AWARE -> listOf(
+            ExperimentalTemporalAlgorithm.LEGACY_CATEGORY_AWARE,
+            ExperimentalTemporalAlgorithm.TIMESTAMP_CATEGORY_V1,
+            -> listOf(
                 categories.mouthConfig,
                 categories.eyeConfig,
                 categories.browConfig,

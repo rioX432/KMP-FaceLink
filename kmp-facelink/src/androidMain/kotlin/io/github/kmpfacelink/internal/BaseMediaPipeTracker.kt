@@ -148,6 +148,8 @@ internal abstract class BaseMediaPipeTracker<T>(
         pipelineLock.withLock {
             closeLandmarker()
         }
+        // The landmarker is closed: drop frames whose callbacks never arrived without reusing their bitmaps.
+        cameraPipeline.terminateOutstandingFrames()
     }
 
     internal fun performRelease() {
@@ -155,6 +157,7 @@ internal abstract class BaseMediaPipeTracker<T>(
             released.store(1)
             cameraManager?.unbindAll()
             closeLandmarker()
+            cameraPipeline.terminateOutstandingFrames()
             imageConverter.release()
             thermalMonitor.release()
             performExtraRelease()

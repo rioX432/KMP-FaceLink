@@ -225,6 +225,8 @@ internal class MediaPipeFaceTracker(
             delay(config.performanceConfig.stopDrainDelayMs)
             landmarkerToClose.close()
         }
+        // The landmarker is closed: drop frames whose callbacks never arrived without reusing their bitmaps.
+        cameraPipeline.terminateOutstandingFrames()
         pipelineLock.withLock {
             submittedFrameContexts.clear()
             currentEpoch = null
@@ -257,6 +259,7 @@ internal class MediaPipeFaceTracker(
             // Best-effort shutdown — safe to ignore
         }
         landmarkerToClose?.close()
+        cameraPipeline.terminateOutstandingFrames()
     }
 
     override fun resetCalibration(): TrackerOperationStatus {

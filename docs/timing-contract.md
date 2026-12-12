@@ -53,6 +53,28 @@ Sources:
 - `ARFrame.timestamp` ("The time at which the frame was captured"; clock not documented):
   https://developer.apple.com/documentation/arkit/arframe/timestamp
 
+## Holistic temporal join (#988)
+
+`HolisticAssembler` (both `CompositeHolisticTracker`s) attaches modalities through `HolisticTemporalJoin` instead of
+combining latest values. Each arriving result drives one aggregate immediately; nothing waits for other modalities.
+
+| Situation | Behavior | Default (policy, not measured accuracy) |
+|---|---|---|
+| Other modality on the same clock, non-mixed role (Android: all; iOS: hand vs body) | Nearest buffered result by observation time; included only if within max skew | `maxSkewNanos` = 50 ms (~1.5 frames at 30 fps) |
+| Other modality on an incomparable clock or `MIXED` role (iOS: ARKit face vs Vision) | Nearest buffered result by composite arrival time | within `maxArrivalAgeNanos` |
+| Any candidate that arrived long before the driver | Excluded as `STALE`, even if its timestamp matches | `maxArrivalAgeNanos` = 150 ms |
+| No result in this session | Excluded as `MISSING`; the driver is still emitted | - |
+| Modality not active (failed, stalled, starting) | Excluded as `INACTIVE` | see availability policy (#987) |
+| Equal timestamps for one modality | Second value is a duplicate and dropped | - |
+| Equal skew to two candidates | The earlier observation wins (independent of arrival order) | - |
+| Queue pressure | Oldest buffered result per modality evicted; drops counted | 4 results per modality |
+| Restart | Buffers cleared; results stamped with an earlier session are refused | - |
+| Body/hand arm fusion | Fused only if both are on a comparable clock and within max skew of each other; otherwise the fresher source (driver, else later arrival) is used alone and the reason is recorded (`ArmPairOutcome`) | `maxSkewNanos` |
+| Aggregate `timestampMs` | Latest timestamp among included results; each modality keeps its own | - |
+
+Availability (#987): stall timeout 2 s (twice the interval of the slowest configurable 1 fps thermal throttle) and
+first-observation timeout 5 s, measured on the composite's monotonic arrival clock.
+
 ## Known gaps
 
 - Public `timestampMs` values keep their existing meaning for compatibility; only internal code reads the domain and

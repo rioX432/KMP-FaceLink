@@ -1,5 +1,6 @@
 package io.github.kmpfacelink.internal
 
+import io.github.kmpfacelink.model.ArmSource
 import io.github.kmpfacelink.model.BodyJoint
 import io.github.kmpfacelink.model.BodyLandmarkPoint
 import io.github.kmpfacelink.model.BodyTrackingData
@@ -33,11 +34,17 @@ class HolisticAssemblerTest {
     private val policy = ModalityAvailabilityPolicy(stallTimeoutNanos = 100, firstObservationTimeoutNanos = 500)
     private var now = 0L
 
-    private fun assembler(configured: Set<TrackingModality> = all, fuseArms: Boolean = false) = HolisticAssembler(
+    private fun assembler(
+        configured: Set<TrackingModality> = all,
+        fuseArms: Boolean = false,
+        semantics: Map<TrackingModality, TrackingTimestampSemantics> = emptyMap(),
+    ) = HolisticAssembler(
         configured = configured,
         armFusion = if (fuseArms) ArmFusionProcessor() else null,
+        semantics = semantics,
         nowNanos = { now },
         policy = policy,
+        joinPolicy = TemporalJoinPolicy(maxSkewNanos = 50 * MS, maxArrivalAgeNanos = 150 * MS),
     )
 
     private fun face(ts: Long) = ModalityObservation.Face(
@@ -147,6 +154,51 @@ class HolisticAssemblerTest {
     }
 
     @Test
+    fun comparableBodyHandPairWithinSkewIsFused() {
+        val assembler = androidArmAssembler()
+        assembler.accept(body(100))
+        assembler.accept(hand(100))
+
+        val output = assertNotNull(assembler.accept(face(100)))
+
+        assertEquals(ArmPairOutcome.PAIRED, assembler.lastArmPairOutcome())
+        assertEquals(ArmSource.FUSED, output.arm?.leftArm?.source)
+    }
+
+    @Test
+    fun bodyHandPairBeyondSkewIsNotFusedAndTheFresherSourceIsUsedAlone() {
+        val assembler = androidArmAssembler()
+        assembler.accept(body(100))
+        now = 20
+        assembler.accept(hand(200))
+        now = 30
+
+        // Face at 150 joins both (each 50 ms away), but body and hand are 100 ms apart.
+        val output = assertNotNull(assembler.accept(face(150)))
+
+        assertNotNull(output.body)
+        assertNotNull(output.hand)
+        assertEquals(ArmPairOutcome.EXCLUDED_SKEW, assembler.lastArmPairOutcome())
+        assertEquals(ArmSource.HAND_ONLY, output.arm?.leftArm?.source)
+    }
+
+    @Test
+    fun aggregateTimestampIsTheLatestIncludedObservationNotAnExcludedOne() {
+        val assembler = androidArmAssembler()
+        assembler.accept(body(300))
+
+        // Body at 300 is beyond the 50 ms skew of face at 100, so it must not inflate the aggregate timestamp.
+        val output = assertNotNull(assembler.accept(face(100)))
+
+        assertNull(output.body)
+        assertEquals(100L, output.timestampMs)
+        assertEquals(
+            JoinMatch.Excluded(JoinExclusion.SKEW_EXCEEDED),
+            assembler.lastJoinedFrame()?.matches?.get(TrackingModality.BODY),
+        )
+    }
+
+    @Test
     fun thermalStateIsTheMostSevereOfThePresentModalities() {
         assertEquals(ThermalState.NOMINAL, mostSevereThermalState(null, null))
         assertEquals(ThermalState.SERIOUS, mostSevereThermalState(ThermalState.FAIR, ThermalState.SERIOUS, null))
@@ -184,7 +236,17 @@ class HolisticAssemblerTest {
         assertEquals(1, outputs.size)
     }
 
+    private fun androidArmAssembler() = assembler(
+        fuseArms = true,
+        semantics = TrackingTimestampSemantics.ANDROID_HOLISTIC,
+    ).also {
+        it.onSessionStarted()
+        now = 10
+    }
+
     private companion object {
+        const val MS: Long = 1_000_000L
+
         fun handData(ts: Long) = HandTrackingData(
             hands = listOf(
                 TrackedHand(

@@ -1,5 +1,7 @@
 package io.github.kmpfacelink.internal
 
+import io.github.kmpfacelink.model.TrackingModality
+
 /**
  * What the public `timestampMs` of one modality's tracking data actually measures (#986).
  *
@@ -51,6 +53,17 @@ internal data class TrackingTimestampSemantics(
         fun iosArkitFace(sessionScope: String?): TrackingTimestampSemantics = TrackingTimestampSemantics(
             domain = TrackingClockDomain(TrackingClockKind.APPLE_ARKIT_FRAME, sessionScope),
             role = TimestampRole.MIXED,
+        )
+
+        /** Per-modality semantics of the Android holistic composite (all modalities share one camera session). */
+        val ANDROID_HOLISTIC: Map<TrackingModality, TrackingTimestampSemantics> =
+            TrackingModality.entries.associateWith { ANDROID_MEDIAPIPE_SHARED_DELIVERY }
+
+        /** Per-modality semantics of the iOS holistic composite (ARKit face, Vision hand and body). */
+        val IOS_HOLISTIC: Map<TrackingModality, TrackingTimestampSemantics> = mapOf(
+            TrackingModality.FACE to iosArkitFace(sessionScope = null),
+            TrackingModality.HAND to IOS_VISION_PROCESSING_WALL_CLOCK,
+            TrackingModality.BODY to IOS_VISION_PROCESSING_WALL_CLOCK,
         )
     }
 }

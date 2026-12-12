@@ -80,8 +80,14 @@ internal class CompositeHolisticTracker(
         if (config.enableBody) add(TrackingModality.BODY)
     }
 
-    /** Availability state machine and aggregation shared with the other platform's composite (#987). */
-    private val assembler = HolisticAssembler(enabledModalities, armFusionProcessor)
+    /**
+     * Availability state machine (#987) and bounded temporal join (#988) shared with the other platform's composite.
+     */
+    private val assembler = HolisticAssembler(
+        configured = enabledModalities,
+        armFusion = armFusionProcessor,
+        semantics = TrackingTimestampSemantics.IOS_HOLISTIC,
+    )
 
     override val trackingData: Flow<HolisticTrackingData> = assembler.assemble(
         face = faceTracker?.trackingData,

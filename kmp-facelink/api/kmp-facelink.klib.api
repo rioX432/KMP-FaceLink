@@ -102,6 +102,7 @@ final enum class io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorith
     enum entry LEGACY_CATEGORY_AWARE // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.LEGACY_CATEGORY_AWARE|null[0]
     enum entry LEGACY_ONE_EURO // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.LEGACY_ONE_EURO|null[0]
     enum entry NONE // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.NONE|null[0]
+    enum entry TIMESTAMP_CATEGORY_V1 // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.TIMESTAMP_CATEGORY_V1|null[0]
 
     final val entries // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.entries|#static{}entries[0]
         final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm> // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.entries.<get-entries>|<get-entries>#static(){}[0]

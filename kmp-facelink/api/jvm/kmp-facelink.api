@@ -365,6 +365,7 @@ public final class io/github/kmpfacelink/experimental/ExperimentalTemporalAlgori
 	public static final field LEGACY_CATEGORY_AWARE Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
 	public static final field LEGACY_ONE_EURO Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
 	public static final field NONE Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
+	public static final field TIMESTAMP_CATEGORY_V1 Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
 	public static fun values ()[Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;

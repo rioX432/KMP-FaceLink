@@ -1,6 +1,6 @@
 # API Overview
 
-KMP-FaceLink is a modular Kotlin Multiplatform SDK for real-time face, hand, and body tracking with extension modules for avatar driving, recording, gesture actions, voice, and protocol output.
+KMP-FaceLink is a modular Kotlin Multiplatform SDK for real-time face, hand, and body tracking with extension modules for avatar driving, recording, gesture actions, and protocol output.
 
 ## Architecture
 
@@ -16,7 +16,6 @@ graph TD
     end
 
     subgraph Mid-Level Modules
-        voice["voice<br/><small>ASR / TTS</small>"]
         networking["networking<br/><small>UDP / time</small>"]
         avatar["avatar<br/><small>Live2D / VRM map</small>"]
         actions["actions<br/><small>Gesture / emotion / stream events</small>"]
@@ -33,8 +32,7 @@ graph TD
         ios["iOS: ARKit + Vision"]
     end
 
-    App --> avatar & actions & voice & vmc & ifm & vts & stream & compose
-    voice --> networking & trackers
+    App --> avatar & actions & vmc & ifm & vts & stream & compose
     actions --> interact & trackers
     interact --> trackers
     vmc --> networking & trackers
@@ -147,29 +145,6 @@ faceTracker.trackingData.collect { data ->
     println("${result.emotion}: ${result.confidence}")  // e.g., "happy: 0.87"
 }
 ```
-
-### Voice: `kmp-facelink-voice`
-
-ASR (speech-to-text), TTS (text-to-speech), and lip sync.
-
-```kotlin
-val voicePipeline = VoicePipeline(config)
-
-// Text-to-speech with lip sync blend shapes
-voicePipeline.speak("Hello, world!").collect { lipSyncFrame ->
-    // lipSyncFrame.blendShapes — mouth shapes synchronized to audio
-}
-
-// Speech recognition
-voicePipeline.startListening()
-voicePipeline.transcriptions.collect { text ->
-    println("User said: $text")
-}
-```
-
-**Supported backends:**
-- ASR: Whisper (on-device via whisper.cpp)
-- TTS: OpenAI TTS, ElevenLabs, Voicevox (on-device)
 
 ### Protocol Output Modules
 

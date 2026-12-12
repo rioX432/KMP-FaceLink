@@ -49,7 +49,6 @@ verifier itself), because those are history or this inventory.
 | `:kmp-facelink-avatar` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkAvatar` |
 | `:kmp-facelink-recording` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework (SwiftPM `KMPFaceLinkRecording` from the next release) |
 | `:kmp-facelink-actions` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkActions` |
-| `:kmp-facelink-voice` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkVoice` |
 | `:kmp-facelink-networking` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkNetworking` |
 | `:kmp-facelink-vmc` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkVMC` |
 | `:kmp-facelink-ifm` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkIFM` |
@@ -126,7 +125,6 @@ table and are listed under [Removed modules](#removed-modules).
 
 | Candidate | Prerequisites | Surfaces it owns beyond its directory |
 | --- | --- | --- |
-| `kmp-facelink-voice` | Pipeline removed (done) | `scripts/setup-whisper-ios.sh` and its workflow steps; whisper `.gitignore` entries; Android Voice screen and `RECORD_AUDIO` permission; `iosApp/FaceLink/VoiceTrackingView.swift` (already excluded from the default iOS sample) |
 | `kmp-facelink-actions` | Pipeline removed (done); recording/playback extracted and callers migrated (#974, done) | Android Actions screen; `iosApp/FaceLink/ActionsTrackingView.swift` (already excluded); `sampleShared` dependency |
 | `kmp-facelink-interact` | Actions removed (actions has a public `api` dependency on it) | `sampleShared` `InteractDemoScreen.kt` and dependency |
 
@@ -144,6 +142,7 @@ generated `Package.swift` changes on the next release; validate it against that 
 | --- | --- | --- | --- |
 | `kmp-facelink-pipeline` | #975 S03 | `com.anotherball:kmp-facelink-pipeline`, Swift `KMPFaceLinkPipeline`, package `io.github.kmpfacelink.pipeline` | None |
 | `kmp-facelink-llm` | #976 S04 | `com.anotherball:kmp-facelink-llm`, Swift `KMPFaceLinkLlm`, package `io.github.kmpfacelink.llm` | None |
+| `kmp-facelink-voice` | #977 S05 | `com.anotherball:kmp-facelink-voice`, Swift `KMPFaceLinkVoice`, package `io.github.kmpfacelink.voice` | None (static VRM visemes stay in `kmp-facelink-avatar`) |
 
 The verifier fails when a removed module is still included, still has tracked files, or is named by
 a tracked file outside its `historicalReferences` in the JSON (each with a reason). The committed
@@ -201,6 +200,26 @@ only by this module. The architecture diagram in `ARCHITECTURE.md` also lost the
 S03 left behind. `.claude/agents/build-runner.md` and `.claude/agents/module-explorer.md` still name
 the module; they are agent configuration, recorded as historical references and left to the guidance
 rewrite (S09).
+
+### #977 S05 — `kmp-facelink-voice` removed
+
+Deleted `kmp-facelink-voice/` (ASR, TTS clients, audio capture/playback, audio-driven lip sync, the
+whisper.cpp cinterop definition, tests and klib API dump), `scripts/setup-whisper-ios.sh` and every
+workflow step that ran it (CI `api-check`, `test`, `coverage` and `build` jobs, `deploy-docs.yml`,
+both publish jobs), the whisper entries in `.gitignore`, the Android Voice screen
+(`VoiceTrackingScreen.kt`, `VoiceTrackingStateHolder.kt`, `VoiceProviderComponents.kt`), its route in
+`MainScreen`, the `VOICE` modes of the Android and shared `TrackingMode` enums, the Voice home card,
+the Voice step of `maestro/mode_switch.yaml`, the `RECORD_AUDIO` permission (only the Voice screen
+requested it) and `iosApp/FaceLink/VoiceTrackingView.swift` with its `project.yml` exclusion (the
+file was never compiled, so `project.pbxproj` is unchanged). The module also left settings,
+publication, POM, Dokka, detekt, the dependency allowlist and `AGENTS.md` tree, the BOM, the
+XCFramework matrix, `CANONICAL_ORDER`, CI task lists and the module tables and API guides. The
+publish jobs keep `macos-15` for the iOS klib and XCFramework builds.
+
+Unchanged: the static VRM viseme mappings (`VrmVisemeMappings`, `VrmParameterMapper` visemes) in
+`kmp-facelink-avatar` (protected contract `avatar-static-mouth-mappings`), the capture module and
+its run authorization, the `INTERNET` permission (used by the sample's protocol output) and the
+networking module, which VMC and iFacialMocap use.
 
 ## Consumer search (2026-12-12)
 

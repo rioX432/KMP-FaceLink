@@ -8,7 +8,6 @@ dependencies {
         api(project(":kmp-facelink-avatar"))
         api(project(":kmp-facelink-recording"))
         api(project(":kmp-facelink-actions"))
-        api(project(":kmp-facelink-voice"))
         api(project(":kmp-facelink-networking"))
         api(project(":kmp-facelink-vmc"))
         api(project(":kmp-facelink-ifm"))

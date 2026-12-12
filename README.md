@@ -19,7 +19,6 @@ shared API does not imply equal estimator capability or measured quality on ever
 | `kmp-facelink-avatar` | BlendShape → Live2D / VRM parameter mapping (+ Wasm) | **Stable** |
 | `kmp-facelink-recording` | In-memory face tracking recording and timed playback | **Stable** |
 | `kmp-facelink-actions` | Gesture/expression/stream-event triggers, emotion classification | **Stable** |
-| `kmp-facelink-voice` | TTS, ASR, multilingual lip sync | **Experimental** |
 | `kmp-facelink-networking` | Shared UDP socket, time utilities, mDNS service discovery | **Stable** |
 | `kmp-facelink-vmc` | VMC Protocol (OSC over UDP) sender/receiver for VRM apps | **Stable** |
 | `kmp-facelink-ifm` | iFacialMocap protocol output for VTube Studio | **Stable** |

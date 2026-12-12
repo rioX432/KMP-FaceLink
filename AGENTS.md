@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents working with this repository.
 
 ## Project Overview
 
-KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking. It wraps MediaPipe (Android) and ARKit/Vision (iOS) into shared Kotlin interfaces, with extension modules for avatar mapping, recording, actions, and voice.
+KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking. It wraps MediaPipe (Android) and ARKit/Vision (iOS) into shared Kotlin interfaces, with extension modules for avatar mapping, recording, and actions.
 
 ## Modules
 
@@ -14,7 +14,6 @@ KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking
 | `kmp-facelink-avatar` | Live2D + VRM parameter mapping (BlendShape → avatar params) | Stable |
 | `kmp-facelink-recording` | In-memory face tracking recording and timed playback (moved from actions) | Stable |
 | `kmp-facelink-actions` | Gesture/expression/stream-event trigger system with debounce | Stable |
-| `kmp-facelink-voice` | ASR (Whisper) / TTS (OpenAI, ElevenLabs, Voicevox) + lip sync | Experimental |
 | `kmp-facelink-networking` | Shared UDP socket and time utilities for protocol modules | Stable |
 | `kmp-facelink-vmc` | VMC Protocol (OSC over UDP) sender/receiver for VRM apps | Stable |
 | `kmp-facelink-ifm` | iFacialMocap protocol output (MeowFace replacement) for VTube Studio | Stable |
@@ -34,7 +33,6 @@ kmp-facelink (core)
   ├── kmp-facelink-avatar       → depends on core
   ├── kmp-facelink-recording    → depends on core
   ├── kmp-facelink-actions      → depends on core, interact
-  ├── kmp-facelink-voice        → depends on core, networking
   ├── kmp-facelink-networking   → standalone (UDP + time utils)
   ├── kmp-facelink-vmc          → depends on core, networking
   ├── kmp-facelink-ifm          → depends on core, networking
@@ -59,7 +57,7 @@ Each library module follows this pattern:
   └── wasmJsMain/      # Wasm/JS platform impl (if needed)
 ```
 
-Modules with platform code: `kmp-facelink` (android/ios/jvm/wasmJs), `kmp-facelink-networking` (android/ios), `kmp-facelink-voice` (android/ios), `kmp-facelink-compose` (android/ios/jvm), `kmp-facelink-capture` (android/ios)
+Modules with platform code: `kmp-facelink` (android/ios/jvm/wasmJs), `kmp-facelink-networking` (android/ios), `kmp-facelink-compose` (android/ios/jvm), `kmp-facelink-capture` (android/ios)
 Pure common modules: `kmp-facelink-vmc`, `kmp-facelink-ifm`, `kmp-facelink-interact`
 Wasm-enabled common modules: `kmp-facelink-avatar` (commonMain + wasmJsMain)
 JVM-only modules: `kmp-facelink-stream`, `kmp-facelink-vts` (JVM target only, no Android/iOS)
@@ -106,13 +104,11 @@ Note: `kmp-facelink` has `jvmMain` (ONNX Runtime + JavaCV) and `nonMobileMain` (
 - Hand: `MediaPipeHandTracker` (Hand Landmarker)
 - Body: `MediaPipeBodyTracker` (Pose Landmarker)
 - Camera: `CameraXManager` + `ImageProxyConverter` + `BitmapPool` (bitmap reuse)
-- Voice: WhisperCpp native bindings, Android AudioRecord/AudioTrack
 
 **iOS (ARKit + Vision)**
 - Face: `ARKitFaceTracker` (ARFaceTrackingConfiguration)
 - Hand: `VisionHandTracker` (VNDetectHumanHandPoseRequest + AVCaptureSession)
 - Body: `VisionBodyTracker` (VNDetectHumanBodyPose3DRequest + AVCaptureSession)
-- Voice: WhisperCpp native bindings, AVFoundation
 
 **JVM/Desktop (experimental OpenSeeFace estimator)**
 - Source build prerequisite: `./scripts/setup-openseeface-models.sh`
@@ -129,7 +125,6 @@ Note: `kmp-facelink` has `jvmMain` (ONNX Runtime + JavaCV) and `nonMobileMain` (
 | Avatar | `Live2DParameterMapper`, `VrmParameterMapper` | `map(FaceTrackingData): Map<String, Float>`, VRM 0.x/1.0 support |
 | Actions | `ActionSystem` | `register(ActionBinding)`, `events: Flow<ActionEvent>`, `BuiltInTriggers` |
 | Actions | `EmotionClassifier` | `classify(BlendShapeData): EmotionResult`, FACS-based cosine similarity |
-| Voice | `VoicePipeline` | `speak(text): Flow<BlendShapes>`, `startListening()`, `transcriptions: Flow<T>` |
 | VMC | `VmcSender`, `VmcReceiver` | `start()`/`stop()`, UDP OSC packets, VRM 1.0 expressions, exponential backoff |
 | IFM | `IfmSender`, `IfmReceiver` | `start()`/`stop()`, UDP packets, handshake, connection drop recovery |
 | VTS | `VtsClient`, `VtsSender` | WebSocket Plugin API, token persistence, auto-reconnection |

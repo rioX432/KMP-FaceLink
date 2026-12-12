@@ -229,23 +229,6 @@ faceTracker.trackingData.collect { data ->
 
 VICTORY, THUMB_UP, THUMB_DOWN, OPEN_PALM, CLOSED_FIST, POINTING_UP, NONE
 
-## Voice Module: kmp-facelink-voice (Experimental)
-
-```kotlin
-val voicePipeline = VoicePipeline(config)
-
-// TTS with lip sync
-voicePipeline.speak("Hello!").collect { lipSyncFrame ->
-    // lipSyncFrame.blendShapes — mouth shapes synchronized to audio
-}
-
-// ASR
-voicePipeline.startListening()
-voicePipeline.transcriptions.collect { text -> println("User said: $text") }
-```
-
-Backends: ASR via Whisper (on-device whisper.cpp), TTS via OpenAI TTS / ElevenLabs / Voicevox (on-device).
-
 ## Interact Module: kmp-facelink-interact
 
 Streaming platform event sources for audience interaction. Connect to Twitch EventSub, YouTube Live Chat, or use MockStreamEventSource for demo/testing.
@@ -488,7 +471,7 @@ dependencies: [
 ]
 ```
 
-SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkActions, KMPFaceLinkInteract, KMPFaceLinkVoice, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
+SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkActions, KMPFaceLinkInteract, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
 
 ## Android Requirements
 
@@ -543,7 +526,6 @@ Task {
 - `kmp-facelink-avatar/` — Avatar parameter mapping module
 - `kmp-facelink-recording/` — Tracking recording and playback module
 - `kmp-facelink-actions/` — Action and gesture trigger module
-- `kmp-facelink-voice/` — Voice (ASR/TTS/LipSync) module
 - `kmp-facelink-networking/` — Shared networking utilities
 - `kmp-facelink-vmc/` — VMC Protocol module
 - `kmp-facelink-ifm/` — iFacialMocap protocol module

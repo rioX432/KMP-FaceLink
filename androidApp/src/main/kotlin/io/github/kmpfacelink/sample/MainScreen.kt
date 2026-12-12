@@ -81,9 +81,6 @@ internal fun MainScreen(
             onStartClick = onStartClick,
             onStopClick = onStopClick,
         )
-        TrackingMode.VOICE -> VoiceTrackingScreen(
-            onModeChange = onModeChange,
-        )
         TrackingMode.INTERACT -> InteractDemoScreen()
     }
 }
@@ -118,6 +115,5 @@ internal fun SharedTrackingMode.toLocal(): TrackingMode = when (this) {
     SharedTrackingMode.HAND -> TrackingMode.HAND
     SharedTrackingMode.HOLISTIC -> TrackingMode.HOLISTIC
     SharedTrackingMode.ACTIONS -> TrackingMode.ACTIONS
-    SharedTrackingMode.VOICE -> TrackingMode.VOICE
     SharedTrackingMode.INTERACT -> TrackingMode.INTERACT
 }

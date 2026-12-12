@@ -22,7 +22,3 @@ appId: io.github.kmpfacelink.sample
 # Switch to Actions via mode chip
 - tapOn: "ACTIONS"
 - assertVisible: "Start"
-
-# Switch to Voice via mode chip
-- tapOn: "VOICE"
-- assertVisible: "Voice"

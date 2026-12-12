@@ -136,9 +136,7 @@ internal class TrackingStateHolder(
 
     private fun isCurrentlyTracking(mode: TrackingMode): Boolean = when (mode) {
         TrackingMode.HOME, TrackingMode.INTERACT -> false
-        TrackingMode.FACE, TrackingMode.ACTIONS,
-        TrackingMode.VOICE,
-        -> faceTracker.state.value == TrackingState.TRACKING
+        TrackingMode.FACE, TrackingMode.ACTIONS -> faceTracker.state.value == TrackingState.TRACKING
         TrackingMode.FACE_EVIDENCE -> faceEvidenceTracker.state.value == TrackingState.TRACKING
         TrackingMode.HAND -> handTracker.state.value == TrackingState.TRACKING
         TrackingMode.HOLISTIC -> holisticTracker.state.value == TrackingState.TRACKING
@@ -153,7 +151,7 @@ internal class TrackingStateHolder(
                 TrackingMode.FACE_EVIDENCE -> stopFaceEvidenceTracker()
                 TrackingMode.HAND -> stopHandTracker()
                 TrackingMode.HOLISTIC -> stopHolisticTracker()
-                TrackingMode.ACTIONS, TrackingMode.VOICE -> stopFaceTracker()
+                TrackingMode.ACTIONS -> stopFaceTracker()
             }
         } catch (e: CancellationException) {
             throw e
@@ -190,7 +188,7 @@ internal class TrackingStateHolder(
             TrackingMode.FACE_EVIDENCE -> startFaceEvidenceTracking()
             TrackingMode.HAND -> startHandTracking()
             TrackingMode.HOLISTIC -> startHolisticTracking()
-            TrackingMode.ACTIONS, TrackingMode.VOICE -> startFaceTracking()
+            TrackingMode.ACTIONS -> startFaceTracking()
         }
     }
 

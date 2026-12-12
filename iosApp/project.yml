@@ -23,9 +23,6 @@ targets:
     sources:
       - path: FaceLink
         excludes:
-          # The experimental Voice sample requires a separately provisioned
-          # whisper.cpp native toolchain and is not part of the default sample.
-          - VoiceTrackingView.swift
           # Linking multiple static Kotlin/Native frameworks duplicates exported core types.
           # Actions remains available on Android and as a separately provisioned iOS module.
           - ActionsTrackingView.swift

@@ -188,12 +188,6 @@ private val featureCards = listOf(
         description = "High-level action detection built on top of face tracking data.",
     ),
     FeatureCardData(
-        mode = TrackingMode.VOICE,
-        icon = "\uD83C\uDFA4",
-        title = "Voice",
-        description = "TTS with real-time lip sync blend shapes and speech recognition.",
-    ),
-    FeatureCardData(
         mode = TrackingMode.INTERACT,
         icon = "💬",
         title = "Interact",

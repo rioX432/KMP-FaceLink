@@ -237,134 +237,6 @@
       }
     },
     {
-      "path": ":kmp-facelink-voice",
-      "classification": "out-of-scope-candidate",
-      "disposition": "removal-approved",
-      "maven": true,
-      "bom": true,
-      "dokka": true,
-      "xcframework": "KMPFaceLinkVoice",
-      "xcframeworkPublished": true,
-      "swiftProduct": true,
-      "dependsOn": [
-        ":kmp-facelink",
-        ":kmp-facelink-networking"
-      ],
-      "packages": [
-        "io.github.kmpfacelink.voice"
-      ],
-      "protectedContracts": [],
-      "notes": "ASR, TTS and audio-driven lip sync. Its iOS whisper.cpp cinterop is why CI and publishing run scripts/setup-whisper-ios.sh.",
-      "removal": {
-        "removeAfter": [
-          ":kmp-facelink-pipeline"
-        ],
-        "extraPrerequisites": [],
-        "ownedSurfaces": [
-          "kmp-facelink-voice/ (sources, tests, klib API dump, src/iosMain/interop/whisper.def)",
-          "scripts/setup-whisper-ios.sh and its CI/publish/deploy-docs steps",
-          "/whisper.cpp/, /whisper/ and /build-whisper-ios-*/ entries in .gitignore",
-          "androidApp Voice screen: VoiceTrackingScreen.kt, VoiceTrackingStateHolder.kt, VoiceProviderComponents.kt",
-          "android.permission.RECORD_AUDIO in androidApp/src/main/AndroidManifest.xml (only VoiceTrackingScreen.kt requests it)",
-          "iosApp/FaceLink/VoiceTrackingView.swift (already excluded from the default iOS sample)"
-        ],
-        "inboundReferences": [
-          {
-            "path": ".claude/agents/build-runner.md",
-            "surface": "tooling"
-          },
-          {
-            "path": ".claude/agents/module-explorer.md",
-            "surface": "tooling"
-          },
-          {
-            "path": ".github/workflows/ci.yml",
-            "surface": "ci"
-          },
-          {
-            "path": ".github/workflows/publish-github-packages.yml",
-            "surface": "distribution"
-          },
-          {
-            "path": "AGENTS.md",
-            "surface": "docs"
-          },
-          {
-            "path": "ARCHITECTURE.md",
-            "surface": "docs"
-          },
-          {
-            "path": "Package.swift",
-            "surface": "distribution"
-          },
-          {
-            "path": "README.md",
-            "surface": "docs"
-          },
-          {
-            "path": "androidApp/build.gradle.kts",
-            "surface": "sample"
-          },
-          {
-            "path": "androidApp/src/main/kotlin/io/github/kmpfacelink/sample/VoiceTrackingScreen.kt",
-            "surface": "sample"
-          },
-          {
-            "path": "androidApp/src/main/kotlin/io/github/kmpfacelink/sample/VoiceTrackingStateHolder.kt",
-            "surface": "sample"
-          },
-          {
-            "path": "build.gradle.kts",
-            "surface": "build"
-          },
-          {
-            "path": "docs/api-overview.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/publishing.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-integration.md",
-            "surface": "docs"
-          },
-          {
-            "path": "iosApp/FaceLink/VoiceTrackingView.swift",
-            "surface": "sample"
-          },
-          {
-            "path": "kmp-facelink-bom/build.gradle.kts",
-            "surface": "distribution"
-          },
-          {
-            "path": "llms-full.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "llms.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "scripts/generate-package-swift.py",
-            "surface": "distribution"
-          },
-          {
-            "path": "scripts/setup-whisper-ios.sh",
-            "surface": "tooling"
-          },
-          {
-            "path": "scripts/test_sample_source_contract.py",
-            "surface": "tooling"
-          },
-          {
-            "path": "settings.gradle.kts",
-            "surface": "build"
-          }
-        ]
-      }
-    },
-    {
       "path": ":kmp-facelink-networking",
       "classification": "tracking-adjacent",
       "disposition": "retain",
@@ -598,7 +470,6 @@
         ":kmp-facelink-recording",
         ":kmp-facelink-stream",
         ":kmp-facelink-vmc",
-        ":kmp-facelink-voice",
         ":kmp-facelink-vts"
       ],
       "protectedContracts": [
@@ -641,7 +512,6 @@
         ":kmp-facelink-actions",
         ":kmp-facelink-avatar",
         ":kmp-facelink-recording",
-        ":kmp-facelink-voice",
         ":sampleShared"
       ],
       "protectedContracts": [],
@@ -882,6 +752,38 @@
         {
           "path": "Package.swift",
           "reason": "Manifest of the last release (v0.3.202612120831), which still shipped KMPFaceLinkLlm; the next release regenerates it without the product."
+        },
+        {
+          "path": ".claude/agents/build-runner.md",
+          "reason": "Claude Code agent configuration; not edited by the removal series, which does not change agent or assistant configuration. Owner follow-up (#973 S09 guidance rewrite)."
+        },
+        {
+          "path": ".claude/agents/module-explorer.md",
+          "reason": "Claude Code agent configuration; not edited by the removal series, which does not change agent or assistant configuration. Owner follow-up (#973 S09 guidance rewrite)."
+        }
+      ]
+    },
+    {
+      "path": ":kmp-facelink-voice",
+      "removedBy": "#977 S05",
+      "mavenCoordinate": "com.anotherball:kmp-facelink-voice",
+      "xcframework": "KMPFaceLinkVoice",
+      "packages": [
+        "io.github.kmpfacelink.voice"
+      ],
+      "replacement": "None for ASR, TTS and audio-driven lip sync; applications integrate their own speech stack. Static VRM viseme mappings stay in kmp-facelink-avatar (VrmVisemeMappings). Pin the last release that shipped the module to keep using it.",
+      "deletedSurfaces": [
+        "kmp-facelink-voice/ (sources, tests, klib API dump, src/iosMain/interop/whisper.def)",
+        "scripts/setup-whisper-ios.sh and its CI/publish/deploy-docs steps",
+        "/whisper.cpp/, /whisper/ and /build-whisper-ios-*/ entries in .gitignore",
+        "androidApp Voice screen: VoiceTrackingScreen.kt, VoiceTrackingStateHolder.kt, VoiceProviderComponents.kt",
+        "android.permission.RECORD_AUDIO in androidApp/src/main/AndroidManifest.xml (only VoiceTrackingScreen.kt requests it)",
+        "iosApp/FaceLink/VoiceTrackingView.swift (already excluded from the default iOS sample)"
+      ],
+      "historicalReferences": [
+        {
+          "path": "Package.swift",
+          "reason": "Manifest of the last release (v0.3.202612120831), which still shipped KMPFaceLinkVoice; the next release regenerates it without the product."
         },
         {
           "path": ".claude/agents/build-runner.md",

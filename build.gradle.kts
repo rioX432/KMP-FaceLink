@@ -33,7 +33,6 @@ val publishableModules = setOf(
     "kmp-facelink-avatar",
     "kmp-facelink-recording",
     "kmp-facelink-actions",
-    "kmp-facelink-voice",
     "kmp-facelink-networking",
     "kmp-facelink-vmc",
     "kmp-facelink-ifm",
@@ -49,7 +48,6 @@ val pomDescriptions = mapOf(
     "kmp-facelink-avatar" to "Live2D parameter mapping for KMP-FaceLink",
     "kmp-facelink-recording" to "In-memory face tracking recording and timed playback for KMP-FaceLink",
     "kmp-facelink-actions" to "Gesture and expression trigger system for KMP-FaceLink",
-    "kmp-facelink-voice" to "ASR, TTS, and lip sync for KMP-FaceLink",
     "kmp-facelink-networking" to "Shared UDP socket and time utilities for KMP-FaceLink protocol modules",
     "kmp-facelink-vmc" to "VMC Protocol (OSC over UDP) sender and receiver for KMP-FaceLink",
     "kmp-facelink-ifm" to "iFacialMocap protocol output for KMP-FaceLink",
@@ -75,7 +73,6 @@ dependencies {
     dokka(project(":kmp-facelink-avatar"))
     dokka(project(":kmp-facelink-recording"))
     dokka(project(":kmp-facelink-actions"))
-    dokka(project(":kmp-facelink-voice"))
     dokka(project(":kmp-facelink-networking"))
     dokka(project(":kmp-facelink-vmc"))
     dokka(project(":kmp-facelink-ifm"))
@@ -237,19 +234,6 @@ project(":kmp-facelink-actions") {
     }
 }
 
-project(":kmp-facelink-voice") {
-    afterEvaluate {
-        detekt {
-            source.setFrom(
-                "src/commonMain/kotlin",
-                "src/androidMain/kotlin",
-                "src/iosMain/kotlin",
-                "src/commonTest/kotlin",
-            )
-        }
-    }
-}
-
 project(":kmp-facelink-networking") {
     afterEvaluate {
         detekt {
@@ -357,7 +341,6 @@ tasks.register("validateModuleDependencies") {
             ":kmp-facelink-avatar" to setOf(core),
             ":kmp-facelink-recording" to setOf(core),
             ":kmp-facelink-actions" to setOf(core, ":kmp-facelink-interact"),
-            ":kmp-facelink-voice" to setOf(core, networking),
             ":kmp-facelink-networking" to emptySet(),
             ":kmp-facelink-vmc" to setOf(core, networking),
             ":kmp-facelink-ifm" to setOf(core, networking),

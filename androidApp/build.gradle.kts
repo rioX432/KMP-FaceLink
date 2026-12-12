@@ -43,7 +43,6 @@ dependencies {
     implementation(project(":kmp-facelink-avatar"))
     implementation(project(":kmp-facelink-recording"))
     implementation(project(":kmp-facelink-actions"))
-    implementation(project(":kmp-facelink-voice"))
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.kotlinx.coroutines.android)

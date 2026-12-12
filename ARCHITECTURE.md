@@ -2,7 +2,7 @@
 
 ## High-Level Overview
 
-KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tracking engines (MediaPipe on Android, ARKit/Vision on iOS) behind a unified Kotlin API. Extension modules layer avatar mapping, recording, gesture actions, voice, and protocol output on top of the core tracking layer.
+KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tracking engines (MediaPipe on Android, ARKit/Vision on iOS) behind a unified Kotlin API. Extension modules layer avatar mapping, recording, gesture actions, and protocol output on top of the core tracking layer.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -11,9 +11,9 @@ KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tr
 │  Interact  │   VMC    │   IFM    │  Stream  │      VTS       │
 │  (events)  │  (OSC)   │  (UDP)   │   (WS)   │    (Plugin)    │
 ├──────────────────────────────────────────────────────────────┤
-│   Voice    │  Avatar  │ Actions  │ Recording │  Networking   │
-│ (ASR/TTS)  │ (Live2D, │ (gesture,│ (record,  │  (UDP, mDNS)  │
-│ (lip sync) │  VRM)    │  emotion)│  replay)  │               │
+│    Avatar    │   Actions    │   Recording   │   Networking   │
+│   (Live2D,   │  (gesture,   │   (record,    │  (UDP, mDNS)   │
+│    VRM)      │   emotion)   │    replay)    │                │
 ├──────────────────────────────────────────────────────────────┤
 │              kmp-facelink (Core Tracking)                    │
 │   Face │ Hand │ Body │ Holistic │ BlendShape │ Smoothing    │
@@ -31,7 +31,6 @@ KMP-FaceLink/
 ├── kmp-facelink-avatar/           # BlendShape → Live2D / VRM parameter mapping
 ├── kmp-facelink-recording/        # In-memory tracking recording and timed playback
 ├── kmp-facelink-actions/          # Gesture triggers, emotion classification
-├── kmp-facelink-voice/            # TTS, ASR, multilingual lip sync
 ├── kmp-facelink-networking/       # Shared UDP socket, time utils, mDNS discovery
 ├── kmp-facelink-vmc/              # VMC Protocol (OSC over UDP) sender/receiver
 ├── kmp-facelink-ifm/              # iFacialMocap protocol output
@@ -65,8 +64,6 @@ KMP-FaceLink/
 ├── scripts/                       # Utility scripts (ML quantization, SPM generation)
 ├── tools/                         # Training and calibration tools
 ├── maestro/                       # Maestro E2E test flows
-├── whisper/                       # Whisper speech-to-text integration
-├── whisper.cpp/                   # Whisper C++ backend
 ├── live2d/                        # Live2D SDK integration artifacts
 │
 ├── llms.txt                       # LLM-friendly project overview
@@ -83,7 +80,6 @@ graph TD
     avatar[kmp-facelink-avatar]
     recording[kmp-facelink-recording]
     actions[kmp-facelink-actions]
-    voice[kmp-facelink-voice]
     net[kmp-facelink-networking]
     vmc[kmp-facelink-vmc]
     ifm[kmp-facelink-ifm]
@@ -95,8 +91,6 @@ graph TD
     avatar --> core
     recording --> core
     actions --> core
-    voice --> core
-    voice --> net
     vmc --> core
     vmc --> net
     ifm --> core
@@ -116,7 +110,6 @@ graph TD
 | `kmp-facelink-avatar` | Android, iOS, Wasm | **Stable** | BlendShape → Live2D / VRM / VRChat parameter mapping |
 | `kmp-facelink-recording` | Android, iOS | **Stable** | In-memory face tracking recording and timed playback |
 | `kmp-facelink-actions` | Android, iOS, Wasm | **Stable** | Gesture triggers, emotion classification |
-| `kmp-facelink-voice` | Android, iOS | **Experimental** | TTS (OpenAI, ElevenLabs, Voicevox), ASR (Whisper), lip sync |
 | `kmp-facelink-networking` | Android, iOS | **Stable** | Shared UDP socket, mDNS/NSD discovery |
 | `kmp-facelink-vmc` | Common only | **Stable** | VMC Protocol (OSC over UDP) for VRM apps |
 | `kmp-facelink-ifm` | Common only | **Stable** | iFacialMocap protocol output for VTube Studio |
@@ -151,7 +144,6 @@ Each library module follows this pattern:
 | Hand | `MediaPipeHandTracker` | Hand Landmarker with gesture classification |
 | Body | `MediaPipeBodyTracker` | Pose Landmarker |
 | Camera | `CameraXManager` | `ImageProxyConverter` + `BitmapPool` for bitmap reuse |
-| Voice | `WhisperCppBridge` | JNI bindings + Android AudioRecord/AudioTrack |
 
 ### iOS (ARKit + Vision)
 
@@ -160,7 +152,6 @@ Each library module follows this pattern:
 | Face | `ARKitFaceTracker` | ARFaceTrackingConfiguration (TrueDepth) |
 | Hand | `VisionHandTracker` | VNDetectHumanHandPoseRequest + AVCaptureSession |
 | Body | `VisionBodyTracker` | VNDetectHumanBodyPose3DRequest + AVCaptureSession |
-| Voice | `WhisperCppBridge` | Native bindings + AVFoundation |
 
 ### JVM (ONNX Runtime)
 

@@ -202,6 +202,8 @@ internal class MediaPipeHandTracker(
         @Suppress("UNUSED_PARAMETER") input: com.google.mediapipe.framework.image.MPImage,
     ) {
         val timestampMs = result.timestampMs()
+        // Geometry of this frame as submitted, not of whatever frame the camera produced last (#986).
+        val submittedInput = cameraPipeline.takeSubmittedFrame(timestampMs)?.input
 
         // Sample the depth map while the frame bitmap is still in-flight, then release it.
         val depthMap = estimateDepthForResult(timestampMs)
@@ -225,8 +227,8 @@ internal class MediaPipeHandTracker(
 
         val data = HandTrackingData(
             hands = processedHands,
-            sourceImageWidth = cameraPipeline.lastImageWidth,
-            sourceImageHeight = cameraPipeline.lastImageHeight,
+            sourceImageWidth = submittedInput?.width ?: UNKNOWN_SOURCE_DIMENSION,
+            sourceImageHeight = submittedInput?.height ?: UNKNOWN_SOURCE_DIMENSION,
             timestampMs = timestampMs,
             isTracking = true,
             thermalState = thermalMonitor.thermalState.value,

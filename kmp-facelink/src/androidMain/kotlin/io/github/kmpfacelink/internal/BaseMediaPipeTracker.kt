@@ -212,7 +212,7 @@ internal abstract class BaseMediaPipeTracker<T>(
             width = width,
             height = height,
             timestampMs = timestampMs,
-            context = SharedFrameContext(mutableState.value, buildDetectionCallbacks()),
+            context = SharedFrameContext(mutableState.value, buildDetectionCallbacks(), mirrored = isFrontCamera),
         )
     }
 

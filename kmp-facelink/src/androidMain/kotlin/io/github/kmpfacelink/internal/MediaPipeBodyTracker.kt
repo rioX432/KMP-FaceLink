@@ -166,6 +166,8 @@ internal class MediaPipeBodyTracker(
         @Suppress("UNUSED_PARAMETER") input: com.google.mediapipe.framework.image.MPImage,
     ) {
         val timestampMs = result.timestampMs()
+        // Geometry of this frame as submitted, not of whatever frame the camera produced last (#986).
+        val submittedInput = cameraPipeline.takeSubmittedFrame(timestampMs)?.input
         cameraPipeline.returnBitmapAfterResult(timestampMs)
         // Drop late results from a previous session so a restart never emits stale bodies.
         if (!cameraPipeline.isCurrentSessionResult(timestampMs)) return
@@ -194,8 +196,8 @@ internal class MediaPipeBodyTracker(
 
         val data = BodyTrackingData(
             bodies = processedBodies,
-            sourceImageWidth = cameraPipeline.lastImageWidth,
-            sourceImageHeight = cameraPipeline.lastImageHeight,
+            sourceImageWidth = submittedInput?.width ?: UNKNOWN_SOURCE_DIMENSION,
+            sourceImageHeight = submittedInput?.height ?: UNKNOWN_SOURCE_DIMENSION,
             timestampMs = timestampMs,
             isTracking = true,
             thermalState = thermalMonitor.thermalState.value,

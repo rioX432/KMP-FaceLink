@@ -50,6 +50,7 @@ public fun FaceTrackingScreen(
     onStopClick: () -> Unit,
     showModeToggle: Boolean = true,
     initialSmoothingConfig: SmoothingConfig = SmoothingConfig.Ema(),
+    onExperimentalClick: (() -> Unit)? = null,
 ) {
     val state by faceTracker.state.collectAsState()
     val trackingData by trackingDataState.collectAsState()
@@ -83,6 +84,12 @@ public fun FaceTrackingScreen(
                 initialConfig = initialSmoothingConfig,
             )
             StreamingControls(trackingDataState = trackingDataState)
+            // Opt-in only: the default sample never shows the experimental route.
+            onExperimentalClick?.let { open ->
+                TextButton(onClick = open) {
+                    Text("Experimental diagnostics", color = SampleColors.TextPrimary, fontSize = 13.sp)
+                }
+            }
         },
         bottomContent = {
             BlendShapeBars(

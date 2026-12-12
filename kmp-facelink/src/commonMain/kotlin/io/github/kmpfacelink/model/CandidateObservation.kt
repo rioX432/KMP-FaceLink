@@ -101,15 +101,12 @@ public class CandidateProducerOutput(
 
 /** Immutable input snapshot passed to every producer registered for one observation session. */
 @ExperimentalFaceLinkApi
-@Suppress("LongParameterList") // Private snapshot constructor preserves two public binary signatures.
 public class CandidateObservationInput private constructor(
     public val identity: CandidateInputIdentity,
     estimator: BlendShapeData,
     landmarks: List<FaceLandmark>,
-    public val sourceImageWidth: Int,
-    public val sourceImageHeight: Int,
+    public val imageGeometry: DimensionValue<CandidateImageGeometry>,
     featurePlanes: Map<String, List<Float>>,
-    @Suppress("UNUSED_PARAMETER") snapshotMarker: Boolean,
 ) {
     /** Preserves the original constructor and its binary signature. */
     public constructor(
@@ -125,7 +122,6 @@ public class CandidateObservationInput private constructor(
         sourceImageWidth,
         sourceImageHeight,
         emptyMap(),
-        true,
     )
 
     /** Additive opaque preprocessed feature planes for default-off research producers. */
@@ -140,21 +136,31 @@ public class CandidateObservationInput private constructor(
         identity,
         estimator,
         landmarks,
-        sourceImageWidth,
-        sourceImageHeight,
+        DimensionValue.Known(candidateImageGeometry(sourceImageWidth, sourceImageHeight)),
         featurePlanes,
-        true,
     )
 
+    /** For estimators whose observations have no image geometry. */
+    public constructor(
+        identity: CandidateInputIdentity,
+        estimator: BlendShapeData,
+    ) : this(identity, estimator, emptyList(), DimensionValue.NotApplicable, emptyMap())
+
+    private val knownGeometry: CandidateImageGeometry? =
+        (imageGeometry as? DimensionValue.Known<CandidateImageGeometry>)?.value
+    public val sourceImageWidth: Int = knownGeometry?.width ?: 0
+    public val sourceImageHeight: Int = knownGeometry?.height ?: 0
     public val estimator: BlendShapeData = HashMap(estimator)
     public val landmarks: List<FaceLandmark> = landmarks.toList()
     public val featurePlanes: Map<String, List<Float>> =
         featurePlanes.mapValuesTo(HashMap()) { (_, values) -> values.toList() }
+}
 
-    init {
-        require(sourceImageWidth > 0) { "sourceImageWidth must be positive" }
-        require(sourceImageHeight > 0) { "sourceImageHeight must be positive" }
-    }
+@OptIn(ExperimentalFaceLinkApi::class)
+private fun candidateImageGeometry(sourceImageWidth: Int, sourceImageHeight: Int): CandidateImageGeometry {
+    require(sourceImageWidth > 0) { "sourceImageWidth must be positive" }
+    require(sourceImageHeight > 0) { "sourceImageHeight must be positive" }
+    return CandidateImageGeometry(sourceImageWidth, sourceImageHeight)
 }
 
 /** Per-session producer state. A factory must return a fresh instance for every reset epoch. */

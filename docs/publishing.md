@@ -23,12 +23,8 @@ Publishing is fully automated via GitHub Actions (`.github/workflows/publish-git
 | `kmp-facelink-bom` | `com.anotherball:kmp-facelink-bom` | -- (Maven BOM) |
 | `kmp-facelink` | `com.anotherball:kmp-facelink` | `KMPFaceLink` |
 | `kmp-facelink-avatar` | `com.anotherball:kmp-facelink-avatar` | `KMPFaceLinkAvatar` |
-| `kmp-facelink-actions` | `com.anotherball:kmp-facelink-actions` | `KMPFaceLinkActions` |
-| `kmp-facelink-interact` | `com.anotherball:kmp-facelink-interact` | `KMPFaceLinkInteract` |
+| `kmp-facelink-recording` | `com.anotherball:kmp-facelink-recording` | `KMPFaceLinkRecording` |
 | `kmp-facelink-compose` | `com.anotherball:kmp-facelink-compose` | -- (not yet exposed via SPM) |
-| `kmp-facelink-voice` | `com.anotherball:kmp-facelink-voice` | `KMPFaceLinkVoice` |
-| `kmp-facelink-llm` | `com.anotherball:kmp-facelink-llm` | `KMPFaceLinkLlm` |
-| `kmp-facelink-pipeline` | `com.anotherball:kmp-facelink-pipeline` | `KMPFaceLinkPipeline` |
 | `kmp-facelink-networking` | `com.anotherball:kmp-facelink-networking` | `KMPFaceLinkNetworking` |
 | `kmp-facelink-vmc` | `com.anotherball:kmp-facelink-vmc` | `KMPFaceLinkVMC` |
 | `kmp-facelink-ifm` | `com.anotherball:kmp-facelink-ifm` | `KMPFaceLinkIFM` |
@@ -40,7 +36,7 @@ The BOM (`kmp-facelink-bom`) is a `java-platform` module managing versions for a
 ## CI Details
 
 - **Triggers**: push to `master`, or manual `workflow_dispatch` (optional explicit `version`).
-- **Runner**: GitHub-hosted `macos-15` for the build jobs, with `scripts/setup-whisper-ios.sh`. macOS is required because `kmp-facelink-voice` has an iOS `whisper.cpp` cinterop, so the iOS klib publications cannot be built on Linux. Version resolution and release creation run on `ubuntu-latest`.
+- **Runner**: GitHub-hosted `macos-15` for the build jobs, so the iOS klib publications and XCFrameworks are built with the Kotlin/Native Apple toolchain. Version resolution and release creation run on `ubuntu-latest`.
 - **Auth**: the built-in `GITHUB_TOKEN` (`permissions: packages: write` / `contents: write`), injected explicitly into the Gradle process as `GITHUB_TOKEN` / `GITHUB_ACTOR`.
 - **No signing**: GitHub Packages does not require GPG signatures, so no `Sign` tasks run and no `.asc` artifacts are produced.
 
@@ -130,9 +126,9 @@ repositories {
 
 Binary target URLs use the API asset form `https://api.github.com/repos/<repo>/releases/assets/<id>.zip` because the repo is **private** (SwiftPM authenticates via token / `.netrc`).
 
-**Frameworks covered** (10 XCFrameworks):
+**Frameworks covered** (6 XCFrameworks):
 
-`KMPFaceLink`, `KMPFaceLinkAvatar`, `KMPFaceLinkActions`, `KMPFaceLinkVoice`, `KMPFaceLinkLlm`, `KMPFaceLinkPipeline`, `KMPFaceLinkNetworking`, `KMPFaceLinkVMC`, `KMPFaceLinkIFM`, `KMPFaceLinkInteract`
+`KMPFaceLink`, `KMPFaceLinkAvatar`, `KMPFaceLinkRecording`, `KMPFaceLinkNetworking`, `KMPFaceLinkVMC`, `KMPFaceLinkIFM`
 
 **If the commit / tag move fails:**
 

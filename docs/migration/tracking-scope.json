@@ -4,12 +4,12 @@
     "commit": "28575e947ab85809a1d12000942f9d5899f9b96e",
     "date": "2026-12-12"
   },
-  "status": "Inventory only. No module is removed or deprecated by this file; candidate dispositions wait for an owner decision because CLAUDE.md Core Values 2 and 3 currently cover these modules.",
+  "status": "Owner approved the tracking-only scope on 2026-12-12 (#973). All five candidates were removed by #973 S03-S07 and are listed in removedModules with their historical references; no out-of-scope candidate remains.",
   "classifications": {
     "core-tracking": "Tracking estimators, contracts and the replay/parity core.",
     "tracking-adjacent": "Retained optional consumers of tracking output: avatar mapping, protocol transports, bridges and wrappers.",
     "internal-measurement": "Capture-study harness and apps; never published.",
-    "out-of-scope-candidate": "Listed for removal by #973 S03-S07; retained until the owner decides.",
+    "out-of-scope-candidate": "Approved for removal by #973 S03-S07; still in the build until its removal step lands.",
     "distribution": "Version alignment and packaging only.",
     "sample": "Sample applications; never published.",
     "tooling": "Build, test and research tooling; never published."
@@ -63,500 +63,22 @@
       "notes": "Live2D, VRM, Perfect Sync and Unified Expressions parameter mapping from tracked blend shapes. Static VRM viseme mappings stay here regardless of the voice module's fate."
     },
     {
-      "path": ":kmp-facelink-actions",
-      "classification": "out-of-scope-candidate",
-      "disposition": "removal-candidate-pending-owner-decision",
+      "path": ":kmp-facelink-recording",
+      "classification": "tracking-adjacent",
+      "disposition": "retain",
       "maven": true,
       "bom": true,
       "dokka": true,
-      "xcframework": "KMPFaceLinkActions",
+      "xcframework": "KMPFaceLinkRecording",
       "xcframeworkPublished": true,
-      "swiftProduct": true,
+      "swiftProduct": false,
       "dependsOn": [
-        ":kmp-facelink",
-        ":kmp-facelink-interact"
-      ],
-      "packages": [
-        "io.github.kmpfacelink.actions"
+        ":kmp-facelink"
       ],
       "protectedContracts": [
         "tracking-recording-format"
       ],
-      "notes": "Gesture/expression triggers, effects, emotion classification and stream-event bindings, plus the record/ package (TrackingRecorder, TrackingPlayer, TrackingSession) that is a protected tracking capability.",
-      "removal": {
-        "removeAfter": [
-          ":kmp-facelink-pipeline"
-        ],
-        "extraPrerequisites": [
-          "Extract record/ (TrackingRecorder, TrackingPlayer, TrackingSession and TrackingRecordPlaybackTest) into a tracking-only module and migrate its callers first (#974)."
-        ],
-        "ownedSurfaces": [
-          "kmp-facelink-actions/ (sources, tests, klib API dump)",
-          "androidApp Actions screen: ActionsComponents.kt, ActionsTrackingScreen.kt, ActionsTrackingStateHolder.kt",
-          "iosApp/FaceLink/ActionsTrackingView.swift (already excluded from the default iOS sample by iosApp/project.yml)",
-          "sampleShared api(project(\":kmp-facelink-actions\")) dependency"
-        ],
-        "inboundReferences": [
-          {
-            "path": "kmp-facelink-pipeline/",
-            "surface": "source"
-          },
-          {
-            "path": ".claude/agents/build-runner.md",
-            "surface": "tooling"
-          },
-          {
-            "path": ".claude/agents/module-explorer.md",
-            "surface": "tooling"
-          },
-          {
-            "path": ".github/workflows/ci.yml",
-            "surface": "ci"
-          },
-          {
-            "path": ".github/workflows/publish-github-packages.yml",
-            "surface": "distribution"
-          },
-          {
-            "path": "AGENTS.md",
-            "surface": "docs"
-          },
-          {
-            "path": "ARCHITECTURE.md",
-            "surface": "docs"
-          },
-          {
-            "path": "Package.swift",
-            "surface": "distribution"
-          },
-          {
-            "path": "README.md",
-            "surface": "docs"
-          },
-          {
-            "path": "androidApp/build.gradle.kts",
-            "surface": "sample"
-          },
-          {
-            "path": "androidApp/src/main/kotlin/io/github/kmpfacelink/sample/ActionsComponents.kt",
-            "surface": "sample"
-          },
-          {
-            "path": "androidApp/src/main/kotlin/io/github/kmpfacelink/sample/ActionsTrackingScreen.kt",
-            "surface": "sample"
-          },
-          {
-            "path": "androidApp/src/main/kotlin/io/github/kmpfacelink/sample/ActionsTrackingStateHolder.kt",
-            "surface": "sample"
-          },
-          {
-            "path": "build.gradle.kts",
-            "surface": "build"
-          },
-          {
-            "path": "docs/api-overview.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/extension-strategy.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/publishing.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-android.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-integration.md",
-            "surface": "docs"
-          },
-          {
-            "path": "iosApp/FaceLink/ActionsTrackingView.swift",
-            "surface": "sample"
-          },
-          {
-            "path": "kmp-facelink-bom/build.gradle.kts",
-            "surface": "distribution"
-          },
-          {
-            "path": "kmp-facelink/src/commonMain/kotlin/io/github/kmpfacelink/api/FaceTracker.kt",
-            "surface": "source"
-          },
-          {
-            "path": "llms-full.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "llms.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "sampleShared/build.gradle.kts",
-            "surface": "sample"
-          },
-          {
-            "path": "sampleShared/src/commonMain/kotlin/io/github/kmpfacelink/sample/ui/InteractDemoScreen.kt",
-            "surface": "sample"
-          },
-          {
-            "path": "scripts/generate-package-swift.py",
-            "surface": "distribution"
-          },
-          {
-            "path": "scripts/test_sample_source_contract.py",
-            "surface": "tooling"
-          },
-          {
-            "path": "scripts/test_verify_sdk_documentation.py",
-            "surface": "tooling"
-          },
-          {
-            "path": "scripts/verify-sdk-documentation.py",
-            "surface": "tooling"
-          },
-          {
-            "path": "settings.gradle.kts",
-            "surface": "build"
-          }
-        ]
-      }
-    },
-    {
-      "path": ":kmp-facelink-voice",
-      "classification": "out-of-scope-candidate",
-      "disposition": "removal-candidate-pending-owner-decision",
-      "maven": true,
-      "bom": true,
-      "dokka": true,
-      "xcframework": "KMPFaceLinkVoice",
-      "xcframeworkPublished": true,
-      "swiftProduct": true,
-      "dependsOn": [
-        ":kmp-facelink",
-        ":kmp-facelink-networking"
-      ],
-      "packages": [
-        "io.github.kmpfacelink.voice"
-      ],
-      "protectedContracts": [],
-      "notes": "ASR, TTS and audio-driven lip sync. Its iOS whisper.cpp cinterop is why CI and publishing run scripts/setup-whisper-ios.sh.",
-      "removal": {
-        "removeAfter": [
-          ":kmp-facelink-pipeline"
-        ],
-        "extraPrerequisites": [],
-        "ownedSurfaces": [
-          "kmp-facelink-voice/ (sources, tests, klib API dump, src/iosMain/interop/whisper.def)",
-          "scripts/setup-whisper-ios.sh and its CI/publish/deploy-docs steps",
-          "/whisper.cpp/, /whisper/ and /build-whisper-ios-*/ entries in .gitignore",
-          "androidApp Voice screen: VoiceTrackingScreen.kt, VoiceTrackingStateHolder.kt, VoiceProviderComponents.kt",
-          "android.permission.RECORD_AUDIO in androidApp/src/main/AndroidManifest.xml (only VoiceTrackingScreen.kt requests it)",
-          "iosApp/FaceLink/VoiceTrackingView.swift (already excluded from the default iOS sample)"
-        ],
-        "inboundReferences": [
-          {
-            "path": "kmp-facelink-pipeline/",
-            "surface": "source"
-          },
-          {
-            "path": ".claude/agents/build-runner.md",
-            "surface": "tooling"
-          },
-          {
-            "path": ".claude/agents/module-explorer.md",
-            "surface": "tooling"
-          },
-          {
-            "path": ".github/workflows/ci.yml",
-            "surface": "ci"
-          },
-          {
-            "path": ".github/workflows/publish-github-packages.yml",
-            "surface": "distribution"
-          },
-          {
-            "path": "AGENTS.md",
-            "surface": "docs"
-          },
-          {
-            "path": "ARCHITECTURE.md",
-            "surface": "docs"
-          },
-          {
-            "path": "Package.swift",
-            "surface": "distribution"
-          },
-          {
-            "path": "README.md",
-            "surface": "docs"
-          },
-          {
-            "path": "androidApp/build.gradle.kts",
-            "surface": "sample"
-          },
-          {
-            "path": "androidApp/src/main/kotlin/io/github/kmpfacelink/sample/VoiceTrackingScreen.kt",
-            "surface": "sample"
-          },
-          {
-            "path": "androidApp/src/main/kotlin/io/github/kmpfacelink/sample/VoiceTrackingStateHolder.kt",
-            "surface": "sample"
-          },
-          {
-            "path": "build.gradle.kts",
-            "surface": "build"
-          },
-          {
-            "path": "docs/api-overview.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/publishing.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-integration.md",
-            "surface": "docs"
-          },
-          {
-            "path": "iosApp/FaceLink/VoiceTrackingView.swift",
-            "surface": "sample"
-          },
-          {
-            "path": "kmp-facelink-bom/build.gradle.kts",
-            "surface": "distribution"
-          },
-          {
-            "path": "llms-full.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "llms.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "scripts/generate-package-swift.py",
-            "surface": "distribution"
-          },
-          {
-            "path": "scripts/setup-whisper-ios.sh",
-            "surface": "tooling"
-          },
-          {
-            "path": "scripts/test_sample_source_contract.py",
-            "surface": "tooling"
-          },
-          {
-            "path": "settings.gradle.kts",
-            "surface": "build"
-          }
-        ]
-      }
-    },
-    {
-      "path": ":kmp-facelink-llm",
-      "classification": "out-of-scope-candidate",
-      "disposition": "removal-candidate-pending-owner-decision",
-      "maven": true,
-      "bom": true,
-      "dokka": true,
-      "xcframework": "KMPFaceLinkLlm",
-      "xcframeworkPublished": true,
-      "swiftProduct": true,
-      "dependsOn": [
-        ":kmp-facelink",
-        ":kmp-facelink-networking"
-      ],
-      "packages": [
-        "io.github.kmpfacelink.llm"
-      ],
-      "protectedContracts": [],
-      "notes": "Cloud and on-device LLM clients. The cloud clients conflict with the CLAUDE.md Won't Do entry on cloud LLM fallback; recorded here as a fact, not changed.",
-      "removal": {
-        "removeAfter": [
-          ":kmp-facelink-pipeline"
-        ],
-        "extraPrerequisites": [],
-        "ownedSurfaces": [
-          "kmp-facelink-llm/ (sources, tests, klib API dump)",
-          "kmp-facelink-llm/src/androidMain/jni/ (llama.cpp JNI sources; no externalNativeBuild in kmp-facelink-llm/build.gradle.kts references it)",
-          "docs/on-device-llm.md"
-        ],
-        "inboundReferences": [
-          {
-            "path": "kmp-facelink-pipeline/",
-            "surface": "source"
-          },
-          {
-            "path": ".claude/agents/build-runner.md",
-            "surface": "tooling"
-          },
-          {
-            "path": ".claude/agents/module-explorer.md",
-            "surface": "tooling"
-          },
-          {
-            "path": ".github/workflows/ci.yml",
-            "surface": "ci"
-          },
-          {
-            "path": ".github/workflows/publish-github-packages.yml",
-            "surface": "distribution"
-          },
-          {
-            "path": "AGENTS.md",
-            "surface": "docs"
-          },
-          {
-            "path": "ARCHITECTURE.md",
-            "surface": "docs"
-          },
-          {
-            "path": "Package.swift",
-            "surface": "distribution"
-          },
-          {
-            "path": "README.md",
-            "surface": "docs"
-          },
-          {
-            "path": "build.gradle.kts",
-            "surface": "build"
-          },
-          {
-            "path": "docs/api-overview.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/on-device-llm.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/publishing.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-integration.md",
-            "surface": "docs"
-          },
-          {
-            "path": "kmp-facelink-bom/build.gradle.kts",
-            "surface": "distribution"
-          },
-          {
-            "path": "llms-full.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "llms.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "scripts/generate-package-swift.py",
-            "surface": "distribution"
-          },
-          {
-            "path": "settings.gradle.kts",
-            "surface": "build"
-          }
-        ]
-      }
-    },
-    {
-      "path": ":kmp-facelink-pipeline",
-      "classification": "out-of-scope-candidate",
-      "disposition": "removal-candidate-pending-owner-decision",
-      "maven": true,
-      "bom": true,
-      "dokka": true,
-      "xcframework": "KMPFaceLinkPipeline",
-      "xcframeworkPublished": true,
-      "swiftProduct": true,
-      "dependsOn": [
-        ":kmp-facelink",
-        ":kmp-facelink-actions",
-        ":kmp-facelink-avatar",
-        ":kmp-facelink-llm",
-        ":kmp-facelink-voice"
-      ],
-      "packages": [
-        "io.github.kmpfacelink.pipeline"
-      ],
-      "protectedContracts": [],
-      "notes": "ASR -> LLM -> TTS -> expression orchestration. Not the camera/tracking pipeline: CameraPipelineHelper and face-result processing are unrelated.",
-      "removal": {
-        "removeAfter": [],
-        "extraPrerequisites": [],
-        "ownedSurfaces": [
-          "kmp-facelink-pipeline/ (sources, tests, klib API dump)",
-          "No sample module depends on it at the baseline"
-        ],
-        "inboundReferences": [
-          {
-            "path": ".github/workflows/publish-github-packages.yml",
-            "surface": "distribution"
-          },
-          {
-            "path": "AGENTS.md",
-            "surface": "docs"
-          },
-          {
-            "path": "ARCHITECTURE.md",
-            "surface": "docs"
-          },
-          {
-            "path": "Package.swift",
-            "surface": "distribution"
-          },
-          {
-            "path": "README.md",
-            "surface": "docs"
-          },
-          {
-            "path": "build.gradle.kts",
-            "surface": "build"
-          },
-          {
-            "path": "docs/api-overview.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/publishing.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-integration.md",
-            "surface": "docs"
-          },
-          {
-            "path": "kmp-facelink-bom/build.gradle.kts",
-            "surface": "distribution"
-          },
-          {
-            "path": "kmp-facelink/src/commonMain/kotlin/io/github/kmpfacelink/api/FaceTracker.kt",
-            "surface": "source"
-          },
-          {
-            "path": "llms-full.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "llms.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "scripts/generate-package-swift.py",
-            "surface": "distribution"
-          },
-          {
-            "path": "settings.gradle.kts",
-            "surface": "build"
-          }
-        ]
-      }
+      "notes": "In-memory TrackingRecorder, TrackingSession and TrackingPlayer, moved unchanged from kmp-facelink-actions' record/ package (#974). Package io.github.kmpfacelink.recording. swiftProduct is false until the next release regenerates Package.swift with KMPFaceLinkRecording."
     },
     {
       "path": ":kmp-facelink-networking",
@@ -639,105 +161,6 @@
       "notes": "JVM-only VTube Studio Plugin API integration."
     },
     {
-      "path": ":kmp-facelink-interact",
-      "classification": "out-of-scope-candidate",
-      "disposition": "removal-candidate-pending-owner-decision",
-      "maven": true,
-      "bom": true,
-      "dokka": true,
-      "xcframework": "KMPFaceLinkInteract",
-      "xcframeworkPublished": true,
-      "swiftProduct": true,
-      "dependsOn": [
-        ":kmp-facelink"
-      ],
-      "packages": [
-        "io.github.kmpfacelink.interact"
-      ],
-      "protectedContracts": [],
-      "notes": "Twitch/YouTube stream interaction events (chat, gifts, raids).",
-      "removal": {
-        "removeAfter": [
-          ":kmp-facelink-actions"
-        ],
-        "extraPrerequisites": [],
-        "ownedSurfaces": [
-          "kmp-facelink-interact/ (sources, tests, klib API dump)",
-          "sampleShared/src/commonMain/kotlin/io/github/kmpfacelink/sample/ui/InteractDemoScreen.kt and the sampleShared api(project(\":kmp-facelink-interact\")) dependency"
-        ],
-        "inboundReferences": [
-          {
-            "path": "kmp-facelink-actions/",
-            "surface": "source"
-          },
-          {
-            "path": ".github/workflows/publish-github-packages.yml",
-            "surface": "distribution"
-          },
-          {
-            "path": "AGENTS.md",
-            "surface": "docs"
-          },
-          {
-            "path": "ARCHITECTURE.md",
-            "surface": "docs"
-          },
-          {
-            "path": "Package.swift",
-            "surface": "distribution"
-          },
-          {
-            "path": "README.md",
-            "surface": "docs"
-          },
-          {
-            "path": "build.gradle.kts",
-            "surface": "build"
-          },
-          {
-            "path": "docs/publishing.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-android.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-ios.md",
-            "surface": "docs"
-          },
-          {
-            "path": "kmp-facelink-bom/build.gradle.kts",
-            "surface": "distribution"
-          },
-          {
-            "path": "llms-full.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "llms.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "sampleShared/build.gradle.kts",
-            "surface": "sample"
-          },
-          {
-            "path": "sampleShared/src/commonMain/kotlin/io/github/kmpfacelink/sample/ui/InteractDemoScreen.kt",
-            "surface": "sample"
-          },
-          {
-            "path": "scripts/generate-package-swift.py",
-            "surface": "distribution"
-          },
-          {
-            "path": "settings.gradle.kts",
-            "surface": "build"
-          }
-        ]
-      }
-    },
-    {
       "path": ":kmp-facelink-capture",
       "classification": "internal-measurement",
       "disposition": "retain",
@@ -783,17 +206,13 @@
       "swiftProduct": false,
       "dependsOn": [
         ":kmp-facelink",
-        ":kmp-facelink-actions",
         ":kmp-facelink-avatar",
         ":kmp-facelink-compose",
         ":kmp-facelink-ifm",
-        ":kmp-facelink-interact",
-        ":kmp-facelink-llm",
         ":kmp-facelink-networking",
-        ":kmp-facelink-pipeline",
+        ":kmp-facelink-recording",
         ":kmp-facelink-stream",
         ":kmp-facelink-vmc",
-        ":kmp-facelink-voice",
         ":kmp-facelink-vts"
       ],
       "protectedContracts": [
@@ -813,9 +232,7 @@
       "swiftProduct": false,
       "dependsOn": [
         ":kmp-facelink",
-        ":kmp-facelink-actions",
         ":kmp-facelink-ifm",
-        ":kmp-facelink-interact",
         ":kmp-facelink-vmc"
       ],
       "protectedContracts": [],
@@ -833,9 +250,8 @@
       "swiftProduct": false,
       "dependsOn": [
         ":kmp-facelink",
-        ":kmp-facelink-actions",
         ":kmp-facelink-avatar",
-        ":kmp-facelink-voice",
+        ":kmp-facelink-recording",
         ":sampleShared"
       ],
       "protectedContracts": [],
@@ -1009,12 +425,13 @@
     },
     {
       "id": "tracking-recording-format",
-      "description": "In-memory tracking recording/playback types, data format and timing semantics; must be extracted before actions is removed.",
+      "description": "In-memory tracking recording/playback types, data format and timing semantics, extracted to kmp-facelink-recording (#974).",
       "sources": [
-        "kmp-facelink-actions/src/commonMain/kotlin/io/github/kmpfacelink/actions/record/TrackingRecorder.kt",
-        "kmp-facelink-actions/src/commonMain/kotlin/io/github/kmpfacelink/actions/record/TrackingPlayer.kt",
-        "kmp-facelink-actions/src/commonMain/kotlin/io/github/kmpfacelink/actions/record/TrackingSession.kt",
-        "kmp-facelink-actions/src/commonTest/kotlin/io/github/kmpfacelink/actions/record/TrackingRecordPlaybackTest.kt"
+        "kmp-facelink-recording/src/commonMain/kotlin/io/github/kmpfacelink/recording/TrackingRecorder.kt",
+        "kmp-facelink-recording/src/commonMain/kotlin/io/github/kmpfacelink/recording/TrackingPlayer.kt",
+        "kmp-facelink-recording/src/commonMain/kotlin/io/github/kmpfacelink/recording/TrackingSession.kt",
+        "kmp-facelink-recording/src/commonTest/kotlin/io/github/kmpfacelink/recording/TrackingRecordPlaybackTest.kt",
+        "kmp-facelink-recording/src/commonTest/kotlin/io/github/kmpfacelink/recording/TrackingRecordingRoundTripTest.kt"
       ]
     },
     {
@@ -1032,6 +449,148 @@
       "sources": [
         "Package.swift",
         ".github/workflows/publish-github-packages.yml"
+      ]
+    }
+  ],
+  "removedModules": [
+    {
+      "path": ":kmp-facelink-pipeline",
+      "removedBy": "#975 S03",
+      "mavenCoordinate": "com.anotherball:kmp-facelink-pipeline",
+      "xcframework": "KMPFaceLinkPipeline",
+      "packages": [
+        "io.github.kmpfacelink.pipeline"
+      ],
+      "replacement": "None. The SDK no longer orchestrates ASR, LLM, TTS or lip sync; applications that need it compose their own pipeline on top of tracking output. Pin the last release that shipped the module to keep using it.",
+      "deletedSurfaces": [
+        "kmp-facelink-pipeline/ (sources, tests, klib API dump)",
+        "No sample module depends on it at the baseline"
+      ],
+      "historicalReferences": [
+        {
+          "path": "Package.swift",
+          "reason": "Manifest of the last release (v0.3.202612120831), which still shipped KMPFaceLinkPipeline; the next release regenerates it without the product."
+        }
+      ]
+    },
+    {
+      "path": ":kmp-facelink-llm",
+      "removedBy": "#976 S04",
+      "mavenCoordinate": "com.anotherball:kmp-facelink-llm",
+      "xcframework": "KMPFaceLinkLlm",
+      "packages": [
+        "io.github.kmpfacelink.llm"
+      ],
+      "replacement": "None. The SDK ships no cloud or on-device LLM client, model download or inference engine; applications that need one integrate it themselves on top of tracking output. Pin the last release that shipped the module to keep using it.",
+      "deletedSurfaces": [
+        "kmp-facelink-llm/ (sources, tests, klib API dump)",
+        "kmp-facelink-llm/src/androidMain/jni/ (llama.cpp JNI sources; no externalNativeBuild in kmp-facelink-llm/build.gradle.kts references it)",
+        "docs/on-device-llm.md",
+        "No sample module depends on it at the baseline; no Gradle externalNativeBuild referenced the JNI sources; the LiteRT dependency stays because kmp-facelink core uses it"
+      ],
+      "historicalReferences": [
+        {
+          "path": "Package.swift",
+          "reason": "Manifest of the last release (v0.3.202612120831), which still shipped KMPFaceLinkLlm; the next release regenerates it without the product."
+        },
+        {
+          "path": ".claude/agents/build-runner.md",
+          "reason": "Claude Code agent configuration; not edited by the removal series, which does not change agent or assistant configuration. Owner follow-up (#973 S09 guidance rewrite)."
+        },
+        {
+          "path": ".claude/agents/module-explorer.md",
+          "reason": "Claude Code agent configuration; not edited by the removal series, which does not change agent or assistant configuration. Owner follow-up (#973 S09 guidance rewrite)."
+        }
+      ]
+    },
+    {
+      "path": ":kmp-facelink-voice",
+      "removedBy": "#977 S05",
+      "mavenCoordinate": "com.anotherball:kmp-facelink-voice",
+      "xcframework": "KMPFaceLinkVoice",
+      "packages": [
+        "io.github.kmpfacelink.voice"
+      ],
+      "replacement": "None for ASR, TTS and audio-driven lip sync; applications integrate their own speech stack. Static VRM viseme mappings stay in kmp-facelink-avatar (VrmVisemeMappings). Pin the last release that shipped the module to keep using it.",
+      "deletedSurfaces": [
+        "kmp-facelink-voice/ (sources, tests, klib API dump, src/iosMain/interop/whisper.def)",
+        "scripts/setup-whisper-ios.sh and its CI/publish/deploy-docs steps",
+        "/whisper.cpp/, /whisper/ and /build-whisper-ios-*/ entries in .gitignore",
+        "androidApp Voice screen: VoiceTrackingScreen.kt, VoiceTrackingStateHolder.kt, VoiceProviderComponents.kt",
+        "android.permission.RECORD_AUDIO in androidApp/src/main/AndroidManifest.xml (only VoiceTrackingScreen.kt requests it)",
+        "iosApp/FaceLink/VoiceTrackingView.swift (already excluded from the default iOS sample)"
+      ],
+      "historicalReferences": [
+        {
+          "path": "Package.swift",
+          "reason": "Manifest of the last release (v0.3.202612120831), which still shipped KMPFaceLinkVoice; the next release regenerates it without the product."
+        },
+        {
+          "path": ".claude/agents/build-runner.md",
+          "reason": "Claude Code agent configuration; not edited by the removal series, which does not change agent or assistant configuration. Owner follow-up (#973 S09 guidance rewrite)."
+        },
+        {
+          "path": ".claude/agents/module-explorer.md",
+          "reason": "Claude Code agent configuration; not edited by the removal series, which does not change agent or assistant configuration. Owner follow-up (#973 S09 guidance rewrite)."
+        }
+      ]
+    },
+    {
+      "path": ":kmp-facelink-actions",
+      "removedBy": "#978 S06",
+      "mavenCoordinate": "com.anotherball:kmp-facelink-actions",
+      "xcframework": "KMPFaceLinkActions",
+      "packages": [
+        "io.github.kmpfacelink.actions"
+      ],
+      "replacement": "Recording and playback moved to com.anotherball:kmp-facelink-recording (package io.github.kmpfacelink.recording, #974 S02). No replacement for action triggers, emotion classification or stream bindings; core keeps HandGesture classification (TrackedHand.gesture), blend shapes such as CHEEK_PUFF and the avatar mappings. Pin the last release that shipped the module to keep using it.",
+      "deletedSurfaces": [
+        "kmp-facelink-actions/ (sources, tests, klib API dump)",
+        "androidApp Actions screen: ActionsComponents.kt, ActionsTrackingScreen.kt, ActionsTrackingStateHolder.kt",
+        "iosApp/FaceLink/ActionsTrackingView.swift (already excluded from the default iOS sample by iosApp/project.yml)",
+        "sampleShared api(project(\":kmp-facelink-actions\")) dependency",
+        "Android Actions screen converted to a recording-only screen (RecordingTrackingScreen.kt, RecordingTrackingStateHolder.kt, RecordingComponents.kt; mode RECORDING)",
+        "Action feed removed from sampleShared InteractDemoScreen.kt"
+      ],
+      "historicalReferences": [
+        {
+          "path": "Package.swift",
+          "reason": "Manifest of the last release (v0.3.202612120831), which still shipped KMPFaceLinkActions; the next release regenerates it without the product."
+        },
+        {
+          "path": ".claude/agents/build-runner.md",
+          "reason": "Claude Code agent configuration; not edited by the removal series, which does not change agent or assistant configuration. Owner follow-up (#973 S09 guidance rewrite)."
+        },
+        {
+          "path": ".claude/agents/module-explorer.md",
+          "reason": "Claude Code agent configuration; not edited by the removal series, which does not change agent or assistant configuration. Owner follow-up (#973 S09 guidance rewrite)."
+        },
+        {
+          "path": "docs/extension-strategy.md",
+          "reason": "Historical extension proposal, marked superseded at the top of the file; its module sketches are provenance, not the current SDK surface."
+        }
+      ]
+    },
+    {
+      "path": ":kmp-facelink-interact",
+      "removedBy": "#979 S07",
+      "mavenCoordinate": "com.anotherball:kmp-facelink-interact",
+      "xcframework": "KMPFaceLinkInteract",
+      "packages": [
+        "io.github.kmpfacelink.interact"
+      ],
+      "replacement": "None. Stream platform clients (Twitch EventSub, YouTube Live Chat), mock event sources and effect parameters belong in the application layer. VMC, iFacialMocap, VTube Studio, the stream transport, mDNS and the shared sockets stay. Pin the last release that shipped the module to keep using it.",
+      "deletedSurfaces": [
+        "kmp-facelink-interact/ (sources, tests, klib API dump)",
+        "sampleShared/src/commonMain/kotlin/io/github/kmpfacelink/sample/ui/InteractDemoScreen.kt and the sampleShared api(project(\":kmp-facelink-interact\")) dependency",
+        "sampleShared/src/iosMain/kotlin/io/github/kmpfacelink/sample/ui/InteractDemoViewController.kt, the INTERACT modes and home cards (Android, shared, iOS HomeView) and CMPInteractDemoView in iosApp/FaceLink/ContentView.swift",
+        "INTERACT sections of docs/quick-start-android.md and docs/quick-start-ios.md"
+      ],
+      "historicalReferences": [
+        {
+          "path": "Package.swift",
+          "reason": "Manifest of the last release (v0.3.202612120831), which still shipped KMPFaceLinkInteract; the next release regenerates it without the product."
+        }
       ]
     }
   ]

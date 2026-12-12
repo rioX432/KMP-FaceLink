@@ -1,6 +1,6 @@
 # API Overview
 
-KMP-FaceLink is a modular Kotlin Multiplatform SDK for real-time face, hand, and body tracking with extension modules for avatar driving, gesture actions, voice, LLM integration, and protocol output.
+KMP-FaceLink is a modular Kotlin Multiplatform SDK for real-time face, hand, and body tracking with extension modules for avatar driving, recording, and protocol output.
 
 ## Architecture
 
@@ -9,7 +9,6 @@ graph TD
     App[Your Application]
 
     subgraph High-Level Modules
-        pipeline["pipeline<br/><small>ASR → LLM → TTS → Lip</small>"]
         vmc["vmc<br/><small>OSC/UDP · VRM apps</small>"]
         ifm["ifm<br/><small>iFacialMocap proto</small>"]
         vts["vts<br/><small>VTube Studio</small>"]
@@ -17,12 +16,9 @@ graph TD
     end
 
     subgraph Mid-Level Modules
-        voice["voice<br/><small>ASR / TTS</small>"]
         networking["networking<br/><small>UDP / time</small>"]
-        llm["llm<br/><small>Cloud + On-device</small>"]
         avatar["avatar<br/><small>Live2D / VRM map</small>"]
-        actions["actions<br/><small>Gesture / emotion / stream events</small>"]
-        interact["interact<br/><small>Twitch / YouTube events</small>"]
+        recording["recording<br/><small>Record / replay</small>"]
         compose["compose<br/><small>Lifecycle helpers</small>"]
     end
 
@@ -35,16 +31,11 @@ graph TD
         ios["iOS: ARKit + Vision"]
     end
 
-    App --> pipeline & vmc & ifm & vts & stream & compose
-    pipeline --> voice & llm & actions & avatar & trackers
-    voice --> networking & trackers
-    llm --> networking & trackers
-    actions --> interact & trackers
-    interact --> trackers
+    App --> avatar & recording & vmc & ifm & vts & stream & compose
     vmc --> networking & trackers
     ifm --> networking & trackers
     avatar --> trackers
-    actions --> trackers
+    recording --> trackers
     stream --> trackers
     vts --> trackers
     compose --> trackers
@@ -104,136 +95,18 @@ faceTracker.trackingData.collect { data ->
 }
 ```
 
-### Actions: `kmp-facelink-actions`
+### Recording: `kmp-facelink-recording`
 
-Gesture and expression trigger system with debounce, cooldown, and emotion classification.
-
-```kotlin
-val actionSystem = ActionSystem()
-
-// Register a gesture trigger
-actionSystem.register(
-    ActionBinding(
-        actionId = "victory",
-        trigger = GestureTrigger(gesture = HandGesture.VICTORY),
-        holdTimeMs = 500,
-        cooldownMs = 1000,
-    )
-)
-
-// Register an expression trigger
-actionSystem.register(
-    ActionBinding(
-        actionId = "left-blink",
-        trigger = ExpressionTrigger(
-            blendShape = BlendShape.EYE_BLINK_LEFT,
-            threshold = 0.8f,
-        ),
-    )
-)
-
-// Collect action events
-actionSystem.events.collect { event ->
-    println("Action fired: ${event.actionId}")
-}
-
-// Feed tracking data
-faceTracker.trackingData.collect { actionSystem.processFace(it) }
-handTracker.trackingData.collect { actionSystem.processHand(it) }
-```
-
-**Emotion classification** (FACS-based cosine similarity):
+In-memory recording and timed playback of `FaceTrackingData`. Nothing is persisted.
 
 ```kotlin
-val classifier = EmotionClassifier()
-faceTracker.trackingData.collect { data ->
-    val result: EmotionResult = classifier.classify(data.blendShapes)
-    println("${result.emotion}: ${result.confidence}")  // e.g., "happy: 0.87"
-}
-```
+val recorder = TrackingRecorder(maxFrames = 0) // 0 = unlimited
+recorder.start()
+faceTracker.trackingData.record(recorder).collect { /* frames pass through unchanged */ }
+val session: TrackingSession = recorder.stop() // frames whose isTracking is false are skipped
 
-### Voice: `kmp-facelink-voice`
-
-ASR (speech-to-text), TTS (text-to-speech), and lip sync.
-
-```kotlin
-val voicePipeline = VoicePipeline(config)
-
-// Text-to-speech with lip sync blend shapes
-voicePipeline.speak("Hello, world!").collect { lipSyncFrame ->
-    // lipSyncFrame.blendShapes — mouth shapes synchronized to audio
-}
-
-// Speech recognition
-voicePipeline.startListening()
-voicePipeline.transcriptions.collect { text ->
-    println("User said: $text")
-}
-```
-
-**Supported backends:**
-- ASR: Whisper (on-device via whisper.cpp)
-- TTS: OpenAI TTS, ElevenLabs, Voicevox (on-device)
-
-### LLM: `kmp-facelink-llm`
-
-Streaming LLM API with cloud, on-device, and hybrid routing.
-
-```kotlin
-// Cloud LLM
-val client = LlmClient.create(
-    LlmConfig.OpenAi(apiKey = "sk-...", model = "gpt-4o-mini")
-)
-
-// On-device LLM (Gemma 3n, llama.cpp)
-val onDevice = LlmClient.create(
-    LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4")
-)
-
-// Hybrid: auto-routes simple queries to on-device, complex to cloud
-val hybrid = LlmClient.create(
-    LlmConfig.Hybrid(
-        onDeviceConfig = LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4"),
-        cloudConfig = LlmConfig.OpenAi(apiKey = "sk-..."),
-        routingStrategy = RoutingStrategy.Auto(complexityThreshold = 0.5f),
-    )
-)
-
-// Streaming chat
-val history = ConversationHistory()
-history.addUser("Hello!")
-client.chat(history).collect { token -> print(token) }
-```
-
-See [On-Device LLM](on-device-llm.md) for model details, benchmarks, and setup.
-
-### Pipeline: `kmp-facelink-pipeline`
-
-Orchestrates the full AI avatar pipeline: ASR -> LLM -> TTS -> LipSync -> Expression.
-
-```kotlin
-val pipeline = buildAvatarPipeline {
-    llm(LlmConfig.OpenAi(apiKey = "sk-...", model = "gpt-4o-mini"))
-    persona(PersonaConfig(name = "Ai", systemPrompt = "You are a friendly assistant"))
-    ttsEngine(myTtsEngine)
-    lipSyncEngine(myLipSyncEngine)
-    expressionBlendRatio(0.7f)
-}
-
-pipeline.start()
-
-// Voice input mode
-pipeline.listen()  // ASR -> LLM -> TTS -> lip sync
-
-// Text input mode
-pipeline.processText("Tell me a joke")
-
-// Collect avatar output for rendering
-pipeline.output.collect { frame ->
-    // frame.blendShapes — combined tracking + lip sync + emotion
-    // frame.audioChunk — TTS audio to play
-    // frame.text — LLM response text
-}
+// Replay with the original spacing between timestamps (divided by speed)
+session.play(speed = 1f, loop = false).collect { frame -> vrmMapper.map(frame) }
 ```
 
 ### Protocol Output Modules
@@ -299,38 +172,17 @@ val sender = VmcSender(VmcConfig(host = "192.168.1.100"))
 sender.start(tracker.trackingData, scope)
 ```
 
-### AI Avatar Chatbot
+### Gesture-Driven Reactions
 
 ```kotlin
-// Full pipeline: listen -> think -> speak -> animate
-val pipeline = buildAvatarPipeline {
-    llm(LlmConfig.Hybrid(
-        onDeviceConfig = LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4"),
-        cloudConfig = LlmConfig.OpenAi(apiKey = "sk-..."),
-        routingStrategy = RoutingStrategy.Auto(complexityThreshold = 0.5f),
-    ))
-    persona(PersonaConfig(name = "Assistant"))
+// HandGesture classification is part of core hand tracking
+handTracker.trackingData.collect { data ->
+    data.hands.forEach { hand ->
+        if (hand.gesture == HandGesture.THUMB_UP && hand.gestureConfidence > 0.8f) {
+            // react in your app
+        }
+    }
 }
-pipeline.start()
-pipeline.listen()
-pipeline.output.collect { frame -> /* render avatar + play audio */ }
-```
-
-### Gesture-Controlled Actions
-
-```kotlin
-val actions = ActionSystem()
-actions.register(
-    ActionBinding(
-        actionId = "thumb-up",
-        trigger = GestureTrigger(HandGesture.THUMB_UP),
-        holdTimeMs = 300,
-    )
-)
-actions.events.collect { event ->
-    when (event.actionId) { /* handle actions */ }
-}
-handTracker.trackingData.collect { actions.processHand(it) }
 ```
 
 ## Threading Model
@@ -566,5 +418,4 @@ Output is at `build/dokka/html/index.html`. The reference covers all public APIs
 
 - [Quick Start: Android](quick-start-android.md)
 - [Quick Start: iOS](quick-start-ios.md)
-- [On-Device LLM](on-device-llm.md) — model selection, benchmarks, hybrid routing
-- [Extension Strategy](extension-strategy.md) — module architecture and design
+- [Extension Strategy](extension-strategy.md) — historical extension proposal, superseded by the tracking-only scope

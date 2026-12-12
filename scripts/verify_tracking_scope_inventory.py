@@ -15,9 +15,12 @@ file that still references it. This script fails when the inventory and the repo
 - a tracked file that references a candidate's artifact, package or framework name without being
   covered by that candidate's inbound-reference checklist, or a checklist entry that no longer
   covers any reference;
+- a removed module (`removedModules`) that is still included, still has tracked files in its directory,
+  is still named by a tracked file outside its explicit `historicalReferences`, or carries a stale
+  historical reference;
 - a protected contract whose source file is missing, or that nothing in the inventory references;
-- a classification table or protected-contract list in docs/migration/tracking-only.md that
-  disagrees with the inventory.
+- a classification table, removed-module table or protected-contract list in
+  docs/migration/tracking-only.md that disagrees with the inventory.
 
 It changes nothing. A clean run means the inventory matches the files it reads; it does not mean
 any module is unused outside this repository. See docs/migration/tracking-only.md.
@@ -47,7 +50,7 @@ CLASSIFICATIONS = frozenset(
         "tooling",
     }
 )
-DISPOSITIONS = frozenset({"retain", "removal-candidate-pending-owner-decision"})
+DISPOSITIONS = frozenset({"retain", "removal-approved"})
 SURFACES = frozenset({"build", "distribution", "ci", "sample", "source", "docs", "tooling"})
 # Classifications that ship to consumers through Maven, the BOM or SwiftPM must never depend on a
 # removal candidate, otherwise deleting the candidate breaks a retained artifact.
@@ -226,6 +229,24 @@ def _schema_violations(inventory: dict) -> list[str]:
     contract_ids = [contract.get("id", "") for contract in inventory.get("protectedContracts", [])]
     violations += [f"protectedContracts: duplicate id {cid!r}" for cid in _duplicates(contract_ids)]
 
+    removed_paths = [module.get("path", "") for module in inventory.get("removedModules", [])]
+    violations += [f"removedModules: duplicate entry {path!r}" for path in _duplicates(removed_paths)]
+    for path in sorted(set(removed_paths) & set(paths)):
+        violations.append(f"{path}: listed both as a Gradle project and as a removed module")
+    for module in inventory.get("removedModules", []):
+        path = module.get("path", "<missing path>")
+        for key in ("removedBy", "replacement"):
+            if not str(module.get(key, "")).strip():
+                violations.append(f"{path}: removed module needs a non-empty {key}")
+        refs = module.get("historicalReferences", [])
+        violations += [
+            f"{path}: duplicate historical reference {ref!r}"
+            for ref in _duplicates([entry.get("path", "") for entry in refs])
+        ]
+        for entry in refs:
+            if not str(entry.get("reason", "")).strip():
+                violations.append(f"{path}: historical reference {entry.get('path')!r} needs a reason")
+
     for project in inventory.get("gradleProjects", []):
         path = project.get("path", "<missing path>")
         classification = project.get("classification")
@@ -235,10 +256,8 @@ def _schema_violations(inventory: dict) -> list[str]:
         if disposition not in DISPOSITIONS:
             violations.append(f"{path}: unknown disposition {disposition!r}")
         candidate = classification == "out-of-scope-candidate"
-        if candidate != (disposition == "removal-candidate-pending-owner-decision"):
-            violations.append(
-                f"{path}: only out-of-scope candidates carry the pending removal disposition"
-            )
+        if candidate != (disposition == "removal-approved"):
+            violations.append(f"{path}: only out-of-scope candidates carry the removal-approved disposition")
         for key in ("maven", "bom", "dokka", "xcframeworkPublished", "swiftProduct"):
             if type(project.get(key)) is not bool:
                 violations.append(f"{path}: {key} must be true or false")
@@ -273,7 +292,7 @@ def _schema_violations(inventory: dict) -> list[str]:
     return violations
 
 
-def _removal_order_violations(projects: dict[str, dict]) -> list[str]:
+def _removal_order_violations(projects: dict[str, dict], removed: set[str]) -> list[str]:
     violations: list[str] = []
     candidates = {
         path for path, project in projects.items()
@@ -282,8 +301,10 @@ def _removal_order_violations(projects: dict[str, dict]) -> list[str]:
     for path in sorted(candidates):
         after = projects[path]["removal"].get("removeAfter", [])
         for other in after:
-            if other not in candidates:
-                violations.append(f"{path}: removeAfter names {other!r}, which is not a candidate")
+            if other not in candidates and other not in removed:
+                violations.append(
+                    f"{path}: removeAfter names {other!r}, which is neither a candidate nor removed"
+                )
         # A candidate that another candidate depends on can only go after its dependents.
         for dependent in sorted(candidates):
             if path in projects[dependent].get("dependsOn", []) and dependent not in after:
@@ -318,7 +339,10 @@ def removal_order(inventory: dict) -> list[str]:
         if project["classification"] == "out-of-scope-candidate"
     ]
     remaining = [project["path"] for project in projects]
-    after = {project["path"]: set(project["removal"].get("removeAfter", [])) for project in projects}
+    pending = set(remaining)
+    after = {
+        project["path"]: set(project["removal"].get("removeAfter", [])) & pending for project in projects
+    }
     order: list[str] = []
     while remaining:
         ready = [path for path in remaining if after[path] <= set(order)]
@@ -329,48 +353,82 @@ def removal_order(inventory: dict) -> list[str]:
     return order
 
 
+def _excluded(inventory: dict, file_path: str) -> bool:
+    return any(
+        file_path == rule or (rule.endswith("/") and file_path.startswith(rule))
+        for rule in inventory.get("referenceScanExclusions", [])
+    )
+
+
+def _references(inventory: dict, entry: dict, tracked: dict[str, str]) -> list[str]:
+    """Tracked files outside the module's directory and the scan exclusions that name it."""
+    own_directory = module_build_path(entry["path"]).rsplit("/", 1)[0] + "/"
+    pattern = reference_pattern(entry)
+    # Plain substring tests first: the anchored pattern only runs on files that can match.
+    needles = [artifact_name(entry["path"]), *entry.get("packages", [])]
+    if entry.get("xcframework"):
+        needles.append(entry["xcframework"])
+    return sorted(
+        file_path for file_path, text in tracked.items()
+        if not file_path.startswith(own_directory) and not _excluded(inventory, file_path)
+        and any(needle in text for needle in needles) and pattern.search(text)
+    )
+
+
+def _checklist_violations(
+    label: str, referencing: list[str], entries: list[str], unlisted: str, stale: str
+) -> list[str]:
+    def covers(entry: str, file_path: str) -> bool:
+        return file_path == entry or (entry.endswith("/") and file_path.startswith(entry))
+
+    violations = [
+        f"{label}: {file_path} {unlisted}"
+        for file_path in referencing
+        if not any(covers(entry, file_path) for entry in entries)
+    ]
+    violations += [
+        f"{label}: {stale.format(entry=entry)}"
+        for entry in entries
+        if not any(covers(entry, file_path) for file_path in referencing)
+    ]
+    return violations
+
+
 def reference_violations(inventory: dict, tracked: dict[str, str]) -> list[str]:
     """Every tracked file naming a candidate is on its checklist, and every entry is still live."""
     violations: list[str] = []
-    exclusions = inventory.get("referenceScanExclusions", [])
-
-    def excluded(file_path: str) -> bool:
-        return any(
-            file_path == rule or (rule.endswith("/") and file_path.startswith(rule))
-            for rule in exclusions
-        )
-
     for project in inventory["gradleProjects"]:
         if project.get("classification") != "out-of-scope-candidate":
             continue
-        own_directory = module_build_path(project["path"]).rsplit("/", 1)[0] + "/"
-        pattern = reference_pattern(project)
-        # Plain substring tests first: the anchored pattern only runs on files that can match.
-        needles = [artifact_name(project["path"]), *project.get("packages", [])]
-        if project.get("xcframework"):
-            needles.append(project["xcframework"])
-        referencing = sorted(
-            file_path for file_path, text in tracked.items()
-            if not file_path.startswith(own_directory) and not excluded(file_path)
-            and any(needle in text for needle in needles) and pattern.search(text)
+        violations += _checklist_violations(
+            project["path"],
+            _references(inventory, project, tracked),
+            [entry["path"] for entry in project["removal"].get("inboundReferences", [])],
+            "references it but is not on its inbound-reference checklist",
+            "inbound reference {entry!r} no longer references it; remove the stale checklist entry",
         )
-        entries = [entry["path"] for entry in project["removal"].get("inboundReferences", [])]
+    return violations
 
-        def covers(entry: str, file_path: str) -> bool:
-            return file_path == entry or (entry.endswith("/") and file_path.startswith(entry))
 
-        for file_path in referencing:
-            if not any(covers(entry, file_path) for entry in entries):
-                violations.append(
-                    f"{project['path']}: {file_path} references it but is not on its inbound-reference "
-                    "checklist"
-                )
-        for entry in entries:
-            if not any(covers(entry, file_path) for file_path in referencing):
-                violations.append(
-                    f"{project['path']}: inbound reference {entry!r} no longer references it; remove "
-                    "the stale checklist entry"
-                )
+def removed_module_violations(inventory: dict, settings: str, tracked: dict[str, str]) -> list[str]:
+    """A removed module is gone from the build and named only by explicit historical references."""
+    violations: list[str] = []
+    included = set(parse_includes(settings))
+    for module in inventory.get("removedModules", []):
+        path = module["path"]
+        if path in included:
+            violations.append(f"{path}: removed module is still included in {SETTINGS}")
+        own_directory = module_build_path(path).rsplit("/", 1)[0] + "/"
+        leftovers = sorted(file_path for file_path in tracked if file_path.startswith(own_directory))
+        if leftovers:
+            violations.append(f"{path}: removed module still has tracked files, e.g. {leftovers[0]}")
+        violations += _checklist_violations(
+            path,
+            _references(inventory, module, tracked),
+            [entry["path"] for entry in module.get("historicalReferences", [])],
+            "names the removed module but is not an explicit historical reference",
+            "historical reference {entry!r} no longer names it; remove the stale entry",
+        )
     return violations
 
 
@@ -449,13 +507,12 @@ def inventory_violations(inventory: dict, sources: dict[str, str], tracked: dict
         [framework for _, framework in published_xcf],
         parse_canonical_order(sources[SWIFT_GENERATOR]),
     )
-    violations += _compare(
-        "Package.swift products",
-        [project["xcframework"] for project in projects.values() if project["swiftProduct"]],
-        parse_swift_products(sources[SWIFT_MANIFEST]),
-    )
+    violations += swift_manifest_violations(inventory, parse_swift_products(sources[SWIFT_MANIFEST]))
 
-    violations += _removal_order_violations(projects)
+    violations += _removal_order_violations(
+        projects, {module["path"] for module in inventory.get("removedModules", [])}
+    )
+    violations += removed_module_violations(inventory, settings, tracked)
 
     referenced_contracts: set[str] = set()
     for project in projects.values():
@@ -486,6 +543,32 @@ def inventory_violations(inventory: dict, sources: dict[str, str], tracked: dict
     return violations
 
 
+def swift_manifest_violations(inventory: dict, products: list[str]) -> list[str]:
+    """The committed Package.swift is the last release's manifest, regenerated only by a release.
+
+    Every project marked `swiftProduct` must be in it. A published XCFramework that has not been
+    released yet (`xcframeworkPublished` without `swiftProduct`) may appear once a release ships it,
+    and a removed module's framework may stay until the next release drops it; anything else is drift.
+    """
+    label = "Package.swift products"
+    projects = inventory["gradleProjects"]
+    required = {project["xcframework"] for project in projects if project["swiftProduct"]}
+    allowed = required | {
+        project["xcframework"] for project in projects if project["xcframeworkPublished"]
+    }
+    allowed |= {
+        module["xcframework"] for module in inventory.get("removedModules", []) if module.get("xcframework")
+    }
+    violations = [f"{label}: duplicate entry {item!r}" for item in _duplicates(products)]
+    missing = sorted(required - set(products))
+    extra = sorted(set(products) - allowed)
+    if missing:
+        violations.append(f"{label}: inventory expects {missing} but the source does not declare them")
+    if extra:
+        violations.append(f"{label}: source declares {extra} but the inventory does not record them")
+    return violations
+
+
 def migration_doc_violations(inventory: dict, document: str) -> list[str]:
     """The human-readable tables in the migration guide restate the inventory, never diverge."""
     violations: list[str] = []
@@ -499,6 +582,21 @@ def migration_doc_violations(inventory: dict, document: str) -> list[str]:
             violations.append(
                 f"{MIGRATION_DOC}: {path} is `{classification}` in the table but "
                 f"`{expected[path]}` in the inventory"
+            )
+    removed_rows = re.findall(r"(?m)^\| `(kmp-facelink[a-z-]*)` \| (#\d+ S\d+) \|", document)
+    violations += _compare(
+        f"{MIGRATION_DOC} removed-module table",
+        [artifact_name(module["path"]) for module in inventory.get("removedModules", [])],
+        [artifact for artifact, _ in removed_rows],
+    )
+    removed_by = {
+        artifact_name(module["path"]): module["removedBy"] for module in inventory.get("removedModules", [])
+    }
+    for artifact, step in removed_rows:
+        if artifact in removed_by and not removed_by[artifact].startswith(step):
+            violations.append(
+                f"{MIGRATION_DOC}: {artifact} is removed by {step} in the table but "
+                f"{removed_by[artifact]!r} in the inventory"
             )
     for contract in inventory["protectedContracts"]:
         if f"`{contract['id']}`" not in document:
@@ -554,7 +652,8 @@ def main() -> int:
     order = " -> ".join(removal_order(inventory))
     print(
         f"PASS: {len(inventory['gradleProjects'])} Gradle projects classified; "
-        f"candidate removal order (pending owner decision): {order}"
+        f"{len(inventory.get('removedModules', []))} removed modules referenced only historically; "
+        f"candidate removal order: {order or 'none'}"
     )
     return 0
 

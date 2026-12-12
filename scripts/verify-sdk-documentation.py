@@ -110,7 +110,6 @@ def contract_violations(
     require("AGENTS.md", "kmp-facelink-capture")
     require("AGENTS.md", "./scripts/setup-openseeface-models.sh")
     reject("AGENTS.md", "30-60fps real-time tracking")
-    reject("AGENTS.md", "kmp-facelink-actions` include `wasmJs")
 
     require("README.md", "shared API does not imply equal estimator capability")
     require("README.md", "ARFaceTrackingConfiguration.isSupported")
@@ -129,15 +128,11 @@ def contract_violations(
     reject("docs/quick-start-ios.md", "TrueDepth front camera only")
     reject("docs/quick-start-ios.md", "Device with TrueDepth")
 
-    require("docs/api-overview.md", "event.actionId")
-    require("docs/api-overview.md", "actionId = \"victory\"")
+    require("docs/api-overview.md", "recorder.stop()")
+    require("docs/api-overview.md", "session.play(speed = 1f, loop = false)")
     require("docs/api-overview.md", "Pinned ONNX resource missing/mismatched")
-    reject("docs/api-overview.md", "event.bindingId")
+    reject("docs/api-overview.md", "ActionSystem")
     reject("docs/api-overview.md", "No TrueDepth camera")
-
-    # kmp-facelink-actions has no wasmJs target; the Wasm research note once said it compiled there.
-    reject("docs/research/kotlin-wasm-web-target.md", ":kmp-facelink-actions:compileKotlinWasmJs")
-    reject("docs/research/kotlin-wasm-web-target.md", ":kmp-facelink-actions:wasmJsBrowserTest")
 
     require("docs/troubleshooting.md", "ARFaceTrackingConfiguration.isSupported")
     require("docs/troubleshooting.md", "./scripts/setup-openseeface-models.sh")

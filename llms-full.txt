@@ -86,6 +86,10 @@ data class BodyTrackingData(
 )
 ```
 
+### HandGesture Enum (core)
+
+NONE, CLOSED_FIST, OPEN_PALM, POINTING_UP, THUMB_UP, THUMB_DOWN, VICTORY, I_LOVE_YOU, PINCH, OK_SIGN, ROCK, FINGER_COUNT_ONE, FINGER_COUNT_TWO, FINGER_COUNT_THREE, FINGER_COUNT_FOUR, FINGER_COUNT_FIVE. Read per hand from `TrackedHand.gesture` and `TrackedHand.gestureConfidence`.
+
 ### BlendShape Enum (52 ARKit-compatible values)
 
 Eyes (14): EYE_BLINK_LEFT, EYE_BLINK_RIGHT, EYE_LOOK_DOWN_LEFT, EYE_LOOK_DOWN_RIGHT, EYE_LOOK_IN_LEFT, EYE_LOOK_IN_RIGHT, EYE_LOOK_OUT_LEFT, EYE_LOOK_OUT_RIGHT, EYE_LOOK_UP_LEFT, EYE_LOOK_UP_RIGHT, EYE_SQUINT_LEFT, EYE_SQUINT_RIGHT, EYE_WIDE_LEFT, EYE_WIDE_RIGHT
@@ -171,228 +175,18 @@ faceTracker.trackingData.collect { data ->
 }
 ```
 
-## Actions Module: kmp-facelink-actions
+## Recording Module: kmp-facelink-recording
 
-### ActionSystem
-
-```kotlin
-val actionSystem = ActionSystem()
-
-// Gesture trigger
-actionSystem.register(
-    ActionBinding(
-        trigger = GestureTrigger(gesture = HandGesture.VICTORY, holdTimeMs = 500),
-        cooldownMs = 1000,
-    )
-)
-
-// Expression trigger
-actionSystem.register(
-    ActionBinding(
-        trigger = ExpressionTrigger(blendShape = BlendShape.EYE_BLINK_LEFT, threshold = 0.8f),
-    )
-)
-
-// Collect events
-actionSystem.events.collect { event -> println("Action: ${event.bindingId}") }
-
-// Feed data
-faceTracker.trackingData.collect { actionSystem.processFace(it) }
-handTracker.trackingData.collect { actionSystem.processHand(it) }
-```
-
-### EmotionClassifier
+In-memory recording and timed playback of `FaceTrackingData`. Package `io.github.kmpfacelink.recording`.
 
 ```kotlin
-val classifier = EmotionClassifier()
-faceTracker.trackingData.collect { data ->
-    val result: EmotionResult = classifier.classify(data.blendShapes)
-    // result.emotion (e.g., "happy"), result.confidence (e.g., 0.87)
-}
+val recorder = TrackingRecorder(maxFrames = 0) // 0 = unlimited
+recorder.start()
+faceTracker.trackingData.record(recorder).collect { /* frames pass through unchanged */ }
+val session: TrackingSession = recorder.stop() // frames whose isTracking is false are skipped
+
+session.play(speed = 1f, loop = false).collect { frame -> /* original timing between frames */ }
 ```
-
-### HandGesture Enum
-
-VICTORY, THUMB_UP, THUMB_DOWN, OPEN_PALM, CLOSED_FIST, POINTING_UP, NONE
-
-## Voice Module: kmp-facelink-voice (Experimental)
-
-```kotlin
-val voicePipeline = VoicePipeline(config)
-
-// TTS with lip sync
-voicePipeline.speak("Hello!").collect { lipSyncFrame ->
-    // lipSyncFrame.blendShapes — mouth shapes synchronized to audio
-}
-
-// ASR
-voicePipeline.startListening()
-voicePipeline.transcriptions.collect { text -> println("User said: $text") }
-```
-
-Backends: ASR via Whisper (on-device whisper.cpp), TTS via OpenAI TTS / ElevenLabs / Voicevox (on-device).
-
-## LLM Module: kmp-facelink-llm (Experimental)
-
-```kotlin
-// Cloud
-val client = LlmClient.create(LlmConfig.OpenAi(apiKey = "sk-...", model = "gpt-4o-mini"))
-
-// On-device
-val onDevice = LlmClient.create(LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4"))
-
-// Hybrid routing (simple -> on-device, complex -> cloud)
-val hybrid = LlmClient.create(
-    LlmConfig.Hybrid(
-        onDeviceConfig = LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4"),
-        cloudConfig = LlmConfig.OpenAi(apiKey = "sk-..."),
-        routingStrategy = RoutingStrategy.Auto(complexityThreshold = 0.5f),
-    )
-)
-
-// Streaming chat
-val history = ConversationHistory()
-history.addUser("Hello!")
-client.chat(history).collect { token -> print(token) }
-```
-
-## Pipeline Module: kmp-facelink-pipeline (Experimental)
-
-Orchestrates: ASR -> LLM -> TTS -> LipSync -> Expression.
-
-```kotlin
-val pipeline = buildAvatarPipeline {
-    llm(LlmConfig.OpenAi(apiKey = "sk-...", model = "gpt-4o-mini"))
-    persona(PersonaConfig(name = "Ai", systemPrompt = "You are a friendly assistant"))
-    ttsEngine(myTtsEngine)
-    lipSyncEngine(myLipSyncEngine)
-    expressionBlendRatio(0.7f)
-}
-
-pipeline.start()
-pipeline.listen()  // Voice input mode: ASR -> LLM -> TTS -> lip sync
-pipeline.processText("Tell me a joke")  // Text input mode
-
-pipeline.output.collect { frame ->
-    // frame.blendShapes — combined tracking + lip sync + emotion
-    // frame.audioChunk — TTS audio to play
-    // frame.text — LLM response text
-}
-```
-
-## Interact Module: kmp-facelink-interact
-
-Streaming platform event sources for audience interaction. Connect to Twitch EventSub, YouTube Live Chat, or use MockStreamEventSource for demo/testing.
-
-### StreamEventSource Interface
-
-```kotlin
-interface StreamEventSource {
-    val events: Flow<StreamEvent>
-    val connectionState: StateFlow<ConnectionState>
-    val platform: StreamPlatform
-    suspend fun connect()
-    suspend fun disconnect()
-}
-```
-
-### StreamEvent Types
-
-```kotlin
-sealed class StreamEvent {
-    abstract val platform: StreamPlatform
-    abstract val timestampMs: Long
-    abstract val author: String
-}
-// Subtypes: ChatMessage, Gift, Follow, Raid, ChannelPointRedemption, SuperChat
-```
-
-### EffectParameter Types
-
-```kotlin
-sealed class EffectParameter {
-    abstract val durationMs: Long
-    abstract val intensity: Float
-    // ThrowEffect — throw object at avatar anchor
-    // ExpressionOverride — temporarily override blend shapes
-    // ScreenShake — shake screen/camera
-}
-```
-
-### MockStreamEventSource (for demo/testing)
-
-```kotlin
-val mockSource = MockStreamEventSource(
-    config = MockConfig(intervalMs = 2000),
-    platform = StreamPlatform.TWITCH,
-)
-mockSource.connect()
-mockSource.events.collect { event -> /* random fake events */ }
-```
-
-### TwitchEventSubSource
-
-```kotlin
-val twitchSource = TwitchEventSubSource(
-    config = TwitchConfig(
-        accessToken = "your-oauth-token",
-        clientId = "your-client-id",
-        broadcasterId = "your-broadcaster-user-id",
-    ),
-)
-twitchSource.connect()
-twitchSource.events.collect { event -> /* real Twitch events */ }
-```
-
-### YouTubeLiveChatSource
-
-```kotlin
-val youtubeSource = YouTubeLiveChatSource(
-    config = YouTubeConfig(
-        apiKey = "your-api-key",
-        accessToken = "your-oauth-token",
-    ),
-)
-youtubeSource.connect()
-youtubeSource.events.collect { event -> /* real YouTube events */ }
-```
-
-### StreamEventAggregator (multi-platform)
-
-```kotlin
-val aggregator = StreamEventAggregator()
-aggregator.addSource(twitchSource)
-aggregator.addSource(youtubeSource)
-aggregator.connectAll()
-aggregator.events.collect { event -> /* unified stream from all platforms */ }
-```
-
-### DefaultStreamBindings (in kmp-facelink-actions)
-
-Pre-configured ActionBindings for common stream interaction patterns:
-
-```kotlin
-val actionSystem = ActionSystem()
-actionSystem.register(DefaultStreamBindings.giftThrow())           // action ID: "stream.gift.throw"
-actionSystem.register(DefaultStreamBindings.raidScreenShake())      // action ID: "stream.raid.shake"
-actionSystem.register(DefaultStreamBindings.channelPointExpression( // action ID: "stream.channelpoint.expression"
-    rewardTitle = "Smile!",
-    blendShapes = mapOf(BlendShape.MOUTH_SMILE_LEFT to 1.0f, BlendShape.MOUTH_SMILE_RIGHT to 1.0f),
-))
-
-// Feed stream events to the action system
-source.events.collect { event ->
-    val actions = actionSystem.processStreamEvent(event)
-    // actions contain ActionEvent.Started with the action IDs above
-}
-```
-
-### Sample App INTERACT Mode
-
-The sample app (Android and iOS) includes an INTERACT demo screen that:
-- Uses MockStreamEventSource to generate fake events every 2 seconds
-- Registers giftThrow and raidScreenShake bindings
-- Displays a scrolling event log and an action feed
 
 ## VMC Module: kmp-facelink-vmc
 
@@ -443,47 +237,14 @@ val sender = VmcSender(VmcConfig(host = "192.168.1.100"))
 sender.start(tracker.trackingData, scope)
 ```
 
-### AI Avatar Chatbot
+### Gesture-Driven Reactions
 
 ```kotlin
-val pipeline = buildAvatarPipeline {
-    llm(LlmConfig.Hybrid(
-        onDeviceConfig = LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4"),
-        cloudConfig = LlmConfig.OpenAi(apiKey = "sk-..."),
-        routingStrategy = RoutingStrategy.Auto(complexityThreshold = 0.5f),
-    ))
-    persona(PersonaConfig(name = "Assistant"))
-}
-pipeline.start()
-pipeline.listen()
-pipeline.output.collect { frame -> /* render avatar + play audio */ }
-```
-
-### Gesture-Controlled Actions
-
-```kotlin
-val actions = ActionSystem()
-actions.register(
-    ActionBinding(trigger = GestureTrigger(HandGesture.THUMB_UP, holdTimeMs = 300))
-)
-actions.events.collect { event -> /* handle */ }
-handTracker.trackingData.collect { actions.processHand(it) }
-```
-
-### Stream Interaction (Audience → Avatar Effects)
-
-```kotlin
-val source = MockStreamEventSource() // or TwitchEventSubSource / YouTubeLiveChatSource
-val actionSystem = ActionSystem()
-actionSystem.register(DefaultStreamBindings.giftThrow())
-actionSystem.register(DefaultStreamBindings.raidScreenShake())
-source.connect()
-source.events.collect { event ->
-    val actions = actionSystem.processStreamEvent(event)
-    actions.forEach { action ->
-        when (action.actionId) {
-            "stream.gift.throw" -> { /* render ThrowEffect */ }
-            "stream.raid.shake" -> { /* render ScreenShake */ }
+// HandGesture classification is part of core hand tracking
+handTracker.trackingData.collect { data ->
+    data.hands.forEach { hand ->
+        if (hand.gesture == HandGesture.THUMB_UP && hand.gestureConfidence > 0.8f) {
+            // react in your app
         }
     }
 }
@@ -523,8 +284,7 @@ Until then, download models manually — see the [Android Quick Start](https://g
 dependencies {
     implementation("com.anotherball:kmp-facelink:0.2.0")
     implementation("com.anotherball:kmp-facelink-avatar:0.2.0")   // optional
-    implementation("com.anotherball:kmp-facelink-actions:0.2.0")  // optional
-    implementation("com.anotherball:kmp-facelink-interact:0.2.0") // optional — stream event sources
+    implementation("com.anotherball:kmp-facelink-recording:<version>") // optional — recording/playback
 }
 ```
 
@@ -537,7 +297,7 @@ dependencies: [
 ]
 ```
 
-SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkActions, KMPFaceLinkInteract, KMPFaceLinkVoice, KMPFaceLinkLlm, KMPFaceLinkPipeline, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
+SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
 
 ## Android Requirements
 
@@ -590,14 +350,10 @@ Task {
 
 - `kmp-facelink/` — Core library (commonMain, androidMain, iosMain, jvmMain, wasmJsMain)
 - `kmp-facelink-avatar/` — Avatar parameter mapping module
-- `kmp-facelink-actions/` — Action and gesture trigger module
-- `kmp-facelink-voice/` — Voice (ASR/TTS/LipSync) module
-- `kmp-facelink-llm/` — LLM streaming module
-- `kmp-facelink-pipeline/` — AI avatar pipeline module
+- `kmp-facelink-recording/` — Tracking recording and playback module
 - `kmp-facelink-networking/` — Shared networking utilities
 - `kmp-facelink-vmc/` — VMC Protocol module
 - `kmp-facelink-ifm/` — iFacialMocap protocol module
-- `kmp-facelink-interact/` — Streaming platform event sources (Twitch, YouTube, Mock)
 - `kmp-facelink-stream/` — WebSocket streaming module
 - `kmp-facelink-vts/` — VTube Studio integration module
 - `gradle-plugin/` — Gradle plugin for automated MediaPipe model downloads

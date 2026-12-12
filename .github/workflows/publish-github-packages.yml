@@ -61,9 +61,8 @@ jobs:
   publish-packages:
     name: Publish Maven packages
     needs: resolve-version
-    # macOS is required: kmp-facelink-voice has iOS whisper.cpp cinterop, so
-    # publishing the iOS klib publications needs macOS + the whisper setup script
-    # and the Kotlin/Native toolchain.
+    # macOS runs the publication so the iOS klib publications are built with the
+    # Kotlin/Native Apple toolchain.
     runs-on: macos-15
     timeout-minutes: 90
     steps:
@@ -78,9 +77,6 @@ jobs:
 
       - name: Set up local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
-
-      - name: Setup whisper.cpp for iOS
-        run: ./scripts/setup-whisper-ios.sh
 
       - name: Setup pinned OpenSeeFace models for JVM publication
         run: ./scripts/setup-openseeface-models.sh
@@ -108,22 +104,14 @@ jobs:
             framework: KMPFaceLink
           - name: kmp-facelink-avatar
             framework: KMPFaceLinkAvatar
-          - name: kmp-facelink-actions
-            framework: KMPFaceLinkActions
-          - name: kmp-facelink-voice
-            framework: KMPFaceLinkVoice
-          - name: kmp-facelink-llm
-            framework: KMPFaceLinkLlm
-          - name: kmp-facelink-pipeline
-            framework: KMPFaceLinkPipeline
+          - name: kmp-facelink-recording
+            framework: KMPFaceLinkRecording
           - name: kmp-facelink-networking
             framework: KMPFaceLinkNetworking
           - name: kmp-facelink-vmc
             framework: KMPFaceLinkVMC
           - name: kmp-facelink-ifm
             framework: KMPFaceLinkIFM
-          - name: kmp-facelink-interact
-            framework: KMPFaceLinkInteract
     steps:
       - uses: actions/checkout@v6
 
@@ -136,12 +124,6 @@ jobs:
 
       - name: Set up local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
-
-      # Always run: kmp-facelink-pipeline (and any module depending on
-      # kmp-facelink-voice) compiles voice's iosMain, which needs the whisper.cpp
-      # cinterop. Restricting this to the voice module breaks dependents.
-      - name: Setup whisper.cpp for iOS
-        run: ./scripts/setup-whisper-ios.sh
 
       - name: Build XCFramework
         run: ./gradlew :${{ matrix.module.name }}:assemble${{ matrix.module.framework }}XCFramework

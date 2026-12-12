@@ -11,6 +11,7 @@ import io.github.kmpfacelink.api.FaceTracker
 import io.github.kmpfacelink.api.PlatformContext
 import io.github.kmpfacelink.api.TrackingState
 import io.github.kmpfacelink.model.CameraFacing
+import io.github.kmpfacelink.model.DimensionValue
 import io.github.kmpfacelink.model.FaceTrackerConfig
 import io.github.kmpfacelink.model.FaceTrackingData
 import io.github.kmpfacelink.model.InferenceRunningMode
@@ -361,8 +362,8 @@ internal class MediaPipeFaceTracker(
             headTransform = primaryHeadTransform,
             gazeData = GazeEstimator.estimate(processedPrimary.blendShapes),
             landmarks = primaryLandmarks,
-            sourceImageWidth = cameraPipeline.lastImageWidth,
-            sourceImageHeight = cameraPipeline.lastImageHeight,
+            sourceImageWidth = submittedInputSize(epoch.inputWidth),
+            sourceImageHeight = submittedInputSize(epoch.inputHeight),
             timestampMs = timestampMs,
             isTracking = true,
             faces = faces,
@@ -572,3 +573,10 @@ internal class MediaPipeFaceTracker(
         private const val TAG = "MediaPipeFaceTracker"
     }
 }
+
+/**
+ * Input dimension recorded when the frame was submitted. The camera's latest size may already have
+ * changed by callback time, so it is never consulted; an unrecorded dimension stays 0 (unknown).
+ */
+internal fun submittedInputSize(dimension: DimensionValue<Int>): Int =
+    (dimension as? DimensionValue.Known)?.value ?: 0

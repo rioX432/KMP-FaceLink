@@ -11,7 +11,6 @@ import io.github.kmpfacelink.api.TrackingState
 import io.github.kmpfacelink.model.CameraFacing
 import io.github.kmpfacelink.util.FaceLinkLogger
 import java.util.concurrent.Executor
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Configuration for starting the camera pipeline.
@@ -75,11 +74,18 @@ internal class CameraPipelineHelper(
     private val analysisExecutor: Executor,
 ) {
 
-    /** A bitmap dispatched for detection, tagged with the timestamp it was submitted under. */
-    private class InFlightFrame(val timestampMs: Long, val bitmap: Bitmap)
+    /**
+     * Identity-keyed ownership of bitmaps submitted on the independent camera path. A result callback ends only
+     * the lease for its own timestamp; only a frame's own result (or a frame that was never submitted) hands the
+     * bitmap back to the pool. See [FrameLeaseRegistry] for the verified MediaPipe LIVE_STREAM contract.
+     */
+    private val independentLeases = FrameLeaseRegistry<Bitmap>(MAX_OUTSTANDING_FRAMES) { bitmap, outcome ->
+        if (outcome.payloadReusable) imageConverter.returnBitmap(bitmap)
+    }
 
-    /** Currently in-flight frame for the independent camera path. */
-    private val inFlightBitmap: AtomicReference<InFlightFrame?> = AtomicReference(null)
+    /** This helper's consumer token on the shared session, or null when not registered. */
+    @Volatile
+    private var sharedRegistration: SharedFrameRegistration<Bitmap>? = null
 
     @Volatile
     internal var lastImageWidth: Int = 0
@@ -97,8 +103,11 @@ internal class CameraPipelineHelper(
         onImageProxy: (ImageProxy) -> Unit,
     ) {
         if (sharedCameraSession != null) {
-            sharedCameraSession.addFrameHandler(onSharedFrame)
+            // A repeated start must not accumulate consumers on the shared session.
+            sharedRegistration?.unregister()
+            sharedRegistration = sharedCameraSession.addFrameHandler(onSharedFrame)
         } else {
+            independentLeases.startSession()
             val imageAnalysis = buildImageAnalysis(
                 config.analysisWidth,
                 config.analysisHeight,
@@ -162,13 +171,14 @@ internal class CameraPipelineHelper(
         timestampMs: Long,
         context: SharedFrameContext,
     ) {
+        val registration = sharedRegistration
         if (!context.callbacks.isLandmarkerReady || context.trackingState != TrackingState.TRACKING) {
-            sharedCameraSession?.returnInFlightBitmap(timestampMs)
+            registration?.skip(timestampMs)
             return
         }
 
         if (!context.callbacks.shouldProcess(timestampMs)) {
-            sharedCameraSession?.returnInFlightBitmap(timestampMs)
+            registration?.skip(timestampMs)
             return
         }
 
@@ -180,7 +190,7 @@ internal class CameraPipelineHelper(
             context.callbacks.detectAsync(mpImage, timestampMs)
         } catch (e: Exception) {
             FaceLinkLogger.w(tag, "detectAsync failed", e)
-            sharedCameraSession?.returnInFlightBitmap(timestampMs)
+            registration?.fail(timestampMs)
         }
     }
 
@@ -191,28 +201,54 @@ internal class CameraPipelineHelper(
      * Intended for reading pixels (e.g. depth estimation) inside a result callback *before*
      * [returnBitmapAfterResult] returns the bitmap to the pool. The bitmap must not be mutated and is
      * only valid until [returnBitmapAfterResult] is called for the same result. On the independent
-     * path the timestamp is validated so that if a newer frame has already been dispatched (the
-     * single-in-flight assumption momentarily does not hold), null is returned and depth is safely
-     * skipped for this frame rather than sampled from the wrong bitmap.
+     * path the bitmap is looked up by its own lease, so a newer in-flight frame is never returned;
+     * if the lease already ended, null is returned and depth is safely skipped for this frame.
      */
     internal fun peekInFlightBitmap(timestampMs: Long): Bitmap? =
         if (sharedCameraSession != null) {
-            sharedCameraSession.peekInFlightBitmap(timestampMs)
+            sharedRegistration?.peek(timestampMs)
         } else {
-            inFlightBitmap.get()?.takeIf { it.timestampMs == timestampMs }?.bitmap
+            independentLeases.peek(timestampMs)
         }
 
     /**
      * Returns the in-flight bitmap after a MediaPipe result callback completes.
-     * Handles both shared (ref-counted) and independent (AtomicReference) camera paths.
+     * Handles both shared (per-consumer lease) and independent (identity-keyed lease) camera paths. A duplicate,
+     * stale or unknown callback releases nothing on either path.
      */
     internal fun returnBitmapAfterResult(timestampMs: Long) {
         if (sharedCameraSession != null) {
-            sharedCameraSession.returnInFlightBitmap(timestampMs)
+            sharedRegistration?.complete(timestampMs)
         } else {
-            inFlightBitmap.getAndSet(null)?.let { imageConverter.returnBitmap(it.bitmap) }
+            independentLeases.complete(timestampMs)
         }
     }
+
+    /**
+     * Ends this helper's frame ownership after the detector was stopped, closed or failed to start: unregisters the
+     * shared-session consumer and ends the independent-path session. Outstanding frames are dropped without
+     * returning them to the pool, because native code may still reference them; their late callbacks become
+     * unmatched. Idempotent.
+     */
+    internal fun terminateOutstandingFrames() {
+        sharedRegistration?.unregister()
+        sharedRegistration = null
+        independentLeases.terminateSession()
+    }
+
+    /**
+     * True if a result for [timestampMs] belongs to this helper's current camera session. Results from a previous
+     * session (before a restart, or after [terminateOutstandingFrames]) return false and must not be emitted.
+     */
+    internal fun isCurrentSessionResult(timestampMs: Long): Boolean =
+        if (sharedCameraSession != null) {
+            sharedRegistration?.isCurrent(timestampMs) == true
+        } else {
+            independentLeases.isCurrentSession(timestampMs)
+        }
+
+    /** Aggregate ownership counters for the independent path (diagnostics and tests only). */
+    internal fun independentFrameStats(): FrameLeaseStats = independentLeases.stats()
 
     private fun buildImageAnalysis(
         analysisWidth: Int,
@@ -227,23 +263,33 @@ internal class CameraPipelineHelper(
         .build()
         .also { it.setAnalyzer(analysisExecutor, onImageProxy) }
 
-    /** Builds MPImage, tracks the bitmap, and calls detectAsync. */
+    /**
+     * Admits the bitmap under its own lease, builds the MPImage and calls detectAsync. A bitmap that cannot be
+     * admitted (no session, non-increasing timestamp) is handed back by the registry before submission. A
+     * synchronous detectAsync failure ends the lease without reusing the bitmap.
+     */
     private fun dispatchDetection(
         bitmap: Bitmap,
         timestampMs: Long,
         callbacks: DetectionCallbacks,
     ) {
+        val lease = independentLeases.submit(bitmap, timestampMs) ?: return
         val mpImage = BitmapImageBuilder(bitmap).build()
-        val frame = InFlightFrame(timestampMs, bitmap)
-        inFlightBitmap.set(frame)
 
         try {
             callbacks.detectAsync(mpImage, timestampMs)
+            independentLeases.accepted(lease)
         } catch (e: Exception) {
             FaceLinkLogger.w(tag, "detectAsync failed", e)
-            if (inFlightBitmap.compareAndSet(frame, null)) {
-                imageConverter.returnBitmap(bitmap)
-            }
+            independentLeases.failed(lease)
         }
+    }
+
+    private companion object {
+        /**
+         * Upper bound on independent-path frames retained while their callbacks are pending. Matches the default
+         * [BitmapPool] size so a full set of outstanding frames never forces more pooled bitmaps than the pool keeps.
+         */
+        const val MAX_OUTSTANDING_FRAMES = 4
     }
 }

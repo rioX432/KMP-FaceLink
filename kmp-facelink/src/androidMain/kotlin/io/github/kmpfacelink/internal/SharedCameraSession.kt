@@ -17,16 +17,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.util.concurrent.CancellationException
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
  * Callback interface for receiving shared camera frames.
- * Implementations must NOT close the bitmap — the session manages its lifecycle.
+ * Implementations must NOT close the bitmap — the session manages its lifecycle. Each frame must be reported
+ * through the [SharedFrameRegistration] returned by [SharedCameraSession.addFrameHandler].
  */
 internal fun interface SharedFrameHandler {
     fun onFrame(bitmap: Bitmap, width: Int, height: Int, timestampMs: Long)
@@ -40,8 +39,6 @@ internal fun interface SharedFrameHandler {
 internal class SharedCameraSession(
     private val platformContext: PlatformContext,
 ) {
-    private val handlersLock = Any()
-    private val frameHandlers = mutableListOf<SharedFrameHandler>()
     private var cameraProvider: ProcessCameraProvider? = null
     private var surfaceProvider: Preview.SurfaceProvider? = null
     private val imageConverter = ImageProxyConverter()
@@ -49,21 +46,23 @@ internal class SharedCameraSession(
     private var isFrontCamera = true
 
     /**
-     * Tracks bitmaps that are currently being processed by MediaPipe handlers.
-     * Each handler's result callback must call [returnInFlightBitmap] to signal completion.
+     * Per-consumer leases on every distributed bitmap, keyed by frame identity rather than a shared counter. A
+     * bitmap returns to the pool only after every consumer completed or skipped it; otherwise it is dropped
+     * without reuse because a detector may still reference it.
      */
-    private val inFlightBitmaps = ConcurrentHashMap<Long, InFlightBitmap>()
-
-    private class InFlightBitmap(
-        val bitmap: Bitmap,
-        val remaining: AtomicInteger,
-    )
-
-    fun addFrameHandler(handler: SharedFrameHandler) {
-        synchronized(handlersLock) {
-            frameHandlers.add(handler)
-        }
+    private val fanout = SharedFrameFanout<Bitmap>(MAX_OUTSTANDING_FRAMES) { bitmap, reusable ->
+        if (reusable) imageConverter.returnBitmap(bitmap)
     }
+
+    /**
+     * Registers [handler] for frames delivered from now on. The returned token reports this handler's lease on each
+     * frame and unregisters it; a repeated start must unregister the previous token first.
+     */
+    fun addFrameHandler(handler: SharedFrameHandler): SharedFrameRegistration<Bitmap> =
+        fanout.register { bitmap, timestampMs -> handler.onFrame(bitmap, bitmap.width, bitmap.height, timestampMs) }
+
+    /** Aggregate frame and lease counters (diagnostics and tests only). */
+    internal fun frameStats(): SharedFrameStats = fanout.stats()
 
     fun setSurfaceProvider(provider: Preview.SurfaceProvider?) {
         surfaceProvider = provider
@@ -99,53 +98,14 @@ internal class SharedCameraSession(
         }
     }
 
-    /**
-     * Returns the in-flight bitmap for [timestampMs] without releasing it, or null if none is
-     * tracked. Callers must not mutate it and must still call [returnInFlightBitmap] afterwards;
-     * this only lets a handler read pixels (e.g. for depth estimation) before the ref-count drops.
-     */
-    fun peekInFlightBitmap(timestampMs: Long): Bitmap? = inFlightBitmaps[timestampMs]?.bitmap
-
-    /**
-     * Called by each handler's MediaPipe result callback to signal that it is done
-     * with the shared bitmap for the given timestamp.
-     * When all handlers have signaled, the bitmap is returned to the pool.
-     */
-    fun returnInFlightBitmap(timestampMs: Long) {
-        val entry = inFlightBitmaps[timestampMs] ?: return
-        if (entry.remaining.decrementAndGet() <= 0) {
-            inFlightBitmaps.remove(timestampMs)
-            imageConverter.returnBitmap(entry.bitmap)
-        }
-    }
-
     private fun processFrame(imageProxy: ImageProxy) {
-        val bitmap = imageConverter.convert(imageProxy, mirrorHorizontally = isFrontCamera)
-        if (bitmap == null) {
-            imageProxy.close()
-            return
-        }
-
-        val width = bitmap.width
-        val height = bitmap.height
-        val timestampMs = SystemClock.elapsedRealtime()
-
-        val handlers = synchronized(handlersLock) { frameHandlers.toList() }
-        if (handlers.isEmpty()) {
-            imageConverter.returnBitmap(bitmap)
-            imageProxy.close()
-            return
-        }
-
-        // Track the bitmap with ref count — handlers signal completion via returnInFlightBitmap
-        inFlightBitmaps[timestampMs] = InFlightBitmap(bitmap, AtomicInteger(handlers.size))
-
-        for (handler in handlers) {
-            handler.onFrame(bitmap, width, height, timestampMs)
-        }
-
-        // Do NOT return bitmap here — handlers will return it via result callbacks
-        imageProxy.close()
+        // Delivery timestamps must increase strictly; the fanout skips a frame that shares the previous millisecond.
+        fanout.deliverFromSource(
+            source = imageProxy,
+            convert = { imageConverter.convert(it, mirrorHorizontally = isFrontCamera) },
+            timestampMs = SystemClock::elapsedRealtime,
+            close = ImageProxy::close,
+        )
     }
 
     private fun bindUseCases(
@@ -181,8 +141,8 @@ internal class SharedCameraSession(
 
     fun release() {
         stop()
-        synchronized(handlersLock) { frameHandlers.clear() }
-        inFlightBitmaps.clear()
+        // Outstanding frames are dropped without reuse; consumers must not report after release.
+        fanout.shutdown()
         imageConverter.release()
         analysisExecutor.shutdown()
     }
@@ -206,5 +166,8 @@ internal class SharedCameraSession(
 
     private companion object {
         private val mainHandler = Handler(Looper.getMainLooper())
+
+        /** Upper bound on frames retained while consumer callbacks are pending; matches the default [BitmapPool] size. */
+        private const val MAX_OUTSTANDING_FRAMES = 4
     }
 }

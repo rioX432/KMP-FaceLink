@@ -116,6 +116,7 @@ internal abstract class BaseVisionTracker<T>(
             if (sharedVisionSession == null) captureSession?.stopRunning()
             mutableState.value = TrackingState.STOPPED
         }
+        resetLiveObservations()
     }
 
     internal fun performRelease() {

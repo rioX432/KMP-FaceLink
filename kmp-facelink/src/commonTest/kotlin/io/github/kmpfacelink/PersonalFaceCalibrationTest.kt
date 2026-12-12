@@ -247,7 +247,8 @@ class PersonalFaceCalibrationTest {
             epoch = context.epoch.copy(inputWidth = DimensionValue.Unknown, inputHeight = DimensionValue.Unknown),
         )
         assertNull(fitIn(unknownGeometry), "unknown input geometry")
-        assertNull(context.copy(epoch = context.epoch.copy(mirroredBeforeInference = Known(true))).verifiedApertureModel())
+        val mirroredContext = context.copy(epoch = context.epoch.copy(mirroredBeforeInference = Known(true)))
+        assertNull(mirroredContext.verifiedApertureModel())
     }
 
     @Test
@@ -281,9 +282,8 @@ class PersonalFaceCalibrationTest {
         val sample = apertureFrame(30, leftGap = 6f, rightGap = 8f, lipGap = 10f)
         // 468 is the legacy Face Mesh layout without iris points; 479 is any other count. Both abstain.
         for (count in listOf(468, 479)) {
-            val resized = frame(30, landmarks = sample.landmarks.take(count) + List(maxOf(0, count - 478)) {
-                FaceLandmark(0.5f, 0.5f, null)
-            })
+            val padding = List(maxOf(0, count - 478)) { FaceLandmark(0.5f, 0.5f, null) }
+            val resized = frame(30, landmarks = sample.landmarks.take(count) + padding)
             assertEquals(count, resized.landmarks.size)
             assertNull(MediaPipeAperture.read(resized, left, model), "$count landmarks")
         }

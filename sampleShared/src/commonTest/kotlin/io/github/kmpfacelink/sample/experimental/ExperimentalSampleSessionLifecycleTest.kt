@@ -220,9 +220,8 @@ class ExperimentalSampleSessionLifecycleTest {
     @Test
     fun collectorErrorStopsTheSourceWithoutEscaping() = runTest(StandardTestDispatcher()) {
         val escaped = mutableListOf<Throwable>()
-        val host = CoroutineScope(
-            SupervisorJob() + StandardTestDispatcher(testScheduler) + CoroutineExceptionHandler { _, e -> escaped += e },
-        )
+        val handler = CoroutineExceptionHandler { _, e -> escaped += e }
+        val host = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler) + handler)
         val failing = flow<FaceTrackingData> {
             emit(syntheticFrame(1))
             throw NotImplementedError("stub producer")

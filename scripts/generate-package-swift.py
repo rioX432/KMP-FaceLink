@@ -25,6 +25,7 @@ from pathlib import Path
 CANONICAL_ORDER = [
     "KMPFaceLink",
     "KMPFaceLinkAvatar",
+    "KMPFaceLinkRecording",
     "KMPFaceLinkActions",
     "KMPFaceLinkVoice",
     "KMPFaceLinkLlm",

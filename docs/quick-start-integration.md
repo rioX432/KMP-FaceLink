@@ -24,6 +24,7 @@ kmp-facelink = "0.3.0"
 [libraries]
 kmp-facelink = { module = "com.anotherball:kmp-facelink", version.ref = "kmp-facelink" }
 kmp-facelink-avatar = { module = "com.anotherball:kmp-facelink-avatar", version.ref = "kmp-facelink" }
+kmp-facelink-recording = { module = "com.anotherball:kmp-facelink-recording", version.ref = "kmp-facelink" }
 kmp-facelink-actions = { module = "com.anotherball:kmp-facelink-actions", version.ref = "kmp-facelink" }
 kmp-facelink-voice = { module = "com.anotherball:kmp-facelink-voice", version.ref = "kmp-facelink" }
 kmp-facelink-llm = { module = "com.anotherball:kmp-facelink-llm", version.ref = "kmp-facelink" }
@@ -103,6 +104,7 @@ Provide `gpr.user` / `gpr.key` in `~/.gradle/gradle.properties` (or `GITHUB_ACTO
 5. Choose the libraries you need:
    - `KMPFaceLink` — Core tracking
    - `KMPFaceLinkAvatar` — Live2D/VRM parameter mapping
+   - `KMPFaceLinkRecording` — Tracking recording and playback
    - `KMPFaceLinkActions` — Gesture and expression triggers
    - `KMPFaceLinkVoice` — ASR, TTS, and lip sync
    - `KMPFaceLinkLlm` — LLM streaming API
@@ -136,6 +138,7 @@ targets: [
 | BOM | `kmp-facelink-bom` | -- | Version alignment (Android-only; not usable in KMP `commonMain`) |
 | Core | `kmp-facelink` | `KMPFaceLink` | Face, hand, and body tracking |
 | Avatar | `kmp-facelink-avatar` | `KMPFaceLinkAvatar` | Live2D and VRM parameter mapping |
+| Recording | `kmp-facelink-recording` | `KMPFaceLinkRecording` | Tracking recording and timed playback |
 | Actions | `kmp-facelink-actions` | `KMPFaceLinkActions` | Gesture and expression triggers |
 | Voice | `kmp-facelink-voice` | `KMPFaceLinkVoice` | ASR, TTS, and lip sync |
 | LLM | `kmp-facelink-llm` | `KMPFaceLinkLlm` | LLM streaming (cloud + on-device) |

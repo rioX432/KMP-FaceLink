@@ -38,11 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.kmpfacelink.actions.emotion.EmotionResult
-import io.github.kmpfacelink.actions.record.TrackingSession
 import io.github.kmpfacelink.api.FaceTracker
 import io.github.kmpfacelink.api.TrackingState
 import io.github.kmpfacelink.internal.PreviewableFaceTracker
 import io.github.kmpfacelink.model.FaceTrackingData
+import io.github.kmpfacelink.recording.TrackingSession
 import io.github.kmpfacelink.sample.ui.FpsOverlay
 import io.github.kmpfacelink.sample.ui.SampleColors
 import kotlinx.coroutines.flow.MutableStateFlow

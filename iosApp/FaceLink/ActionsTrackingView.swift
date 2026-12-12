@@ -2,6 +2,7 @@ import SwiftUI
 import ARKit
 import KMPFaceLink
 import KMPFaceLinkActions
+import KMPFaceLinkRecording
 import SampleShared
 
 struct ActionsTrackingView: View {

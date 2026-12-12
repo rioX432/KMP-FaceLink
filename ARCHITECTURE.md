@@ -29,7 +29,8 @@ KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tr
 KMP-FaceLink/
 ├── kmp-facelink/                  # Core tracking API (face, hand, body, holistic)
 ├── kmp-facelink-avatar/           # BlendShape → Live2D / VRM parameter mapping
-├── kmp-facelink-actions/          # Gesture triggers, emotion classification, recording
+├── kmp-facelink-recording/        # In-memory tracking recording and timed playback
+├── kmp-facelink-actions/          # Gesture triggers, emotion classification
 ├── kmp-facelink-voice/            # TTS, ASR, multilingual lip sync
 ├── kmp-facelink-llm/              # LLM streaming (cloud + on-device + hybrid)
 ├── kmp-facelink-pipeline/         # AI avatar pipeline orchestration
@@ -83,6 +84,7 @@ KMP-FaceLink/
 graph TD
     core[kmp-facelink]
     avatar[kmp-facelink-avatar]
+    recording[kmp-facelink-recording]
     actions[kmp-facelink-actions]
     voice[kmp-facelink-voice]
     llm[kmp-facelink-llm]
@@ -96,6 +98,7 @@ graph TD
     compose[kmp-facelink-compose]
 
     avatar --> core
+    recording --> core
     actions --> core
     voice --> core
     voice --> net
@@ -123,7 +126,8 @@ graph TD
 |--------|---------|-----------|-------------|
 | `kmp-facelink` | Android, iOS, JVM, Wasm | **Stable** | Core face/hand/body tracking with N-euro Predictor smoothing and depth-aware hand Z-axis correction |
 | `kmp-facelink-avatar` | Android, iOS, Wasm | **Stable** | BlendShape → Live2D / VRM / VRChat parameter mapping |
-| `kmp-facelink-actions` | Android, iOS, Wasm | **Stable** | Gesture triggers, emotion classification, tracking recording |
+| `kmp-facelink-recording` | Android, iOS | **Stable** | In-memory face tracking recording and timed playback |
+| `kmp-facelink-actions` | Android, iOS, Wasm | **Stable** | Gesture triggers, emotion classification |
 | `kmp-facelink-voice` | Android, iOS | **Experimental** | TTS (OpenAI, ElevenLabs, Voicevox), ASR (Whisper), lip sync |
 | `kmp-facelink-llm` | Android, iOS | **Experimental** | LLM streaming with cloud, on-device (llama.cpp, Apple FM), and hybrid routing |
 | `kmp-facelink-pipeline` | Common only | **Experimental** | Voice → LLM → TTS → LipSync → Expression orchestration |

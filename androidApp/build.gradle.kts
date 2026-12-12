@@ -41,6 +41,7 @@ dependencies {
     implementation(project(":sampleShared"))
     implementation(project(":kmp-facelink"))
     implementation(project(":kmp-facelink-avatar"))
+    implementation(project(":kmp-facelink-recording"))
     implementation(project(":kmp-facelink-actions"))
     implementation(project(":kmp-facelink-voice"))
     implementation(libs.androidx.core)

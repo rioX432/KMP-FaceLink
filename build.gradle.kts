@@ -31,6 +31,7 @@ apiValidation {
 val publishableModules = setOf(
     "kmp-facelink",
     "kmp-facelink-avatar",
+    "kmp-facelink-recording",
     "kmp-facelink-actions",
     "kmp-facelink-voice",
     "kmp-facelink-llm",
@@ -48,6 +49,7 @@ val publishableModules = setOf(
 val pomDescriptions = mapOf(
     "kmp-facelink" to "Kotlin Multiplatform face, hand, and body tracking library",
     "kmp-facelink-avatar" to "Live2D parameter mapping for KMP-FaceLink",
+    "kmp-facelink-recording" to "In-memory face tracking recording and timed playback for KMP-FaceLink",
     "kmp-facelink-actions" to "Gesture and expression trigger system for KMP-FaceLink",
     "kmp-facelink-voice" to "ASR, TTS, and lip sync for KMP-FaceLink",
     "kmp-facelink-llm" to "LLM streaming API for KMP-FaceLink",
@@ -75,6 +77,7 @@ dependencies {
     detektPlugins(detektFormatting)
     dokka(project(":kmp-facelink"))
     dokka(project(":kmp-facelink-avatar"))
+    dokka(project(":kmp-facelink-recording"))
     dokka(project(":kmp-facelink-actions"))
     dokka(project(":kmp-facelink-voice"))
     dokka(project(":kmp-facelink-llm"))
@@ -208,6 +211,17 @@ project(":kmp-facelink") {
 }
 
 project(":kmp-facelink-avatar") {
+    afterEvaluate {
+        detekt {
+            source.setFrom(
+                "src/commonMain/kotlin",
+                "src/commonTest/kotlin",
+            )
+        }
+    }
+}
+
+project(":kmp-facelink-recording") {
     afterEvaluate {
         detekt {
             source.setFrom(
@@ -371,6 +385,7 @@ tasks.register("validateModuleDependencies") {
         val allowedDependencies = mapOf(
             ":kmp-facelink" to emptySet(),
             ":kmp-facelink-avatar" to setOf(core),
+            ":kmp-facelink-recording" to setOf(core),
             ":kmp-facelink-actions" to setOf(core, ":kmp-facelink-interact"),
             ":kmp-facelink-voice" to setOf(core, networking),
             ":kmp-facelink-llm" to setOf(core, networking),

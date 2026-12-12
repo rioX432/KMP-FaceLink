@@ -108,6 +108,8 @@ jobs:
             framework: KMPFaceLink
           - name: kmp-facelink-avatar
             framework: KMPFaceLinkAvatar
+          - name: kmp-facelink-recording
+            framework: KMPFaceLinkRecording
           - name: kmp-facelink-actions
             framework: KMPFaceLinkActions
           - name: kmp-facelink-voice

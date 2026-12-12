@@ -1,4 +1,4 @@
-package io.github.kmpfacelink.actions.record
+package io.github.kmpfacelink.recording
 
 import io.github.kmpfacelink.model.FaceTrackingData
 import kotlinx.coroutines.flow.Flow

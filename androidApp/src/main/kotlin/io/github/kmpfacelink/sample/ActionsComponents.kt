@@ -26,7 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.kmpfacelink.actions.emotion.Emotion
 import io.github.kmpfacelink.actions.emotion.EmotionResult
-import io.github.kmpfacelink.actions.record.TrackingSession
+import io.github.kmpfacelink.recording.TrackingSession
 import io.github.kmpfacelink.sample.ui.SampleColors
 
 @Composable

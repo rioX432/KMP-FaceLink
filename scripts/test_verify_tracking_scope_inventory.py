@@ -83,7 +83,7 @@ class TrackingScopeInventoryTest(unittest.TestCase):
 
     def test_candidate_without_pending_disposition_fails(self) -> None:
         self.project(":kmp-facelink-llm")["disposition"] = "retain"
-        self.assertViolation("only out-of-scope candidates carry the pending removal disposition")
+        self.assertViolation("only out-of-scope candidates carry the removal-approved disposition")
 
     def test_unknown_included_build_fails(self) -> None:
         self.src[MODULE.SETTINGS] = self.src[MODULE.SETTINGS].replace(
@@ -144,6 +144,22 @@ class TrackingScopeInventoryTest(unittest.TestCase):
             '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),', ""
         )
         self.assertViolation("Package.swift products: inventory expects ['KMPFaceLinkIFM']")
+
+    def test_unreleased_published_framework_may_appear_in_manifest(self) -> None:
+        self.src[MODULE.SWIFT_MANIFEST] = self.src[MODULE.SWIFT_MANIFEST].replace(
+            '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),',
+            '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),\n'
+            '        .library(name: "KMPFaceLinkRecording", targets: ["KMPFaceLinkRecording"]),',
+        )
+        self.assertEqual([], self.violations())
+
+    def test_unknown_swift_manifest_product_fails(self) -> None:
+        self.src[MODULE.SWIFT_MANIFEST] = self.src[MODULE.SWIFT_MANIFEST].replace(
+            '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),',
+            '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),\n'
+            '        .library(name: "KMPFaceLinkCompose", targets: ["KMPFaceLinkCompose"]),',
+        )
+        self.assertViolation("Package.swift products: source declares ['KMPFaceLinkCompose']")
 
     def test_declared_xcframework_drift_fails(self) -> None:
         self.project(":kmp-facelink-compose")["xcframework"] = None

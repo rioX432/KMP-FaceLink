@@ -4,12 +4,12 @@
     "commit": "28575e947ab85809a1d12000942f9d5899f9b96e",
     "date": "2026-12-12"
   },
-  "status": "Inventory only. No module is removed or deprecated by this file; candidate dispositions wait for an owner decision because CLAUDE.md Core Values 2 and 3 currently cover these modules.",
+  "status": "Owner approved the tracking-only scope on 2026-12-12 (#973). Candidates carry the removal-approved disposition until their removal PR (S03-S07) deletes them; removed modules move to removedModules with their historical references.",
   "classifications": {
     "core-tracking": "Tracking estimators, contracts and the replay/parity core.",
     "tracking-adjacent": "Retained optional consumers of tracking output: avatar mapping, protocol transports, bridges and wrappers.",
     "internal-measurement": "Capture-study harness and apps; never published.",
-    "out-of-scope-candidate": "Listed for removal by #973 S03-S07; retained until the owner decides.",
+    "out-of-scope-candidate": "Approved for removal by #973 S03-S07; still in the build until its removal step lands.",
     "distribution": "Version alignment and packaging only.",
     "sample": "Sample applications; never published.",
     "tooling": "Build, test and research tooling; never published."
@@ -63,9 +63,27 @@
       "notes": "Live2D, VRM, Perfect Sync and Unified Expressions parameter mapping from tracked blend shapes. Static VRM viseme mappings stay here regardless of the voice module's fate."
     },
     {
+      "path": ":kmp-facelink-recording",
+      "classification": "tracking-adjacent",
+      "disposition": "retain",
+      "maven": true,
+      "bom": true,
+      "dokka": true,
+      "xcframework": "KMPFaceLinkRecording",
+      "xcframeworkPublished": true,
+      "swiftProduct": false,
+      "dependsOn": [
+        ":kmp-facelink"
+      ],
+      "protectedContracts": [
+        "tracking-recording-format"
+      ],
+      "notes": "In-memory TrackingRecorder, TrackingSession and TrackingPlayer, moved unchanged from kmp-facelink-actions' record/ package (#974). Package io.github.kmpfacelink.recording. swiftProduct is false until the next release regenerates Package.swift with KMPFaceLinkRecording."
+    },
+    {
       "path": ":kmp-facelink-actions",
       "classification": "out-of-scope-candidate",
-      "disposition": "removal-candidate-pending-owner-decision",
+      "disposition": "removal-approved",
       "maven": true,
       "bom": true,
       "dokka": true,
@@ -79,16 +97,14 @@
       "packages": [
         "io.github.kmpfacelink.actions"
       ],
-      "protectedContracts": [
-        "tracking-recording-format"
-      ],
-      "notes": "Gesture/expression triggers, effects, emotion classification and stream-event bindings, plus the record/ package (TrackingRecorder, TrackingPlayer, TrackingSession) that is a protected tracking capability.",
+      "protectedContracts": [],
+      "notes": "Gesture/expression triggers, effects, emotion classification and stream-event bindings. Its record/ package moved to :kmp-facelink-recording (#974).",
       "removal": {
         "removeAfter": [
           ":kmp-facelink-pipeline"
         ],
         "extraPrerequisites": [
-          "Extract record/ (TrackingRecorder, TrackingPlayer, TrackingSession and TrackingRecordPlaybackTest) into a tracking-only module and migrate its callers first (#974)."
+          "Recording/playback extracted to :kmp-facelink-recording and its callers migrated (#974, done)."
         ],
         "ownedSurfaces": [
           "kmp-facelink-actions/ (sources, tests, klib API dump)",
@@ -227,7 +243,7 @@
     {
       "path": ":kmp-facelink-voice",
       "classification": "out-of-scope-candidate",
-      "disposition": "removal-candidate-pending-owner-decision",
+      "disposition": "removal-approved",
       "maven": true,
       "bom": true,
       "dokka": true,
@@ -359,7 +375,7 @@
     {
       "path": ":kmp-facelink-llm",
       "classification": "out-of-scope-candidate",
-      "disposition": "removal-candidate-pending-owner-decision",
+      "disposition": "removal-approved",
       "maven": true,
       "bom": true,
       "dokka": true,
@@ -468,7 +484,7 @@
     {
       "path": ":kmp-facelink-pipeline",
       "classification": "out-of-scope-candidate",
-      "disposition": "removal-candidate-pending-owner-decision",
+      "disposition": "removal-approved",
       "maven": true,
       "bom": true,
       "dokka": true,
@@ -641,7 +657,7 @@
     {
       "path": ":kmp-facelink-interact",
       "classification": "out-of-scope-candidate",
-      "disposition": "removal-candidate-pending-owner-decision",
+      "disposition": "removal-approved",
       "maven": true,
       "bom": true,
       "dokka": true,
@@ -791,6 +807,7 @@
         ":kmp-facelink-llm",
         ":kmp-facelink-networking",
         ":kmp-facelink-pipeline",
+        ":kmp-facelink-recording",
         ":kmp-facelink-stream",
         ":kmp-facelink-vmc",
         ":kmp-facelink-voice",
@@ -835,6 +852,7 @@
         ":kmp-facelink",
         ":kmp-facelink-actions",
         ":kmp-facelink-avatar",
+        ":kmp-facelink-recording",
         ":kmp-facelink-voice",
         ":sampleShared"
       ],
@@ -1009,12 +1027,13 @@
     },
     {
       "id": "tracking-recording-format",
-      "description": "In-memory tracking recording/playback types, data format and timing semantics; must be extracted before actions is removed.",
+      "description": "In-memory tracking recording/playback types, data format and timing semantics, extracted to kmp-facelink-recording (#974).",
       "sources": [
-        "kmp-facelink-actions/src/commonMain/kotlin/io/github/kmpfacelink/actions/record/TrackingRecorder.kt",
-        "kmp-facelink-actions/src/commonMain/kotlin/io/github/kmpfacelink/actions/record/TrackingPlayer.kt",
-        "kmp-facelink-actions/src/commonMain/kotlin/io/github/kmpfacelink/actions/record/TrackingSession.kt",
-        "kmp-facelink-actions/src/commonTest/kotlin/io/github/kmpfacelink/actions/record/TrackingRecordPlaybackTest.kt"
+        "kmp-facelink-recording/src/commonMain/kotlin/io/github/kmpfacelink/recording/TrackingRecorder.kt",
+        "kmp-facelink-recording/src/commonMain/kotlin/io/github/kmpfacelink/recording/TrackingPlayer.kt",
+        "kmp-facelink-recording/src/commonMain/kotlin/io/github/kmpfacelink/recording/TrackingSession.kt",
+        "kmp-facelink-recording/src/commonTest/kotlin/io/github/kmpfacelink/recording/TrackingRecordPlaybackTest.kt",
+        "kmp-facelink-recording/src/commonTest/kotlin/io/github/kmpfacelink/recording/TrackingRecordingRoundTripTest.kt"
       ]
     },
     {

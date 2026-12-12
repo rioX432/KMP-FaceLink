@@ -5,14 +5,14 @@ import io.github.kmpfacelink.actions.ActionEvent
 import io.github.kmpfacelink.actions.ActionSystem
 import io.github.kmpfacelink.actions.emotion.EmotionClassifier
 import io.github.kmpfacelink.actions.emotion.EmotionResult
-import io.github.kmpfacelink.actions.record.TrackingRecorder
-import io.github.kmpfacelink.actions.record.TrackingSession
 import io.github.kmpfacelink.actions.smileTrigger
 import io.github.kmpfacelink.actions.surprisedTrigger
 import io.github.kmpfacelink.actions.tongueOutTrigger
 import io.github.kmpfacelink.actions.winkLeftTrigger
 import io.github.kmpfacelink.actions.winkRightTrigger
 import io.github.kmpfacelink.api.FaceTracker
+import io.github.kmpfacelink.recording.TrackingRecorder
+import io.github.kmpfacelink.recording.TrackingSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch

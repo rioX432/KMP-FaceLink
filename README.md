@@ -17,7 +17,8 @@ shared API does not imply equal estimator capability or measured quality on ever
 |---|---|---|
 | `kmp-facelink` | Core face, hand & body tracking API (Android, iOS, JVM/ONNX, Wasm) with N-euro Predictor smoothing | **Stable API** |
 | `kmp-facelink-avatar` | BlendShape → Live2D / VRM parameter mapping (+ Wasm) | **Stable** |
-| `kmp-facelink-actions` | Gesture/expression/stream-event triggers, emotion classification, recording | **Stable** |
+| `kmp-facelink-recording` | In-memory face tracking recording and timed playback | **Stable** |
+| `kmp-facelink-actions` | Gesture/expression/stream-event triggers, emotion classification | **Stable** |
 | `kmp-facelink-voice` | TTS, ASR, multilingual lip sync | **Experimental** |
 | `kmp-facelink-llm` | LLM streaming API (cloud + on-device) with hybrid routing | **Experimental** |
 | `kmp-facelink-pipeline` | AI avatar pipeline: Voice → LLM → TTS → LipSync → Expression | **Experimental** |

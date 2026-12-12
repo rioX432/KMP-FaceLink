@@ -1,16 +1,13 @@
 # Tracking-only scope: module inventory and migration plan
 
-**Status: inventory only (#973 S01, #963).** This document and
-[`tracking-scope.json`](tracking-scope.json) classify every Gradle project and distribution entry
-and list what a removal would have to touch. They do not remove, deprecate or change any module,
-artifact or default.
+**Status: removal in progress (#973 S02–S07).** This document and
+[`tracking-scope.json`](tracking-scope.json) classify every Gradle project and distribution entry,
+list what each removal touches, and record every completed step in the [migration log](#migration-log).
 
-**Owner decision pending.** #973 lists `kmp-facelink-pipeline`, `-llm`, `-voice`, `-actions` (after
-extracting recording/playback) and `-interact` for removal. `CLAUDE.md` Core Value 2 (effects and
-staging built on tracking data for VTuber streams) and Core Value 3 (one KMP codebase from tracking
-through avatar to streaming) currently cover those modules, so this inventory records them as `out-of-scope-candidate` with the
-disposition `removal-candidate-pending-owner-decision`. No removal PR (S03–S07) should start until
-the owner either updates the Core Values or closes the removal subtasks.
+**Owner decision (2026-12-12).** The owner approved the tracking-only scope: `kmp-facelink-pipeline`,
+`-llm`, `-voice`, `-actions` (after extracting recording/playback) and `-interact` are removed, and
+`CLAUDE.md` Core Values and Won't Do were updated to match. Modules still in the build carry the
+disposition `removal-approved` until their removal step lands.
 
 Baseline: master `28575e947ab85809a1d12000942f9d5899f9b96e` (2026-12-12). PR #1014 drafted an
 earlier version of this inventory; its classifications are reused and extended here.
@@ -50,6 +47,7 @@ verifier itself), because those are history or this inventory.
 | --- | --- | --- |
 | `:kmp-facelink` | `core-tracking` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLink` |
 | `:kmp-facelink-avatar` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkAvatar` |
+| `:kmp-facelink-recording` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework (SwiftPM `KMPFaceLinkRecording` from the next release) |
 | `:kmp-facelink-actions` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkActions` |
 | `:kmp-facelink-voice` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkVoice` |
 | `:kmp-facelink-llm` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkLlm` |
@@ -132,7 +130,7 @@ recording extraction (#974); `kmp-facelink-interact` after actions.
 | `kmp-facelink-pipeline` | None | None; no sample depends on it |
 | `kmp-facelink-llm` | Pipeline removed | `docs/on-device-llm.md`; llama.cpp JNI sources inside the module |
 | `kmp-facelink-voice` | Pipeline removed | `scripts/setup-whisper-ios.sh` and its workflow steps; whisper `.gitignore` entries; Android Voice screen and `RECORD_AUDIO` permission; `iosApp/FaceLink/VoiceTrackingView.swift` (already excluded from the default iOS sample) |
-| `kmp-facelink-actions` | Pipeline removed; recording/playback extracted and callers migrated (#974) | Android Actions screen; `iosApp/FaceLink/ActionsTrackingView.swift` (already excluded); `sampleShared` dependency |
+| `kmp-facelink-actions` | Pipeline removed; recording/playback extracted and callers migrated (#974, done) | Android Actions screen; `iosApp/FaceLink/ActionsTrackingView.swift` (already excluded); `sampleShared` dependency |
 | `kmp-facelink-interact` | Actions removed (actions has a public `api` dependency on it) | `sampleShared` `InteractDemoScreen.kt` and dependency |
 
 Each deletion PR also updates, in the same change: `settings.gradle.kts`, `publishableModules`,
@@ -140,6 +138,34 @@ Each deletion PR also updates, in the same change: `settings.gradle.kts`, `publi
 it checks, the BOM, the XCFramework matrix, `CANONICAL_ORDER`, API dumps, CI task lists, sample
 dependency graphs, `scripts/test_sample_source_contract.py` exclusions, and this inventory. The
 generated `Package.swift` changes on the next release; validate it against that release's assets.
+
+## Migration log
+
+Each entry is one removal-series commit. Coordinates are `com.anotherball:<artifact>`; Swift
+products come from the `KMPFaceLink*` XCFrameworks of the GitHub Release. Releases published before
+an entry keep the removed artifacts and are the rollback point: pin the last release that carried a
+module if you still need it.
+
+### #974 S02 — recording/playback extracted to `kmp-facelink-recording`
+
+| Before | After |
+| --- | --- |
+| `com.anotherball:kmp-facelink-actions` | `com.anotherball:kmp-facelink-recording` |
+| `io.github.kmpfacelink.actions.record.TrackingRecorder` | `io.github.kmpfacelink.recording.TrackingRecorder` |
+| `io.github.kmpfacelink.actions.record.TrackingSession` | `io.github.kmpfacelink.recording.TrackingSession` |
+| `io.github.kmpfacelink.actions.record.TrackingPlayer` | `io.github.kmpfacelink.recording.TrackingPlayer` |
+| `io.github.kmpfacelink.actions.record.record` / `play` extensions | `io.github.kmpfacelink.recording.record` / `play` |
+| Swift `KMPFaceLinkActions` | Swift `KMPFaceLinkRecording` (first shipped by the next release) |
+
+The declarations moved unchanged: same signatures, same in-memory `TrackingSession` format (an
+ordered list of the original `FaceTrackingData` values; there is no file format), same timing
+(consecutive timestamp differences divided by `speed`, a 1 ms floor for positive intervals, no delay
+for zero or negative ones), and `TrackingRecorder` still drops frames whose `isTracking` is false and
+stops accepting frames at `maxFrames` (0 means unlimited). Nothing records by default or persists
+data. Callers change imports and add the new dependency; no source-compatibility facade was left in
+`kmp-facelink-actions`. The new module depends only on `kmp-facelink` and `kotlinx-coroutines-core`.
+`TrackingRecordingRoundTripTest` pins the record → session → replay behavior, including timestamps,
+missing blend shapes, speed scaling, loop restart, cancellation, capacity and non-tracking frames.
 
 ## Consumer search (2026-12-12)
 
@@ -154,7 +180,7 @@ Packages artifacts or SwiftPM releases. The in-repository consumers (samples, C 
 React Native wrappers) are in the checklists; external consumers need separate confirmation before
 any removal.
 
-## Compatibility and rollout (when the owner approves removal)
+## Compatibility and rollout
 
 1. Freeze the last release that carries the full SDK surface and verify Maven and SwiftPM
    resolution at that version. Existing tags and packages are the rollback point and are never

@@ -12,6 +12,7 @@ KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking
 |--------|---------|-----------|
 | `kmp-facelink` | Core tracking (face, hand, body) — Android, iOS, JVM targets | Stable |
 | `kmp-facelink-avatar` | Live2D + VRM parameter mapping (BlendShape → avatar params) | Stable |
+| `kmp-facelink-recording` | In-memory face tracking recording and timed playback (moved from actions) | Stable |
 | `kmp-facelink-actions` | Gesture/expression/stream-event trigger system with debounce | Stable |
 | `kmp-facelink-voice` | ASR (Whisper) / TTS (OpenAI, ElevenLabs, Voicevox) + lip sync | Experimental |
 | `kmp-facelink-llm` | LLM streaming API (cloud + on-device) with hybrid routing | Experimental |
@@ -33,6 +34,7 @@ expression accuracy, runtime performance, or adoption in an AnotherBall producti
 ```
 kmp-facelink (core)
   ├── kmp-facelink-avatar       → depends on core
+  ├── kmp-facelink-recording    → depends on core
   ├── kmp-facelink-actions      → depends on core, interact
   ├── kmp-facelink-voice        → depends on core, networking
   ├── kmp-facelink-llm          → depends on core, networking

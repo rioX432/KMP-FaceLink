@@ -47,7 +47,7 @@ CLASSIFICATIONS = frozenset(
         "tooling",
     }
 )
-DISPOSITIONS = frozenset({"retain", "removal-candidate-pending-owner-decision"})
+DISPOSITIONS = frozenset({"retain", "removal-approved"})
 SURFACES = frozenset({"build", "distribution", "ci", "sample", "source", "docs", "tooling"})
 # Classifications that ship to consumers through Maven, the BOM or SwiftPM must never depend on a
 # removal candidate, otherwise deleting the candidate breaks a retained artifact.
@@ -235,10 +235,8 @@ def _schema_violations(inventory: dict) -> list[str]:
         if disposition not in DISPOSITIONS:
             violations.append(f"{path}: unknown disposition {disposition!r}")
         candidate = classification == "out-of-scope-candidate"
-        if candidate != (disposition == "removal-candidate-pending-owner-decision"):
-            violations.append(
-                f"{path}: only out-of-scope candidates carry the pending removal disposition"
-            )
+        if candidate != (disposition == "removal-approved"):
+            violations.append(f"{path}: only out-of-scope candidates carry the removal-approved disposition")
         for key in ("maven", "bom", "dokka", "xcframeworkPublished", "swiftProduct"):
             if type(project.get(key)) is not bool:
                 violations.append(f"{path}: {key} must be true or false")
@@ -449,11 +447,7 @@ def inventory_violations(inventory: dict, sources: dict[str, str], tracked: dict
         [framework for _, framework in published_xcf],
         parse_canonical_order(sources[SWIFT_GENERATOR]),
     )
-    violations += _compare(
-        "Package.swift products",
-        [project["xcframework"] for project in projects.values() if project["swiftProduct"]],
-        parse_swift_products(sources[SWIFT_MANIFEST]),
-    )
+    violations += swift_manifest_violations(inventory, parse_swift_products(sources[SWIFT_MANIFEST]))
 
     violations += _removal_order_violations(projects)
 
@@ -483,6 +477,32 @@ def inventory_violations(inventory: dict, sources: dict[str, str], tracked: dict
 
     violations += migration_doc_violations(inventory, sources[MIGRATION_DOC])
     violations += reference_violations(inventory, tracked)
+    return violations
+
+
+def swift_manifest_violations(inventory: dict, products: list[str]) -> list[str]:
+    """The committed Package.swift is the last release's manifest, regenerated only by a release.
+
+    Every project marked `swiftProduct` must be in it. A published XCFramework that has not been
+    released yet (`xcframeworkPublished` without `swiftProduct`) may appear once a release ships it,
+    and a removed module's framework may stay until the next release drops it; anything else is drift.
+    """
+    label = "Package.swift products"
+    projects = inventory["gradleProjects"]
+    required = {project["xcframework"] for project in projects if project["swiftProduct"]}
+    allowed = required | {
+        project["xcframework"] for project in projects if project["xcframeworkPublished"]
+    }
+    allowed |= {
+        module["xcframework"] for module in inventory.get("removedModules", []) if module.get("xcframework")
+    }
+    violations = [f"{label}: duplicate entry {item!r}" for item in _duplicates(products)]
+    missing = sorted(required - set(products))
+    extra = sorted(set(products) - allowed)
+    if missing:
+        violations.append(f"{label}: inventory expects {missing} but the source does not declare them")
+    if extra:
+        violations.append(f"{label}: source declares {extra} but the inventory does not record them")
     return violations
 
 
@@ -554,7 +574,7 @@ def main() -> int:
     order = " -> ".join(removal_order(inventory))
     print(
         f"PASS: {len(inventory['gradleProjects'])} Gradle projects classified; "
-        f"candidate removal order (pending owner decision): {order}"
+        f"candidate removal order: {order or 'none'}"
     )
     return 0
 

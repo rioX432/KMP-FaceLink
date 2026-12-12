@@ -302,51 +302,6 @@ final class io.github.kmpfacelink.actions.gesture/LandmarkGestureDetector { // i
     final fun detect(io.github.kmpfacelink.model/TrackedHand): kotlin.collections/List<io.github.kmpfacelink.actions.gesture/GestureMatch> // io.github.kmpfacelink.actions.gesture/LandmarkGestureDetector.detect|detect(io.github.kmpfacelink.model.TrackedHand){}[0]
 }
 
-final class io.github.kmpfacelink.actions.record/TrackingPlayer { // io.github.kmpfacelink.actions.record/TrackingPlayer|null[0]
-    constructor <init>(io.github.kmpfacelink.actions.record/TrackingSession, kotlin/Float = ..., kotlin/Boolean = ...) // io.github.kmpfacelink.actions.record/TrackingPlayer.<init>|<init>(io.github.kmpfacelink.actions.record.TrackingSession;kotlin.Float;kotlin.Boolean){}[0]
-
-    final fun play(): kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.model/FaceTrackingData> // io.github.kmpfacelink.actions.record/TrackingPlayer.play|play(){}[0]
-}
-
-final class io.github.kmpfacelink.actions.record/TrackingRecorder { // io.github.kmpfacelink.actions.record/TrackingRecorder|null[0]
-    constructor <init>(kotlin/Int = ...) // io.github.kmpfacelink.actions.record/TrackingRecorder.<init>|<init>(kotlin.Int){}[0]
-
-    final val currentFrameCount // io.github.kmpfacelink.actions.record/TrackingRecorder.currentFrameCount|{}currentFrameCount[0]
-        final fun <get-currentFrameCount>(): kotlin/Int // io.github.kmpfacelink.actions.record/TrackingRecorder.currentFrameCount.<get-currentFrameCount>|<get-currentFrameCount>(){}[0]
-    final val isRecording // io.github.kmpfacelink.actions.record/TrackingRecorder.isRecording|{}isRecording[0]
-        final fun <get-isRecording>(): kotlin/Boolean // io.github.kmpfacelink.actions.record/TrackingRecorder.isRecording.<get-isRecording>|<get-isRecording>(){}[0]
-
-    final suspend fun clear() // io.github.kmpfacelink.actions.record/TrackingRecorder.clear|clear(){}[0]
-    final suspend fun record(io.github.kmpfacelink.model/FaceTrackingData) // io.github.kmpfacelink.actions.record/TrackingRecorder.record|record(io.github.kmpfacelink.model.FaceTrackingData){}[0]
-    final suspend fun start() // io.github.kmpfacelink.actions.record/TrackingRecorder.start|start(){}[0]
-    final suspend fun stop(): io.github.kmpfacelink.actions.record/TrackingSession // io.github.kmpfacelink.actions.record/TrackingRecorder.stop|stop(){}[0]
-}
-
-final class io.github.kmpfacelink.actions.record/TrackingSession { // io.github.kmpfacelink.actions.record/TrackingSession|null[0]
-    constructor <init>(kotlin.collections/List<io.github.kmpfacelink.model/FaceTrackingData>) // io.github.kmpfacelink.actions.record/TrackingSession.<init>|<init>(kotlin.collections.List<io.github.kmpfacelink.model.FaceTrackingData>){}[0]
-
-    final val averageFps // io.github.kmpfacelink.actions.record/TrackingSession.averageFps|{}averageFps[0]
-        final fun <get-averageFps>(): kotlin/Float // io.github.kmpfacelink.actions.record/TrackingSession.averageFps.<get-averageFps>|<get-averageFps>(){}[0]
-    final val durationMs // io.github.kmpfacelink.actions.record/TrackingSession.durationMs|{}durationMs[0]
-        final fun <get-durationMs>(): kotlin/Long // io.github.kmpfacelink.actions.record/TrackingSession.durationMs.<get-durationMs>|<get-durationMs>(){}[0]
-    final val endTimestampMs // io.github.kmpfacelink.actions.record/TrackingSession.endTimestampMs|{}endTimestampMs[0]
-        final fun <get-endTimestampMs>(): kotlin/Long // io.github.kmpfacelink.actions.record/TrackingSession.endTimestampMs.<get-endTimestampMs>|<get-endTimestampMs>(){}[0]
-    final val frameCount // io.github.kmpfacelink.actions.record/TrackingSession.frameCount|{}frameCount[0]
-        final fun <get-frameCount>(): kotlin/Int // io.github.kmpfacelink.actions.record/TrackingSession.frameCount.<get-frameCount>|<get-frameCount>(){}[0]
-    final val frames // io.github.kmpfacelink.actions.record/TrackingSession.frames|{}frames[0]
-        final fun <get-frames>(): kotlin.collections/List<io.github.kmpfacelink.model/FaceTrackingData> // io.github.kmpfacelink.actions.record/TrackingSession.frames.<get-frames>|<get-frames>(){}[0]
-    final val isEmpty // io.github.kmpfacelink.actions.record/TrackingSession.isEmpty|{}isEmpty[0]
-        final fun <get-isEmpty>(): kotlin/Boolean // io.github.kmpfacelink.actions.record/TrackingSession.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
-    final val startTimestampMs // io.github.kmpfacelink.actions.record/TrackingSession.startTimestampMs|{}startTimestampMs[0]
-        final fun <get-startTimestampMs>(): kotlin/Long // io.github.kmpfacelink.actions.record/TrackingSession.startTimestampMs.<get-startTimestampMs>|<get-startTimestampMs>(){}[0]
-
-    final fun component1(): kotlin.collections/List<io.github.kmpfacelink.model/FaceTrackingData> // io.github.kmpfacelink.actions.record/TrackingSession.component1|component1(){}[0]
-    final fun copy(kotlin.collections/List<io.github.kmpfacelink.model/FaceTrackingData> = ...): io.github.kmpfacelink.actions.record/TrackingSession // io.github.kmpfacelink.actions.record/TrackingSession.copy|copy(kotlin.collections.List<io.github.kmpfacelink.model.FaceTrackingData>){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // io.github.kmpfacelink.actions.record/TrackingSession.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // io.github.kmpfacelink.actions.record/TrackingSession.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // io.github.kmpfacelink.actions.record/TrackingSession.toString|toString(){}[0]
-}
-
 final class io.github.kmpfacelink.actions/ActionBinding { // io.github.kmpfacelink.actions/ActionBinding|null[0]
     constructor <init>(kotlin/String, io.github.kmpfacelink.actions/ActionTrigger, kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Boolean = ...) // io.github.kmpfacelink.actions/ActionBinding.<init>|<init>(kotlin.String;io.github.kmpfacelink.actions.ActionTrigger;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Boolean){}[0]
 
@@ -766,11 +721,9 @@ final object io.github.kmpfacelink.actions/DefaultStreamBindings { // io.github.
 final val io.github.kmpfacelink.actions.emotion/DEFAULT_EMOTION_TEMPLATES // io.github.kmpfacelink.actions.emotion/DEFAULT_EMOTION_TEMPLATES|{}DEFAULT_EMOTION_TEMPLATES[0]
     final fun <get-DEFAULT_EMOTION_TEMPLATES>(): kotlin.collections/List<io.github.kmpfacelink.actions.emotion/EmotionTemplate> // io.github.kmpfacelink.actions.emotion/DEFAULT_EMOTION_TEMPLATES.<get-DEFAULT_EMOTION_TEMPLATES>|<get-DEFAULT_EMOTION_TEMPLATES>(){}[0]
 
-final fun (io.github.kmpfacelink.actions.record/TrackingSession).io.github.kmpfacelink.actions.record/play(kotlin/Float = ..., kotlin/Boolean = ...): kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.model/FaceTrackingData> // io.github.kmpfacelink.actions.record/play|play@io.github.kmpfacelink.actions.record.TrackingSession(kotlin.Float;kotlin.Boolean){}[0]
 final fun (io.github.kmpfacelink.interact.model/EffectParameter).io.github.kmpfacelink.actions.effect/withIntensity(kotlin/Float): io.github.kmpfacelink.interact.model/EffectParameter // io.github.kmpfacelink.actions.effect/withIntensity|withIntensity@io.github.kmpfacelink.interact.model.EffectParameter(kotlin.Float){}[0]
 final fun (kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.interact.model/StreamEvent>).io.github.kmpfacelink.actions/feedActions(io.github.kmpfacelink.actions/ActionSystem): kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.interact.model/StreamEvent> // io.github.kmpfacelink.actions/feedActions|feedActions@kotlinx.coroutines.flow.Flow<io.github.kmpfacelink.interact.model.StreamEvent>(io.github.kmpfacelink.actions.ActionSystem){}[0]
 final fun (kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.model/FaceTrackingData>).io.github.kmpfacelink.actions.emotion/classifyEmotion(io.github.kmpfacelink.actions.emotion/EmotionClassifier = ...): kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.actions.emotion/EmotionResult> // io.github.kmpfacelink.actions.emotion/classifyEmotion|classifyEmotion@kotlinx.coroutines.flow.Flow<io.github.kmpfacelink.model.FaceTrackingData>(io.github.kmpfacelink.actions.emotion.EmotionClassifier){}[0]
-final fun (kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.model/FaceTrackingData>).io.github.kmpfacelink.actions.record/record(io.github.kmpfacelink.actions.record/TrackingRecorder): kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.model/FaceTrackingData> // io.github.kmpfacelink.actions.record/record|record@kotlinx.coroutines.flow.Flow<io.github.kmpfacelink.model.FaceTrackingData>(io.github.kmpfacelink.actions.record.TrackingRecorder){}[0]
 final fun (kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.model/FaceTrackingData>).io.github.kmpfacelink.actions/feedActions(io.github.kmpfacelink.actions/ActionSystem): kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.model/FaceTrackingData> // io.github.kmpfacelink.actions/feedActions|feedActions@kotlinx.coroutines.flow.Flow<io.github.kmpfacelink.model.FaceTrackingData>(io.github.kmpfacelink.actions.ActionSystem){}[0]
 final fun (kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.model/HandTrackingData>).io.github.kmpfacelink.actions/feedActions(io.github.kmpfacelink.actions/ActionSystem): kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.model/HandTrackingData> // io.github.kmpfacelink.actions/feedActions|feedActions@kotlinx.coroutines.flow.Flow<io.github.kmpfacelink.model.HandTrackingData>(io.github.kmpfacelink.actions.ActionSystem){}[0]
 final fun io.github.kmpfacelink.actions.effect/effectBindings(kotlin/Function1<io.github.kmpfacelink.actions.effect/EffectBindingBuilder, kotlin/Unit>): kotlin.collections/List<io.github.kmpfacelink.actions.effect/EffectBinding> // io.github.kmpfacelink.actions.effect/effectBindings|effectBindings(kotlin.Function1<io.github.kmpfacelink.actions.effect.EffectBindingBuilder,kotlin.Unit>){}[0]

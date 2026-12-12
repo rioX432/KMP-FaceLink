@@ -171,6 +171,20 @@ faceTracker.trackingData.collect { data ->
 }
 ```
 
+## Recording Module: kmp-facelink-recording
+
+In-memory recording and timed playback of `FaceTrackingData`. Package `io.github.kmpfacelink.recording`
+(moved from `io.github.kmpfacelink.actions.record`).
+
+```kotlin
+val recorder = TrackingRecorder(maxFrames = 0) // 0 = unlimited
+recorder.start()
+faceTracker.trackingData.record(recorder).collect { /* frames pass through unchanged */ }
+val session: TrackingSession = recorder.stop() // frames whose isTracking is false are skipped
+
+session.play(speed = 1f, loop = false).collect { frame -> /* original timing between frames */ }
+```
+
 ## Actions Module: kmp-facelink-actions
 
 ### ActionSystem
@@ -523,6 +537,7 @@ Until then, download models manually — see the [Android Quick Start](https://g
 dependencies {
     implementation("com.anotherball:kmp-facelink:0.2.0")
     implementation("com.anotherball:kmp-facelink-avatar:0.2.0")   // optional
+    implementation("com.anotherball:kmp-facelink-recording:<version>") // optional — recording/playback
     implementation("com.anotherball:kmp-facelink-actions:0.2.0")  // optional
     implementation("com.anotherball:kmp-facelink-interact:0.2.0") // optional — stream event sources
 }
@@ -590,6 +605,7 @@ Task {
 
 - `kmp-facelink/` — Core library (commonMain, androidMain, iosMain, jvmMain, wasmJsMain)
 - `kmp-facelink-avatar/` — Avatar parameter mapping module
+- `kmp-facelink-recording/` — Tracking recording and playback module
 - `kmp-facelink-actions/` — Action and gesture trigger module
 - `kmp-facelink-voice/` — Voice (ASR/TTS/LipSync) module
 - `kmp-facelink-llm/` — LLM streaming module

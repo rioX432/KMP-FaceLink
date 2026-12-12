@@ -159,11 +159,58 @@ tasks.register<Test>("privateCheekPuffQualityCheck") {
     shouldRunAfter(standardJvmTest)
 }
 
-// Arguments: <canonical-input> <output> <source-sha> <input-sha256>, passed with --args.
+// Relative paths resolve against the repository root.
+// Usage: ./gradlew :kmp-facelink:experimentalReplay -PreplayInput=<input.jsonl> [-PreplayOutput=<out.jsonl>]
+//        [-PreplaySourceSha=<40 hex>]
+// The input is validated strictly by Python first; Kotlin only ever reads the canonical snapshot, and the
+// original-bytes SHA-256 from the validator's receipt is stamped into the output header.
+val replayDir = layout.buildDirectory.dir("experimental-replay")
+val replayInput = providers.gradleProperty("replayInput")
+
+val validateReplayInput = tasks.register<Exec>("validateReplayInput") {
+    group = "verification"
+    description = "Strictly validate a replay input and write its canonical snapshot and hash receipt"
+    val canonical = replayDir.map { it.file("canonical.jsonl") }
+    val receipt = replayDir.map { it.file("receipt.json") }
+    val output = providers.gradleProperty("replayOutput")
+        .orElse(replayDir.map { it.file("output.jsonl").asFile.path })
+    doFirst {
+        // Remove stale artifacts so an invalid input can never leave a previous run's output behind.
+        listOf(canonical.get().asFile, receipt.get().asFile, file(output.get())).forEach { it.delete() }
+        replayDir.get().asFile.mkdirs()
+    }
+    commandLine(
+        "python3",
+        rootProject.layout.projectDirectory.file("tools/facelink_conformance/validate_replay_input.py").asFile.path,
+        rootProject.file(replayInput.orNull ?: throw GradleException("Pass -PreplayInput=<input.jsonl>")).path,
+        "--canonical-out", canonical.get().asFile.path,
+        "--receipt-out", receipt.get().asFile.path,
+    )
+}
+
 tasks.register<JavaExec>("experimentalReplay") {
     group = "verification"
-    description = "Replay a canonical coefficient input through the experimental processor and write observation rows"
-    dependsOn("jvmTestClasses")
+    description = "Replay a validated canonical coefficient input through the experimental processor"
+    dependsOn(validateReplayInput, "jvmTestClasses")
     classpath = standardJvmTest.get().classpath + files(standardJvmTest.get().testClassesDirs)
     mainClass.set("io.github.kmpfacelink.ExperimentalReplayMainKt")
+    val canonical = replayDir.map { it.file("canonical.jsonl").asFile }
+    val receipt = replayDir.map { it.file("receipt.json").asFile }
+    val output = providers.gradleProperty("replayOutput")
+        .orElse(replayDir.map { it.file("output.jsonl").asFile.path })
+    val sourceSha = providers.gradleProperty("replaySourceSha").orElse(
+        providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.map { it.trim() },
+    )
+    argumentProviders.add(
+        CommandLineArgumentProvider {
+            @Suppress("UNCHECKED_CAST")
+            val parsed = groovy.json.JsonSlurper().parse(receipt.get()) as Map<String, Any?>
+            listOf(
+                canonical.get().path,
+                output.get(),
+                sourceSha.get(),
+                parsed.getValue("original_input_sha256") as String,
+            )
+        },
+    )
 }

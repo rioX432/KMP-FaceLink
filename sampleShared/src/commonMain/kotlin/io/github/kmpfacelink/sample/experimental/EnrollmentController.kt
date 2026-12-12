@@ -388,7 +388,10 @@ public class EnrollmentController(
         /** Total accepted inputs across neutral and all activation takes. */
         public const val MAX_BUFFERED_INPUTS: Int = 600
 
-        /** Neutral ends itself here so activation takes keep half of the budget. */
+        /**
+         * Neutral capture finishes itself at this many inputs (an addition to the contract, so activation takes keep
+         * half of the budget); the UI shows no separate indication.
+         */
         public const val MAX_NEUTRAL_INPUTS: Int = 300
         public const val MIN_TAKE_SAMPLES: Int = 5
         public const val PROFILE_TTL_MS: Long = 3_600_000L

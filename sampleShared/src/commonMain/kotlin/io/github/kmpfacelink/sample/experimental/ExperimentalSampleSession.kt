@@ -80,7 +80,8 @@ public fun FaceTracker.asDiagnosticSource(): DiagnosticSource = DiagnosticSource
  * Owns exactly one packet collector over a source's raw frame flow. A profile apply or mode change never restarts
  * the native source, because that would change the context the profile was fitted in: the collector is cancelled
  * and joined, then a new processor and run ID are created. Every command runs under one mutex, so commands from
- * separate UI coroutines cannot interleave and leave two collectors behind.
+ * separate UI coroutines cannot interleave and leave two collectors behind. `close()` does not take that mutex, so
+ * use a single-threaded [scope] (Main on Android).
  */
 public class ExperimentalSampleSession(
     private val scope: CoroutineScope,

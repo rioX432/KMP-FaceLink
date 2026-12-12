@@ -17,6 +17,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIXTURES = pathlib.Path(__file__).resolve().parent / "fixtures" / "release_gate"
 SHA = "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c"
 OTHER_SHA = "c6c72e1b400a626b29295321b7670c9c7f1a5c8f"
+METADATA_SHA = "28575e947ab85809a1d12000942f9d5899f9b96e"
+TAG_REF = "refs/tags/release/v0.4.0"
 REQUIRED = [
     "Lint (detekt)",
     "Rust core and Kotlin/Rust parity",
@@ -59,9 +61,9 @@ class Scenario:
             key=lambda check: check["id"],
         )
 
-    def decide(self, sha=SHA, required=REQUIRED, ref=None):
-        run, notes = rg.select_run(self.runs, sha, "master", rg.DEFAULT_WORKFLOW)
-        decision = rg.decide(sha, required, run, self.checks, self.compare, "master", ref)
+    def decide(self, sha=SHA, required=REQUIRED, ref=None, ci_sha=None, ref_sha=None):
+        run, notes = rg.select_run(self.runs, ci_sha or sha, "master", rg.DEFAULT_WORKFLOW)
+        decision = rg.decide(sha, required, run, self.checks, self.compare, "master", ref, ci_sha, ref_sha)
         decision.notes = notes + decision.notes
         return decision
 
@@ -113,13 +115,42 @@ class DecisionTest(unittest.TestCase):
         self.assertIn("ignored run 47083000001 (event pull_request)", decision.notes)
         self.assertEqual("https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363", decision.run_url)
 
-    def test_passes_when_master_is_ahead_only_by_package_swift_metadata(self):
+    def test_passes_when_the_commit_is_on_master_history_behind_the_head(self):
         self.scenario.compare = metadata_ahead()
 
         decision = self.scenario.decide()
 
         self.assertEqual(rg.PASS, decision.state, decision.reasons)
-        self.assertIn("master is ahead of " + SHA + " only by 1 Package.swift metadata commit(s)", decision.notes)
+        self.assertIn("master is 1 commit(s) ahead of " + SHA, decision.notes)
+
+    def test_passes_when_master_moved_on_with_source_changes(self):
+        # A release-request tag names an explicit commit; later merges do not invalidate it.
+        moved = metadata_ahead()
+        moved["commits"].append({"sha": "f" * 40, "commit": {"message": "Merge pull request #1 from x/y"}})
+        moved["ahead_by"] = 2
+        moved["files"].append({"filename": "kmp-facelink/src/commonMain/kotlin/A.kt", "status": "modified"})
+        self.scenario.compare = moved
+
+        self.assertEqual(rg.PASS, self.scenario.decide().state)
+
+    def test_commit_behind_master_without_a_push_run_fails_at_once(self):
+        # Push runs exist only for pushed tip commits, so none can appear later for this commit.
+        self.scenario.compare = metadata_ahead()
+        self.scenario.runs["workflow_runs"] = []
+
+        decision = self.scenario.decide()
+
+        self.assertEqual(rg.FAIL, decision.state)
+        self.assertIn("has moved past it", decision.reasons[0])
+
+    def test_metadata_commit_is_gated_on_its_parents_ci_run(self):
+        # Ancestry is checked for the released commit, CI for its parent.
+        self.scenario.compare["base_commit"]["sha"] = METADATA_SHA
+
+        decision = self.scenario.decide(sha=METADATA_SHA, ci_sha=SHA, ref=TAG_REF, ref_sha=METADATA_SHA)
+
+        self.assertEqual(rg.PASS, decision.state, decision.reasons)
+        self.assertIn(f"all {len(REQUIRED)} required checks succeeded for {SHA}", decision.reasons)
 
     def test_wrong_sha_has_no_run_and_cannot_borrow_another_commits_result(self):
         self.scenario.compare["base_commit"]["sha"] = OTHER_SHA
@@ -149,6 +180,23 @@ class DecisionTest(unittest.TestCase):
 
     def test_master_ref_is_accepted(self):
         self.assertEqual(rg.PASS, self.scenario.decide(ref="refs/heads/master").state)
+
+    def test_release_tag_ref_pointing_at_the_commit_is_accepted(self):
+        self.assertEqual(rg.PASS, self.scenario.decide(ref=TAG_REF, ref_sha=SHA).state)
+
+    def test_release_tag_ref_that_moved_fails(self):
+        for ref_sha in (OTHER_SHA, None):
+            with self.subTest(ref_sha=ref_sha):
+                decision = self.scenario.decide(ref=TAG_REF, ref_sha=ref_sha)
+
+                self.assertEqual(rg.FAIL, decision.state)
+                self.assertIn("not at the gated commit", decision.reasons[0])
+
+    def test_other_tag_refs_fail(self):
+        for ref in ("refs/tags/v0.4.0", "refs/tags/release/v0.4", "refs/tags/release/v0.04.0",
+                    "refs/tags/release/v0.4.0-rc1", "refs/heads/release/v0.4.0"):
+            with self.subTest(ref=ref):
+                self.assertEqual(rg.FAIL, self.scenario.decide(ref=ref, ref_sha=SHA).state)
 
     def test_missing_required_check_fails(self):
         decision = self.scenario.decide(required=REQUIRED + ["Instrumented tests"])
@@ -255,39 +303,6 @@ class DecisionTest(unittest.TestCase):
 
         self.assertEqual(rg.PENDING, self.scenario.decide().state)
 
-    def test_moved_master_with_source_changes_fails(self):
-        moved = metadata_ahead()
-        moved["commits"].append({"sha": "f" * 40, "commit": {"message": "Merge pull request #1 from x/y"}})
-        moved["ahead_by"] = 2
-        moved["files"].append({"filename": "kmp-facelink/src/commonMain/kotlin/A.kt", "status": "modified"})
-        self.scenario.compare = moved
-
-        decision = self.scenario.decide()
-
-        self.assertEqual(rg.FAIL, decision.state)
-        self.assertIn("with source changes", decision.reasons[0])
-
-    def test_metadata_message_without_package_swift_only_diff_fails(self):
-        moved = metadata_ahead()
-        moved["files"].append({"filename": "build.gradle.kts", "status": "modified"})
-        self.scenario.compare = moved
-
-        self.assertEqual(rg.FAIL, self.scenario.decide().state)
-
-    def test_package_swift_change_by_a_non_metadata_commit_fails(self):
-        moved = metadata_ahead()
-        moved["commits"][0]["commit"]["message"] = "Edit Package.swift by hand"
-        self.scenario.compare = moved
-
-        self.assertEqual(rg.FAIL, self.scenario.decide().state)
-
-    def test_truncated_compare_commit_list_fails(self):
-        moved = metadata_ahead()
-        moved["ahead_by"] = 300
-        self.scenario.compare = moved
-
-        self.assertEqual(rg.FAIL, self.scenario.decide().state)
-
     def test_sha_not_on_master_fails(self):
         for status in ("behind", "diverged", None):
             with self.subTest(status=status):
@@ -296,14 +311,81 @@ class DecisionTest(unittest.TestCase):
                 self.assertEqual(rg.FAIL, self.scenario.decide().state)
 
 
+class ResolveCiShaTest(unittest.TestCase):
+    def commits(self, *payloads):
+        by_sha = {payload["sha"]: payload for payload in payloads}
+        return lambda sha: by_sha[sha]
+
+    def test_ordinary_commit_is_its_own_ci_commit(self):
+        merge = load("commit_merge.json")
+
+        self.assertEqual((OTHER_SHA, []), rg.resolve_ci_sha(self.commits(merge), OTHER_SHA))
+
+    def test_release_metadata_commit_uses_its_parent(self):
+        ci_sha, notes = rg.resolve_ci_sha(self.commits(load("commit_metadata.json"), load("commit_merge.json")), METADATA_SHA)
+
+        self.assertEqual(OTHER_SHA, ci_sha)
+        self.assertIn("release-metadata commit", notes[0])
+
+    def test_lookalike_metadata_commits_are_not_skipped(self):
+        for mutate in (
+            lambda c: c["commit"].update(message="Edit Package.swift by hand"),
+            lambda c: c["files"].append({"filename": "build.gradle.kts", "status": "modified"}),
+            lambda c: c.update(files=[]),
+            lambda c: c["parents"].append({"sha": SHA}),
+        ):
+            with self.subTest(mutate=mutate):
+                commit = load("commit_metadata.json")
+                mutate(commit)
+
+                self.assertEqual(METADATA_SHA, rg.resolve_ci_sha(self.commits(commit), METADATA_SHA)[0])
+
+    def test_unbounded_metadata_chain_fails(self):
+        commit = load("commit_metadata.json")
+        commit["parents"] = [{"sha": METADATA_SHA}]
+
+        with self.assertRaisesRegex(rg.GateError, "consecutive release-metadata"):
+            rg.resolve_ci_sha(self.commits(commit), METADATA_SHA)
+
+    def test_mismatched_lookup_fails(self):
+        with self.assertRaisesRegex(rg.GateError, "returned"):
+            rg.resolve_ci_sha(lambda sha: load("commit_merge.json"), SHA)
+
+
+class PeelTagTest(unittest.TestCase):
+    def test_lightweight_tag_points_at_its_commit(self):
+        self.assertEqual(METADATA_SHA, rg.peel_tag(load("ref_lightweight_tag.json"), lambda sha: self.fail(sha)))
+
+    def test_annotated_tag_is_peeled(self):
+        ref = load("ref_lightweight_tag.json")
+        ref["object"] = {"type": "tag", "sha": "a" * 40}
+        tags = {"a" * 40: {"object": {"type": "commit", "sha": SHA}}}
+
+        self.assertEqual(SHA, rg.peel_tag(ref, tags.__getitem__))
+
+    def test_tag_of_a_non_commit_fails(self):
+        ref = load("ref_lightweight_tag.json")
+        ref["object"] = {"type": "tree", "sha": "b" * 40}
+
+        with self.assertRaisesRegex(rg.GateError, "not a commit"):
+            rg.peel_tag(ref, lambda sha: {})
+
+
 class FakeClient:
     def __init__(self, scenario, run_states):
         self.scenario = scenario
         self.run_states = list(run_states)
+        self.tag_sha = SHA
         self.check_run_calls = 0
 
     def compare(self, sha, branch):
         return self.scenario.compare
+
+    def commit(self, sha):
+        return {"sha": sha, "commit": {"message": "Merge pull request #1 from x/y"}, "parents": [], "files": []}
+
+    def tag_commit(self, ref):
+        return self.tag_sha
 
     def workflow_runs(self, workflow_path, sha, branch):
         status = self.run_states.pop(0) if len(self.run_states) > 1 else self.run_states[0]
@@ -358,6 +440,33 @@ class WaitTest(unittest.TestCase):
         self.assertEqual(rg.FAIL, decision.state)
         self.assertIn("timed out after 150s waiting for CI", decision.reasons)
         self.assertEqual([60, 60], clock.sleeps)
+
+    def test_tag_run_passes_when_the_tag_points_at_the_commit(self):
+        client = FakeClient(Scenario(), ["completed"])
+
+        decision, _ = self.wait(lambda: rg.evaluate_once(client, SHA, REQUIRED, "master", rg.DEFAULT_WORKFLOW, TAG_REF))
+
+        self.assertEqual(rg.PASS, decision.state, decision.reasons)
+
+    def test_tag_run_fails_when_the_tag_was_moved(self):
+        client = FakeClient(Scenario(), ["completed"])
+        client.tag_sha = OTHER_SHA
+
+        decision, clock = self.wait(
+            lambda: rg.evaluate_once(client, SHA, REQUIRED, "master", rg.DEFAULT_WORKFLOW, TAG_REF)
+        )
+
+        self.assertEqual(rg.FAIL, decision.state)
+        self.assertEqual([], clock.sleeps)
+
+    def test_gate_errors_fail_without_retrying(self):
+        def evaluate():
+            raise rg.GateError("tag points at a tree object, not a commit")
+
+        decision, clock = self.wait(evaluate)
+
+        self.assertEqual(rg.FAIL, decision.state)
+        self.assertEqual([], clock.sleeps)
 
     def test_zero_timeout_evaluates_once(self):
         decision, clock = self.wait(lambda: rg.Decision(rg.PENDING, ["x"]), timeout=0)

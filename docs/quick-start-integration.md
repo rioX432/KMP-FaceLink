@@ -2,7 +2,7 @@
 
 Add KMP-FaceLink to your project via GitHub Packages (Android/JVM/Wasm) or Swift Package Manager (iOS).
 
-> **Versioning:** Every merge to `master` publishes a unique, immutable version of the form `0.<minor>.<UTC YYYYMMDDHHMM>` (e.g. `0.3.202606290230`) to GitHub Packages and creates a matching GitHub Release with the iOS XCFrameworks. Pick the latest version from [Packages](https://github.com/rioX432?tab=packages&repo_name=KMP-FaceLink) (Maven) or [Releases](https://github.com/rioX432/KMP-FaceLink/releases) (SPM). See [Publishing](publishing.md) for details.
+> **Versioning:** Releases are cut by the maintainers with a release tag; each release publishes one immutable version to GitHub Packages and creates a matching GitHub Release with the iOS XCFrameworks and a `v<version>` SwiftPM tag. Earlier releases used timestamp versions of the form `0.<minor>.<UTC YYYYMMDDHHMM>` (e.g. `0.3.202606290230`). Pick the latest version from [Packages](https://github.com/rioX432?tab=packages&repo_name=KMP-FaceLink) (Maven) or [Releases](https://github.com/rioX432/KMP-FaceLink/releases) (SPM). See [Publishing](publishing.md) for details.
 
 ## Requirements
 

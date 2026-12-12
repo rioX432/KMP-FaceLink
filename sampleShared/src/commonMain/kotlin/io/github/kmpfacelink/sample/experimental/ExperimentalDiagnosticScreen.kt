@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kmpfacelink.ExperimentalFaceLinkApi
-import io.github.kmpfacelink.api.FaceTracker
 import io.github.kmpfacelink.experimental.ExperimentalPacketStatus
 import io.github.kmpfacelink.experimental.ExperimentalProcessingMode
 import io.github.kmpfacelink.experimental.ExperimentalTemporalAlgorithm
@@ -39,17 +38,18 @@ import kotlinx.coroutines.launch
  */
 @Composable
 public fun ExperimentalDiagnosticScreen(
-    faceTracker: FaceTracker,
     session: ExperimentalSampleSession,
     onExit: () -> Unit,
 ) {
     val frame by session.frame.collectAsState()
     val settings by session.settings.collectAsState()
     val running by session.running.collectAsState()
+    val tracker by session.tracker.collectAsState()
+    val error by session.error.collectAsState()
     val scope = rememberCoroutineScope()
 
     Box(modifier = Modifier.fillMaxSize()) {
-        FaceCameraPreview(faceTracker = faceTracker, modifier = Modifier.fillMaxSize())
+        tracker?.let { FaceCameraPreview(faceTracker = it, modifier = Modifier.fillMaxSize()) }
         frame?.packet?.raw?.takeIf { it.isTracking && !it.landmarks.isNullOrEmpty() }?.let { raw ->
             FaceLandmarkOverlay(
                 landmarks = checkNotNull(raw.landmarks),
@@ -72,6 +72,7 @@ public fun ExperimentalDiagnosticScreen(
                 onExit = onExit,
             )
             SettingsChips(settings) { next -> scope.launch { session.configure(next) } }
+            error?.let { Label("Error: $it. Press Start to restart.") }
             frame?.let { DiagnosticReadout(it) } ?: Label("No packet yet")
             frame?.let { current ->
                 EnrollmentControls(

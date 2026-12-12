@@ -89,11 +89,42 @@ class EnrollmentControllerTest {
     fun bufferStopsAtLimitWithoutOverwritingEarlySamples() {
         val controller = EnrollmentController()
         controller.beginNeutral()
-        feed(controller, EnrollmentController.MAX_BUFFERED_INPUTS + 50)
+        feed(controller, 6)
+        controller.finishNeutral()
+        controller.beginActivation(EnrollmentChannel.BLINK_LEFT)
+        feed(controller, EnrollmentController.MAX_BUFFERED_INPUTS + 50, left = 0.9f)
         val snapshot = controller.snapshot()
         assertEquals(EnrollmentController.MAX_BUFFERED_INPUTS, snapshot.bufferedCount)
         assertEquals(EnrollmentFailure.BUFFER_LIMIT, snapshot.failure)
         assertTrue(!snapshot.capturing)
+    }
+
+    @Test
+    fun neutralThatHitsItsCapStillLeavesRoomToEnrollAndApply() {
+        val controller = EnrollmentController()
+        controller.beginNeutral()
+        feed(controller, EnrollmentController.MAX_BUFFERED_INPUTS + 10)
+        assertEquals(EnrollmentController.MAX_NEUTRAL_INPUTS, controller.snapshot().bufferedCount)
+        controller.finishNeutral()
+        controller.beginActivation(EnrollmentChannel.BLINK_LEFT)
+        feed(controller, 6, left = 0.9f)
+        controller.finishActivation()
+        controller.finishProfile()
+        assertNotNull(controller.apply())
+    }
+
+    @Test
+    fun failedFitWhileAProfileIsActiveKeepsTheStateApplied() {
+        val controller = EnrollmentController()
+        enrollBlink(controller)
+        assertNotNull(controller.apply())
+        controller.beginNeutral()
+        feed(controller, 2)
+        controller.finishNeutral()
+        controller.finishProfile()
+        val snapshot = controller.snapshot()
+        assertEquals(EnrollmentState.Applied, snapshot.state)
+        assertTrue(snapshot.profileActive)
     }
 
     @Test

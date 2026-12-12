@@ -3,6 +3,7 @@
 package io.github.kmpfacelink.sample.experimental
 
 import io.github.kmpfacelink.ExperimentalFaceLinkApi
+import io.github.kmpfacelink.api.FaceTracker
 import io.github.kmpfacelink.experimental.ExperimentalFacePacket
 import io.github.kmpfacelink.experimental.ExperimentalFaceProcessingConfig
 import io.github.kmpfacelink.experimental.ExperimentalFaceProcessor
@@ -14,9 +15,11 @@ import io.github.kmpfacelink.experimental.experimentalFacePackets
 import io.github.kmpfacelink.model.CandidateReadiness
 import io.github.kmpfacelink.model.CandidateSelectionPolicy
 import io.github.kmpfacelink.model.FaceTrackingData
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +27,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** One channel's values from a single packet. Every field comes from the same packet. */
 public data class DiagnosticChannelRow(
@@ -51,27 +56,45 @@ public data class SessionSettings(
 )
 
 /**
- * Owns exactly one packet collector over a tracker's raw frame flow. The native tracker is never restarted by a
- * profile apply or a mode change, because that would change the context the profile was fitted in: the collector
- * is cancelled and joined, then a new processor and run ID are created. Use a single-threaded [scope].
+ * One tracker's raw frames plus its lifecycle. A new source is created on every Start and released on every Stop,
+ * so a stale replayed frame can never reach a new run.
+ */
+public class DiagnosticSource(
+    public val tracker: FaceTracker?,
+    public val frames: Flow<FaceTrackingData>,
+    public val start: suspend () -> Unit,
+    public val stop: suspend () -> Unit,
+    public val release: () -> Unit,
+)
+
+/** Wraps a real tracker; [FaceTracker.stop] and [FaceTracker.release] are the only teardown calls. */
+public fun FaceTracker.asDiagnosticSource(): DiagnosticSource = DiagnosticSource(
+    tracker = this,
+    frames = trackingData,
+    start = { start() },
+    stop = { stop() },
+    release = { release() },
+)
+
+/**
+ * Owns exactly one packet collector over a source's raw frame flow. A profile apply or mode change never restarts
+ * the native source, because that would change the context the profile was fitted in: the collector is cancelled
+ * and joined, then a new processor and run ID are created. Every command runs under one mutex, so commands from
+ * separate UI coroutines cannot interleave and leave two collectors behind.
  */
 public class ExperimentalSampleSession(
     private val scope: CoroutineScope,
-    private val frames: Flow<FaceTrackingData>,
-    private val startSource: suspend () -> Unit,
-    private val stopSource: suspend () -> Unit,
-    private val releaseSource: () -> Unit,
+    private val createSource: () -> DiagnosticSource,
     private val enrollment: EnrollmentController = EnrollmentController(),
 ) {
+    private val lock = Mutex()
     private val frameState = MutableStateFlow<DiagnosticFrame?>(null)
     private val settingsState = MutableStateFlow(SessionSettings())
-    private var collector: Job? = null
     private val runningState = MutableStateFlow(false)
-    private var sourceRunning: Boolean
-        get() = runningState.value
-        set(value) {
-            runningState.value = value
-        }
+    private val errorState = MutableStateFlow<String?>(null)
+    private val trackerState = MutableStateFlow<FaceTracker?>(null)
+    private var source: DiagnosticSource? = null
+    private var collector: Job? = null
     private var released = false
 
     /** Final source timestamp the previous collector consumed; a replayed cache entry at or before it is skipped. */
@@ -80,28 +103,48 @@ public class ExperimentalSampleSession(
 
     public val frame: StateFlow<DiagnosticFrame?> = frameState.asStateFlow()
     public val settings: StateFlow<SessionSettings> = settingsState.asStateFlow()
+    public val running: StateFlow<Boolean> = runningState.asStateFlow()
+    public val error: StateFlow<String?> = errorState.asStateFlow()
+
+    /** The tracker the preview should show, or null while stopped. */
+    public val tracker: StateFlow<FaceTracker?> = trackerState.asStateFlow()
     public val runId: Int get() = runCounter
     public val enrollmentSnapshot: EnrollmentSnapshot get() = enrollment.snapshot()
-    public val running: StateFlow<Boolean> = runningState.asStateFlow()
 
-    /** Starts the collector first, then the source, so no frame is emitted before someone listens. */
+    /** Creates a fresh source, starts the collector first, then the source, so no frame precedes a listener. */
     public suspend fun start() {
-        check(!released) { "session released" }
-        if (sourceRunning) return
-        restartCollector()
-        startSource()
-        sourceRunning = true
+        lock.withLock {
+            if (released || runningState.value) return
+            errorState.value = null
+            val created = createSource()
+            source = created
+            trackerState.value = created.tracker
+            runningState.value = true
+            restartCollector()
+            try {
+                created.start()
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
+                errorState.value = failure.message ?: failure::class.simpleName
+                stopLocked()
+            }
+        }
     }
 
     public suspend fun configure(settings: SessionSettings) {
-        if (settings == settingsState.value) return
-        settingsState.value = settings
-        if (sourceRunning) restartCollector()
+        lock.withLock {
+            if (settings == settingsState.value) return
+            settingsState.value = settings
+            if (runningState.value) restartCollector()
+        }
     }
 
     public suspend fun applyProfile() {
-        if (enrollment.apply() == null) return
-        if (sourceRunning) restartCollector()
+        lock.withLock {
+            if (enrollment.apply() == null) return
+            if (runningState.value) restartCollector()
+        }
     }
 
     public fun beginNeutral() {
@@ -134,50 +177,97 @@ public class ExperimentalSampleSession(
         republish()
     }
 
-    /** Full stop: cancels the collector, stops the source, drops the enrollment and any applied profile. */
+    /** Full stop: cancels the collector, stops and releases the source, drops the enrollment and any profile. */
     public suspend fun stop() {
-        collector?.cancelAndJoin()
-        collector = null
-        if (sourceRunning) stopSource()
-        sourceRunning = false
-        enrollment.discardAll()
-        consumedThroughMs = Long.MIN_VALUE
-        frameState.value = null
+        lock.withLock { stopLocked() }
     }
 
     public suspend fun release() {
-        if (released) return
-        stop()
+        lock.withLock {
+            stopLocked()
+            released = true
+        }
+    }
+
+    /**
+     * Non-suspending teardown for a dying host (for example a cancelled lifecycle scope, where a launched
+     * [release] would never run). Cancels the collector and releases the source immediately.
+     */
+    public fun close() {
         released = true
-        releaseSource()
+        collector?.cancel()
+        collector = null
+        val closing = source
+        source = null
+        trackerState.value = null
+        runningState.value = false
+        enrollment.discardAll()
+        frameState.value = null
+        closing?.let { it.release() }
+    }
+
+    private suspend fun stopLocked() {
+        collector?.cancelAndJoin()
+        collector = null
+        val stopping = source
+        source = null
+        runningState.value = false
+        trackerState.value = null
+        enrollment.discardAll()
+        consumedThroughMs = Long.MIN_VALUE
+        frameState.value = null
+        if (stopping == null) return
+        try {
+            stopping.stop()
+        } catch (failure: CancellationException) {
+            stopping.release()
+            throw failure
+        } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
+            errorState.value = errorState.value ?: failure.message ?: failure::class.simpleName
+        }
+        stopping.release()
     }
 
     private suspend fun restartCollector() {
         collector?.cancelAndJoin()
+        val active = source ?: return
         runCounter++
         val config = buildConfig()
         val run = runCounter
         val replaySkipUntil = consumedThroughMs
         collector = scope.launch {
-            frames
-                .filter { it.timestampMs > replaySkipUntil }
-                .onEach { consumedThroughMs = maxOf(consumedThroughMs, it.timestampMs) }
-                .experimentalFacePackets { ExperimentalFaceProcessor(config) }
-                .collect { packet -> handle(packet, run) }
+            try {
+                active.frames
+                    .filter { it.timestampMs > replaySkipUntil }
+                    .onEach { consumedThroughMs = maxOf(consumedThroughMs, it.timestampMs) }
+                    .experimentalFacePackets { ExperimentalFaceProcessor(config) }
+                    .collect { packet -> handle(packet, run) }
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
+                // Contract C5: report the error, stop the source, and require an explicit Start.
+                errorState.value = failure.message ?: failure::class.simpleName
+                val failed = coroutineContext[Job]
+                scope.launch { stopAfterFailure(failed) }
+            }
         }
+    }
+
+    private suspend fun stopAfterFailure(failed: Job?) {
+        lock.withLock { if (collector === failed) stopLocked() }
     }
 
     private fun handle(packet: ExperimentalFacePacket, run: Int) {
         val profileDropped = enrollment.observe(packet)
         frameState.value = buildFrame(packet, run)
-        if (profileDropped) restartFromCollector()
+        if (profileDropped) restartWithoutProfile()
     }
 
     /** The profile became invalid inside the collector: rebuild without it from a fresh coroutine. */
-    private fun restartFromCollector() {
+    private fun restartWithoutProfile() {
         val old = collector
         scope.launch {
-            if (collector === old) restartCollector()
+            lock.withLock { if (collector === old && runningState.value) restartCollector() }
         }
     }
 

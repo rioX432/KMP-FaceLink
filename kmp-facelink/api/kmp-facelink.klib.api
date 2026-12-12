@@ -47,6 +47,81 @@ final enum class io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource
     final fun values(): kotlin/Array<io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource> // io.github.kmpfacelink.calibration/PersonalFaceCalibrationSource.values|values#static(){}[0]
 }
 
+final enum class io.github.kmpfacelink.experimental/ExperimentalInputRejection : kotlin/Enum<io.github.kmpfacelink.experimental/ExperimentalInputRejection> { // io.github.kmpfacelink.experimental/ExperimentalInputRejection|null[0]
+    enum entry CONTEXT_MISMATCH // io.github.kmpfacelink.experimental/ExperimentalInputRejection.CONTEXT_MISMATCH|null[0]
+    enum entry DUPLICATE_INPUT // io.github.kmpfacelink.experimental/ExperimentalInputRejection.DUPLICATE_INPUT|null[0]
+    enum entry INTERPOLATED_INPUT // io.github.kmpfacelink.experimental/ExperimentalInputRejection.INTERPOLATED_INPUT|null[0]
+    enum entry INVALID_GEOMETRY // io.github.kmpfacelink.experimental/ExperimentalInputRejection.INVALID_GEOMETRY|null[0]
+    enum entry INVALID_TIMESTAMP // io.github.kmpfacelink.experimental/ExperimentalInputRejection.INVALID_TIMESTAMP|null[0]
+    enum entry MALFORMED_NO_FACE // io.github.kmpfacelink.experimental/ExperimentalInputRejection.MALFORMED_NO_FACE|null[0]
+    enum entry MISSING_CONTEXT // io.github.kmpfacelink.experimental/ExperimentalInputRejection.MISSING_CONTEXT|null[0]
+    enum entry MISSING_PROVENANCE // io.github.kmpfacelink.experimental/ExperimentalInputRejection.MISSING_PROVENANCE|null[0]
+    enum entry MULTIPLE_FACES // io.github.kmpfacelink.experimental/ExperimentalInputRejection.MULTIPLE_FACES|null[0]
+    enum entry NON_FINITE_INPUT // io.github.kmpfacelink.experimental/ExperimentalInputRejection.NON_FINITE_INPUT|null[0]
+    enum entry NON_RAW_INPUT // io.github.kmpfacelink.experimental/ExperimentalInputRejection.NON_RAW_INPUT|null[0]
+    enum entry OUT_OF_ORDER_INPUT // io.github.kmpfacelink.experimental/ExperimentalInputRejection.OUT_OF_ORDER_INPUT|null[0]
+    enum entry OUT_OF_RANGE_INPUT // io.github.kmpfacelink.experimental/ExperimentalInputRejection.OUT_OF_RANGE_INPUT|null[0]
+    enum entry PRIMARY_MISMATCH // io.github.kmpfacelink.experimental/ExperimentalInputRejection.PRIMARY_MISMATCH|null[0]
+    enum entry PROFILE_CONTEXT_MISMATCH // io.github.kmpfacelink.experimental/ExperimentalInputRejection.PROFILE_CONTEXT_MISMATCH|null[0]
+    enum entry SOURCE_SESSION_CHANGED // io.github.kmpfacelink.experimental/ExperimentalInputRejection.SOURCE_SESSION_CHANGED|null[0]
+    enum entry STALE_CONTEXT // io.github.kmpfacelink.experimental/ExperimentalInputRejection.STALE_CONTEXT|null[0]
+    enum entry UNKNOWN_GEOMETRY // io.github.kmpfacelink.experimental/ExperimentalInputRejection.UNKNOWN_GEOMETRY|null[0]
+
+    final val entries // io.github.kmpfacelink.experimental/ExperimentalInputRejection.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.kmpfacelink.experimental/ExperimentalInputRejection> // io.github.kmpfacelink.experimental/ExperimentalInputRejection.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.github.kmpfacelink.experimental/ExperimentalInputRejection // io.github.kmpfacelink.experimental/ExperimentalInputRejection.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.github.kmpfacelink.experimental/ExperimentalInputRejection> // io.github.kmpfacelink.experimental/ExperimentalInputRejection.values|values#static(){}[0]
+}
+
+final enum class io.github.kmpfacelink.experimental/ExperimentalPacketStatus : kotlin/Enum<io.github.kmpfacelink.experimental/ExperimentalPacketStatus> { // io.github.kmpfacelink.experimental/ExperimentalPacketStatus|null[0]
+    enum entry ACCEPTED // io.github.kmpfacelink.experimental/ExperimentalPacketStatus.ACCEPTED|null[0]
+    enum entry NO_FACE // io.github.kmpfacelink.experimental/ExperimentalPacketStatus.NO_FACE|null[0]
+    enum entry REJECTED_INPUT // io.github.kmpfacelink.experimental/ExperimentalPacketStatus.REJECTED_INPUT|null[0]
+
+    final val entries // io.github.kmpfacelink.experimental/ExperimentalPacketStatus.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.kmpfacelink.experimental/ExperimentalPacketStatus> // io.github.kmpfacelink.experimental/ExperimentalPacketStatus.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.github.kmpfacelink.experimental/ExperimentalPacketStatus // io.github.kmpfacelink.experimental/ExperimentalPacketStatus.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.github.kmpfacelink.experimental/ExperimentalPacketStatus> // io.github.kmpfacelink.experimental/ExperimentalPacketStatus.values|values#static(){}[0]
+}
+
+final enum class io.github.kmpfacelink.experimental/ExperimentalProcessingMode : kotlin/Enum<io.github.kmpfacelink.experimental/ExperimentalProcessingMode> { // io.github.kmpfacelink.experimental/ExperimentalProcessingMode|null[0]
+    enum entry BASELINE // io.github.kmpfacelink.experimental/ExperimentalProcessingMode.BASELINE|null[0]
+    enum entry SELECTED // io.github.kmpfacelink.experimental/ExperimentalProcessingMode.SELECTED|null[0]
+    enum entry SHADOW // io.github.kmpfacelink.experimental/ExperimentalProcessingMode.SHADOW|null[0]
+
+    final val entries // io.github.kmpfacelink.experimental/ExperimentalProcessingMode.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.kmpfacelink.experimental/ExperimentalProcessingMode> // io.github.kmpfacelink.experimental/ExperimentalProcessingMode.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.github.kmpfacelink.experimental/ExperimentalProcessingMode // io.github.kmpfacelink.experimental/ExperimentalProcessingMode.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.github.kmpfacelink.experimental/ExperimentalProcessingMode> // io.github.kmpfacelink.experimental/ExperimentalProcessingMode.values|values#static(){}[0]
+}
+
+final enum class io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm : kotlin/Enum<io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm> { // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm|null[0]
+    enum entry LEGACY_CATEGORY_AWARE // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.LEGACY_CATEGORY_AWARE|null[0]
+    enum entry LEGACY_ONE_EURO // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.LEGACY_ONE_EURO|null[0]
+    enum entry NONE // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.NONE|null[0]
+
+    final val entries // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm> // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm> // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.values|values#static(){}[0]
+}
+
+final enum class io.github.kmpfacelink.experimental/ExperimentalTimingStatus : kotlin/Enum<io.github.kmpfacelink.experimental/ExperimentalTimingStatus> { // io.github.kmpfacelink.experimental/ExperimentalTimingStatus|null[0]
+    enum entry CLOCK_REGRESSED // io.github.kmpfacelink.experimental/ExperimentalTimingStatus.CLOCK_REGRESSED|null[0]
+    enum entry MEASURED // io.github.kmpfacelink.experimental/ExperimentalTimingStatus.MEASURED|null[0]
+    enum entry NOT_MEASURED // io.github.kmpfacelink.experimental/ExperimentalTimingStatus.NOT_MEASURED|null[0]
+
+    final val entries // io.github.kmpfacelink.experimental/ExperimentalTimingStatus.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.kmpfacelink.experimental/ExperimentalTimingStatus> // io.github.kmpfacelink.experimental/ExperimentalTimingStatus.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): io.github.kmpfacelink.experimental/ExperimentalTimingStatus // io.github.kmpfacelink.experimental/ExperimentalTimingStatus.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<io.github.kmpfacelink.experimental/ExperimentalTimingStatus> // io.github.kmpfacelink.experimental/ExperimentalTimingStatus.values|values#static(){}[0]
+}
+
 final enum class io.github.kmpfacelink.model/ArmSource : kotlin/Enum<io.github.kmpfacelink.model/ArmSource> { // io.github.kmpfacelink.model/ArmSource|null[0]
     enum entry BODY_ONLY // io.github.kmpfacelink.model/ArmSource.BODY_ONLY|null[0]
     enum entry FUSED // io.github.kmpfacelink.model/ArmSource.FUSED|null[0]
@@ -667,6 +742,10 @@ final enum class io.github.kmpfacelink.research/StaticAppearanceModelAvailabilit
 
 abstract fun interface io.github.kmpfacelink.api/Releasable { // io.github.kmpfacelink.api/Releasable|null[0]
     abstract fun release() // io.github.kmpfacelink.api/Releasable.release|release(){}[0]
+}
+
+abstract fun interface io.github.kmpfacelink.experimental/ExperimentalProcessingClock { // io.github.kmpfacelink.experimental/ExperimentalProcessingClock|null[0]
+    abstract fun nowNanos(): kotlin/Long // io.github.kmpfacelink.experimental/ExperimentalProcessingClock.nowNanos|nowNanos(){}[0]
 }
 
 abstract fun interface io.github.kmpfacelink.model/BlendShapeFallbackPolicy { // io.github.kmpfacelink.model/BlendShapeFallbackPolicy|null[0]
@@ -1356,6 +1435,90 @@ final class io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext { /
     final fun toString(): kotlin/String // io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext.toString|toString(){}[0]
 }
 
+final class io.github.kmpfacelink.experimental/ExperimentalFacePacket { // io.github.kmpfacelink.experimental/ExperimentalFacePacket|null[0]
+    final val candidateReceipt // io.github.kmpfacelink.experimental/ExperimentalFacePacket.candidateReceipt|{}candidateReceipt[0]
+        final fun <get-candidateReceipt>(): io.github.kmpfacelink.model/CandidateObservationReceipt? // io.github.kmpfacelink.experimental/ExperimentalFacePacket.candidateReceipt.<get-candidateReceipt>|<get-candidateReceipt>(){}[0]
+    final val observationSequence // io.github.kmpfacelink.experimental/ExperimentalFacePacket.observationSequence|{}observationSequence[0]
+        final fun <get-observationSequence>(): kotlin/ULong // io.github.kmpfacelink.experimental/ExperimentalFacePacket.observationSequence.<get-observationSequence>|<get-observationSequence>(){}[0]
+    final val processedBlendShapes // io.github.kmpfacelink.experimental/ExperimentalFacePacket.processedBlendShapes|{}processedBlendShapes[0]
+        final fun <get-processedBlendShapes>(): kotlin.collections/Map<io.github.kmpfacelink.model/BlendShape, kotlin/Float>? // io.github.kmpfacelink.experimental/ExperimentalFacePacket.processedBlendShapes.<get-processedBlendShapes>|<get-processedBlendShapes>(){}[0]
+    final val processing // io.github.kmpfacelink.experimental/ExperimentalFacePacket.processing|{}processing[0]
+        final fun <get-processing>(): io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt // io.github.kmpfacelink.experimental/ExperimentalFacePacket.processing.<get-processing>|<get-processing>(){}[0]
+    final val publishedBlendShapes // io.github.kmpfacelink.experimental/ExperimentalFacePacket.publishedBlendShapes|{}publishedBlendShapes[0]
+        final fun <get-publishedBlendShapes>(): kotlin.collections/Map<io.github.kmpfacelink.model/BlendShape, kotlin/Float>? // io.github.kmpfacelink.experimental/ExperimentalFacePacket.publishedBlendShapes.<get-publishedBlendShapes>|<get-publishedBlendShapes>(){}[0]
+    final val raw // io.github.kmpfacelink.experimental/ExperimentalFacePacket.raw|{}raw[0]
+        final fun <get-raw>(): io.github.kmpfacelink.model/FaceTrackingData // io.github.kmpfacelink.experimental/ExperimentalFacePacket.raw.<get-raw>|<get-raw>(){}[0]
+    final val rejection // io.github.kmpfacelink.experimental/ExperimentalFacePacket.rejection|{}rejection[0]
+        final fun <get-rejection>(): io.github.kmpfacelink.experimental/ExperimentalInputRejection? // io.github.kmpfacelink.experimental/ExperimentalFacePacket.rejection.<get-rejection>|<get-rejection>(){}[0]
+    final val status // io.github.kmpfacelink.experimental/ExperimentalFacePacket.status|{}status[0]
+        final fun <get-status>(): io.github.kmpfacelink.experimental/ExperimentalPacketStatus // io.github.kmpfacelink.experimental/ExperimentalFacePacket.status.<get-status>|<get-status>(){}[0]
+}
+
+final class io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig { // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig|null[0]
+    constructor <init>(kotlin/String, io.github.kmpfacelink.experimental/ExperimentalProcessingMode, io.github.kmpfacelink.model/CandidateSelectionPolicy = ..., io.github.kmpfacelink.experimental/ExperimentalTemporalConfig = ..., io.github.kmpfacelink.experimental/ExperimentalPersonalBinding? = ..., kotlin.collections/List<io.github.kmpfacelink.model/CandidateObservationProducerFactory> = ...) // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig.<init>|<init>(kotlin.String;io.github.kmpfacelink.experimental.ExperimentalProcessingMode;io.github.kmpfacelink.model.CandidateSelectionPolicy;io.github.kmpfacelink.experimental.ExperimentalTemporalConfig;io.github.kmpfacelink.experimental.ExperimentalPersonalBinding?;kotlin.collections.List<io.github.kmpfacelink.model.CandidateObservationProducerFactory>){}[0]
+
+    final val configurationId // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig.configurationId|{}configurationId[0]
+        final fun <get-configurationId>(): kotlin/String // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig.configurationId.<get-configurationId>|<get-configurationId>(){}[0]
+    final val mode // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig.mode|{}mode[0]
+        final fun <get-mode>(): io.github.kmpfacelink.experimental/ExperimentalProcessingMode // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig.mode.<get-mode>|<get-mode>(){}[0]
+    final val personalBinding // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig.personalBinding|{}personalBinding[0]
+        final fun <get-personalBinding>(): io.github.kmpfacelink.experimental/ExperimentalPersonalBinding? // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig.personalBinding.<get-personalBinding>|<get-personalBinding>(){}[0]
+    final val selectionPolicy // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig.selectionPolicy|{}selectionPolicy[0]
+        final fun <get-selectionPolicy>(): io.github.kmpfacelink.model/CandidateSelectionPolicy // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig.selectionPolicy.<get-selectionPolicy>|<get-selectionPolicy>(){}[0]
+    final val temporal // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig.temporal|{}temporal[0]
+        final fun <get-temporal>(): io.github.kmpfacelink.experimental/ExperimentalTemporalConfig // io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig.temporal.<get-temporal>|<get-temporal>(){}[0]
+}
+
+final class io.github.kmpfacelink.experimental/ExperimentalFaceProcessor { // io.github.kmpfacelink.experimental/ExperimentalFaceProcessor|null[0]
+    constructor <init>(io.github.kmpfacelink.experimental/ExperimentalFaceProcessingConfig, io.github.kmpfacelink.experimental/ExperimentalProcessingClock? = ...) // io.github.kmpfacelink.experimental/ExperimentalFaceProcessor.<init>|<init>(io.github.kmpfacelink.experimental.ExperimentalFaceProcessingConfig;io.github.kmpfacelink.experimental.ExperimentalProcessingClock?){}[0]
+
+    final fun process(io.github.kmpfacelink.model/FaceTrackingData): io.github.kmpfacelink.experimental/ExperimentalFacePacket // io.github.kmpfacelink.experimental/ExperimentalFaceProcessor.process|process(io.github.kmpfacelink.model.FaceTrackingData){}[0]
+    final fun resetDynamics() // io.github.kmpfacelink.experimental/ExperimentalFaceProcessor.resetDynamics|resetDynamics(){}[0]
+}
+
+final class io.github.kmpfacelink.experimental/ExperimentalPersonalBinding { // io.github.kmpfacelink.experimental/ExperimentalPersonalBinding|null[0]
+    constructor <init>(kotlin/String, io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext, io.github.kmpfacelink.calibration/PersonalFaceCalibration) // io.github.kmpfacelink.experimental/ExperimentalPersonalBinding.<init>|<init>(kotlin.String;io.github.kmpfacelink.calibration.PersonalFaceCalibrationContext;io.github.kmpfacelink.calibration.PersonalFaceCalibration){}[0]
+
+    final val context // io.github.kmpfacelink.experimental/ExperimentalPersonalBinding.context|{}context[0]
+        final fun <get-context>(): io.github.kmpfacelink.calibration/PersonalFaceCalibrationContext // io.github.kmpfacelink.experimental/ExperimentalPersonalBinding.context.<get-context>|<get-context>(){}[0]
+    final val profile // io.github.kmpfacelink.experimental/ExperimentalPersonalBinding.profile|{}profile[0]
+        final fun <get-profile>(): io.github.kmpfacelink.calibration/PersonalFaceCalibration // io.github.kmpfacelink.experimental/ExperimentalPersonalBinding.profile.<get-profile>|<get-profile>(){}[0]
+    final val profileTag // io.github.kmpfacelink.experimental/ExperimentalPersonalBinding.profileTag|{}profileTag[0]
+        final fun <get-profileTag>(): kotlin/String // io.github.kmpfacelink.experimental/ExperimentalPersonalBinding.profileTag.<get-profileTag>|<get-profileTag>(){}[0]
+}
+
+final class io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt { // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt|null[0]
+    final val configurationId // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.configurationId|{}configurationId[0]
+        final fun <get-configurationId>(): kotlin/String // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.configurationId.<get-configurationId>|<get-configurationId>(){}[0]
+    final val dynamicsReset // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.dynamicsReset|{}dynamicsReset[0]
+        final fun <get-dynamicsReset>(): kotlin/Boolean // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.dynamicsReset.<get-dynamicsReset>|<get-dynamicsReset>(){}[0]
+    final val mode // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.mode|{}mode[0]
+        final fun <get-mode>(): io.github.kmpfacelink.experimental/ExperimentalProcessingMode // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.mode.<get-mode>|<get-mode>(){}[0]
+    final val processingDurationNs // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.processingDurationNs|{}processingDurationNs[0]
+        final fun <get-processingDurationNs>(): kotlin/Long? // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.processingDurationNs.<get-processingDurationNs>|<get-processingDurationNs>(){}[0]
+    final val profileTag // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.profileTag|{}profileTag[0]
+        final fun <get-profileTag>(): kotlin/String? // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.profileTag.<get-profileTag>|<get-profileTag>(){}[0]
+    final val sourceProcessingRevision // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.sourceProcessingRevision|{}sourceProcessingRevision[0]
+        final fun <get-sourceProcessingRevision>(): kotlin/ULong? // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.sourceProcessingRevision.<get-sourceProcessingRevision>|<get-sourceProcessingRevision>(){}[0]
+    final val temporalAlgorithmId // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.temporalAlgorithmId|{}temporalAlgorithmId[0]
+        final fun <get-temporalAlgorithmId>(): kotlin/String // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.temporalAlgorithmId.<get-temporalAlgorithmId>|<get-temporalAlgorithmId>(){}[0]
+    final val timingStatus // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.timingStatus|{}timingStatus[0]
+        final fun <get-timingStatus>(): io.github.kmpfacelink.experimental/ExperimentalTimingStatus // io.github.kmpfacelink.experimental/ExperimentalProcessingReceipt.timingStatus.<get-timingStatus>|<get-timingStatus>(){}[0]
+}
+
+final class io.github.kmpfacelink.experimental/ExperimentalTemporalConfig { // io.github.kmpfacelink.experimental/ExperimentalTemporalConfig|null[0]
+    constructor <init>(io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm, io.github.kmpfacelink.model/SmoothingConfig.OneEuro = ..., io.github.kmpfacelink.model/SmoothingConfig.CategoryAware = ..., kotlin/Long = ...) // io.github.kmpfacelink.experimental/ExperimentalTemporalConfig.<init>|<init>(io.github.kmpfacelink.experimental.ExperimentalTemporalAlgorithm;io.github.kmpfacelink.model.SmoothingConfig.OneEuro;io.github.kmpfacelink.model.SmoothingConfig.CategoryAware;kotlin.Long){}[0]
+
+    final val algorithm // io.github.kmpfacelink.experimental/ExperimentalTemporalConfig.algorithm|{}algorithm[0]
+        final fun <get-algorithm>(): io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm // io.github.kmpfacelink.experimental/ExperimentalTemporalConfig.algorithm.<get-algorithm>|<get-algorithm>(){}[0]
+    final val categories // io.github.kmpfacelink.experimental/ExperimentalTemporalConfig.categories|{}categories[0]
+        final fun <get-categories>(): io.github.kmpfacelink.model/SmoothingConfig.CategoryAware // io.github.kmpfacelink.experimental/ExperimentalTemporalConfig.categories.<get-categories>|<get-categories>(){}[0]
+    final val oneEuro // io.github.kmpfacelink.experimental/ExperimentalTemporalConfig.oneEuro|{}oneEuro[0]
+        final fun <get-oneEuro>(): io.github.kmpfacelink.model/SmoothingConfig.OneEuro // io.github.kmpfacelink.experimental/ExperimentalTemporalConfig.oneEuro.<get-oneEuro>|<get-oneEuro>(){}[0]
+    final val resetGapMs // io.github.kmpfacelink.experimental/ExperimentalTemporalConfig.resetGapMs|{}resetGapMs[0]
+        final fun <get-resetGapMs>(): kotlin/Long // io.github.kmpfacelink.experimental/ExperimentalTemporalConfig.resetGapMs.<get-resetGapMs>|<get-resetGapMs>(){}[0]
+}
+
 final class io.github.kmpfacelink.model/AlternativeSignalObservation { // io.github.kmpfacelink.model/AlternativeSignalObservation|null[0]
     constructor <init>(kotlin/String, kotlin/Float, io.github.kmpfacelink.model/BlendShape?) // io.github.kmpfacelink.model/AlternativeSignalObservation.<init>|<init>(kotlin.String;kotlin.Float;io.github.kmpfacelink.model.BlendShape?){}[0]
 
@@ -1607,6 +1770,22 @@ final class io.github.kmpfacelink.model/CalibrationConfig { // io.github.kmpface
     final fun toString(): kotlin/String // io.github.kmpfacelink.model/CalibrationConfig.toString|toString(){}[0]
 }
 
+final class io.github.kmpfacelink.model/CandidateImageGeometry { // io.github.kmpfacelink.model/CandidateImageGeometry|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int) // io.github.kmpfacelink.model/CandidateImageGeometry.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+    final val height // io.github.kmpfacelink.model/CandidateImageGeometry.height|{}height[0]
+        final fun <get-height>(): kotlin/Int // io.github.kmpfacelink.model/CandidateImageGeometry.height.<get-height>|<get-height>(){}[0]
+    final val width // io.github.kmpfacelink.model/CandidateImageGeometry.width|{}width[0]
+        final fun <get-width>(): kotlin/Int // io.github.kmpfacelink.model/CandidateImageGeometry.width.<get-width>|<get-width>(){}[0]
+
+    final fun component1(): kotlin/Int // io.github.kmpfacelink.model/CandidateImageGeometry.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // io.github.kmpfacelink.model/CandidateImageGeometry.component2|component2(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ...): io.github.kmpfacelink.model/CandidateImageGeometry // io.github.kmpfacelink.model/CandidateImageGeometry.copy|copy(kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // io.github.kmpfacelink.model/CandidateImageGeometry.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // io.github.kmpfacelink.model/CandidateImageGeometry.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // io.github.kmpfacelink.model/CandidateImageGeometry.toString|toString(){}[0]
+}
+
 final class io.github.kmpfacelink.model/CandidateInputIdentity { // io.github.kmpfacelink.model/CandidateInputIdentity|null[0]
     constructor <init>(kotlin/ULong, kotlin/ULong, kotlin/Int, kotlin/Long) // io.github.kmpfacelink.model/CandidateInputIdentity.<init>|<init>(kotlin.ULong;kotlin.ULong;kotlin.Int;kotlin.Long){}[0]
 
@@ -1644,6 +1823,7 @@ final class io.github.kmpfacelink.model/CandidateObservation { // io.github.kmpf
 }
 
 final class io.github.kmpfacelink.model/CandidateObservationInput { // io.github.kmpfacelink.model/CandidateObservationInput|null[0]
+    constructor <init>(io.github.kmpfacelink.model/CandidateInputIdentity, kotlin.collections/Map<io.github.kmpfacelink.model/BlendShape, kotlin/Float>) // io.github.kmpfacelink.model/CandidateObservationInput.<init>|<init>(io.github.kmpfacelink.model.CandidateInputIdentity;kotlin.collections.Map<io.github.kmpfacelink.model.BlendShape,kotlin.Float>){}[0]
     constructor <init>(io.github.kmpfacelink.model/CandidateInputIdentity, kotlin.collections/Map<io.github.kmpfacelink.model/BlendShape, kotlin/Float>, kotlin.collections/List<io.github.kmpfacelink.model/FaceLandmark>, kotlin/Int, kotlin/Int) // io.github.kmpfacelink.model/CandidateObservationInput.<init>|<init>(io.github.kmpfacelink.model.CandidateInputIdentity;kotlin.collections.Map<io.github.kmpfacelink.model.BlendShape,kotlin.Float>;kotlin.collections.List<io.github.kmpfacelink.model.FaceLandmark>;kotlin.Int;kotlin.Int){}[0]
     constructor <init>(io.github.kmpfacelink.model/CandidateInputIdentity, kotlin.collections/Map<io.github.kmpfacelink.model/BlendShape, kotlin/Float>, kotlin.collections/List<io.github.kmpfacelink.model/FaceLandmark>, kotlin/Int, kotlin/Int, kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/Float>>) // io.github.kmpfacelink.model/CandidateObservationInput.<init>|<init>(io.github.kmpfacelink.model.CandidateInputIdentity;kotlin.collections.Map<io.github.kmpfacelink.model.BlendShape,kotlin.Float>;kotlin.collections.List<io.github.kmpfacelink.model.FaceLandmark>;kotlin.Int;kotlin.Int;kotlin.collections.Map<kotlin.String,kotlin.collections.List<kotlin.Float>>){}[0]
 
@@ -1653,6 +1833,8 @@ final class io.github.kmpfacelink.model/CandidateObservationInput { // io.github
         final fun <get-featurePlanes>(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/Float>> // io.github.kmpfacelink.model/CandidateObservationInput.featurePlanes.<get-featurePlanes>|<get-featurePlanes>(){}[0]
     final val identity // io.github.kmpfacelink.model/CandidateObservationInput.identity|{}identity[0]
         final fun <get-identity>(): io.github.kmpfacelink.model/CandidateInputIdentity // io.github.kmpfacelink.model/CandidateObservationInput.identity.<get-identity>|<get-identity>(){}[0]
+    final val imageGeometry // io.github.kmpfacelink.model/CandidateObservationInput.imageGeometry|{}imageGeometry[0]
+        final fun <get-imageGeometry>(): io.github.kmpfacelink.model/DimensionValue<io.github.kmpfacelink.model/CandidateImageGeometry> // io.github.kmpfacelink.model/CandidateObservationInput.imageGeometry.<get-imageGeometry>|<get-imageGeometry>(){}[0]
     final val landmarks // io.github.kmpfacelink.model/CandidateObservationInput.landmarks|{}landmarks[0]
         final fun <get-landmarks>(): kotlin.collections/List<io.github.kmpfacelink.model/FaceLandmark> // io.github.kmpfacelink.model/CandidateObservationInput.landmarks.<get-landmarks>|<get-landmarks>(){}[0]
     final val sourceImageHeight // io.github.kmpfacelink.model/CandidateObservationInput.sourceImageHeight|{}sourceImageHeight[0]
@@ -3695,9 +3877,11 @@ final val io.github.kmpfacelink.model/ALL_BLEND_SHAPES // io.github.kmpfacelink.
     final fun <get-ALL_BLEND_SHAPES>(): kotlin.collections/Set<io.github.kmpfacelink.model/BlendShape> // io.github.kmpfacelink.model/ALL_BLEND_SHAPES.<get-ALL_BLEND_SHAPES>|<get-ALL_BLEND_SHAPES>(){}[0]
 
 final fun (io.github.kmpfacelink.api/Releasable?).io.github.kmpfacelink.util/releaseSafely(kotlin/String, kotlin/String) // io.github.kmpfacelink.util/releaseSafely|releaseSafely@io.github.kmpfacelink.api.Releasable?(kotlin.String;kotlin.String){}[0]
+final fun (io.github.kmpfacelink.experimental/ExperimentalFacePacket).io.github.kmpfacelink.experimental/toExperimentalTrackingData(): io.github.kmpfacelink.model/FaceTrackingData? // io.github.kmpfacelink.experimental/toExperimentalTrackingData|toExperimentalTrackingData@io.github.kmpfacelink.experimental.ExperimentalFacePacket(){}[0]
 final fun (io.github.kmpfacelink.model/Body3DConfig).io.github.kmpfacelink.util/createLiftingStrategy(): io.github.kmpfacelink.util/PoseLiftingStrategy? // io.github.kmpfacelink.util/createLiftingStrategy|createLiftingStrategy@io.github.kmpfacelink.model.Body3DConfig(){}[0]
 final fun (kotlin.collections/Map<io.github.kmpfacelink.model/BlendShape, kotlin/Float>).io.github.kmpfacelink.model/densify(kotlin/Float = ...): io.github.kmpfacelink.model/DensifiedBlendShapes // io.github.kmpfacelink.model/densify|densify@kotlin.collections.Map<io.github.kmpfacelink.model.BlendShape,kotlin.Float>(kotlin.Float){}[0]
 final fun (kotlin.collections/Map<io.github.kmpfacelink.model/BlendShape, kotlin/Float>).io.github.kmpfacelink.model/filterByActive(kotlin.collections/Set<io.github.kmpfacelink.model/BlendShape>): kotlin.collections/Map<io.github.kmpfacelink.model/BlendShape, kotlin/Float> // io.github.kmpfacelink.model/filterByActive|filterByActive@kotlin.collections.Map<io.github.kmpfacelink.model.BlendShape,kotlin.Float>(kotlin.collections.Set<io.github.kmpfacelink.model.BlendShape>){}[0]
+final fun (kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.model/FaceTrackingData>).io.github.kmpfacelink.experimental/experimentalFacePackets(kotlin/Function0<io.github.kmpfacelink.experimental/ExperimentalFaceProcessor>): kotlinx.coroutines.flow/Flow<io.github.kmpfacelink.experimental/ExperimentalFacePacket> // io.github.kmpfacelink.experimental/experimentalFacePackets|experimentalFacePackets@kotlinx.coroutines.flow.Flow<io.github.kmpfacelink.model.FaceTrackingData>(kotlin.Function0<io.github.kmpfacelink.experimental.ExperimentalFaceProcessor>){}[0]
 final fun <#A: kotlin/Any?> (kotlinx.coroutines.flow/Flow<#A>).io.github.kmpfacelink.util/withPerformanceMonitor(io.github.kmpfacelink.util/PerformanceMonitor, kotlin/Function1<#A, kotlin/Long>): kotlinx.coroutines.flow/Flow<#A> // io.github.kmpfacelink.util/withPerformanceMonitor|withPerformanceMonitor@kotlinx.coroutines.flow.Flow<0:0>(io.github.kmpfacelink.util.PerformanceMonitor;kotlin.Function1<0:0,kotlin.Long>){0§<kotlin.Any?>}[0]
 final fun io.github.kmpfacelink.api/assessDeviceCapabilities(io.github.kmpfacelink.api/PlatformContext): io.github.kmpfacelink.model/DeviceCapabilityProfile // io.github.kmpfacelink.api/assessDeviceCapabilities|assessDeviceCapabilities(io.github.kmpfacelink.api.PlatformContext){}[0]
 final fun io.github.kmpfacelink.api/createBodyTracker(io.github.kmpfacelink.api/PlatformContext, io.github.kmpfacelink.model/BodyTrackerConfig = ...): io.github.kmpfacelink.api/BodyTracker // io.github.kmpfacelink.api/createBodyTracker|createBodyTracker(io.github.kmpfacelink.api.PlatformContext;io.github.kmpfacelink.model.BodyTrackerConfig){}[0]

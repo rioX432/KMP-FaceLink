@@ -107,6 +107,35 @@ class PersonalFaceCalibrationTest {
     }
 
     @Test
+    fun apertureAbstainsForOtherBackendsAndForNonMediaPipeLandmarkLayouts() {
+        val neutral = List(5) { apertureFrame(it.toLong(), leftGap = 10f, rightGap = 8f, lipGap = 2f) }
+        val wink = List(5) { apertureFrame(10L + it, leftGap = 2f, rightGap = 8f, lipGap = 2f) }
+        val otherBackend = context.copy(
+            epoch = context.epoch.copy(estimator = context.epoch.estimator.copy(family = FaceTrackingBackend.ONNX)),
+        )
+        assertNull(
+            PersonalFaceCalibration.fit(
+                otherBackend,
+                PersonalFaceCalibrationSource.MEDIAPIPE_APERTURE,
+                neutral,
+                mapOf(left to wink),
+                100,
+            ),
+        )
+        val shortLayout = neutral.map { frame(it.identity.timestampMs, landmarks = it.landmarks.take(68)) }
+        val shortWink = wink.map { frame(it.identity.timestampMs, landmarks = it.landmarks.take(68)) }
+        assertNull(
+            PersonalFaceCalibration.fit(
+                context,
+                PersonalFaceCalibrationSource.MEDIAPIPE_APERTURE,
+                shortLayout,
+                mapOf(left to shortWink),
+                100,
+            ),
+        )
+    }
+
+    @Test
     fun missingConstantOrInvalidSignalsDoNotCreateAProfileOrSelectedValue() {
         val neutral = List(5) { frame(it.toLong(), mapOf(left to 0f)) }
         val activation = List(5) { frame(10L + it, mapOf(left to 0f, right to 0.7f)) }

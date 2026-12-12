@@ -1,0 +1,322 @@
+{
+  "claim_policy": "A certified release claim is supported only for a profile whose API stability, implementation availability and physical qualification are all qualified, and only within its evidence scope, device profile and configuration. Every other artifact and profile is unqualified.",
+  "declaration_sha256": "ca33ea3f95ed2b697109685e24e1d1eceae085ec909b78a3ef9f6d9f3d53dd8a",
+  "evaluation_date": "2026-12-12",
+  "evidence_origin": "synthetic_fixture",
+  "ignored_inputs": [],
+  "inputs": {
+    "approvals_sha256": [
+      "2ccabbdd9dd52679f35dd714bc00ac47e7c29c1fa7a836a21143aaa0ff574bc7"
+    ],
+    "check_results_sha256": [
+      "803d8ec6ed72dc2c82ac109350ec8178011c3b4affedb9ea72e4783c8017eeef",
+      "c2ce30a652bafa998a9c5d1c75b288a5c1b1f7bcd8279bf9abfe7454e40c19cd"
+    ],
+    "evidence_sha256": [
+      "8b1988332e49206f0a55d393df6b864ae26657e15b5790be9c503c3902c8504e"
+    ]
+  },
+  "label": "SYNTHETIC_FIXTURE_NOT_EVIDENCE",
+  "profiles": [
+    {
+      "api_stability": {
+        "blockers": [],
+        "checks": [
+          {
+            "lane": "ci",
+            "name": "API compatibility",
+            "result": "success",
+            "scope": "source"
+          }
+        ],
+        "declared": "stable",
+        "status": "qualified"
+      },
+      "artifact": {
+        "in_release": true,
+        "kind": "maven_module",
+        "name": "kmp-facelink",
+        "sha256": null
+      },
+      "capability": "cheekPuff",
+      "device": {
+        "model": "Synthetic Device B",
+        "os": "SyntheticOS 2.0",
+        "platform": "android",
+        "profile_id": "synthetic-android-device-b"
+      },
+      "id": "android-cheek-puff-detection",
+      "identity": {
+        "candidate_id": "synthetic-fixture-candidate",
+        "configuration_sha256": "1d88760fe0acb53210230ca7ae9a89d38cc0b65a500f5b16155cbd3dbabd7b95",
+        "evaluator_sha256": "64e8c6f85b06785f88d3562af5cc9bf11db4db125fb1ac6240c3c55a19f93251",
+        "model_sha256": "cf867f3f37f28235d9427417b6db66b494c29277c8018cfae0a64489458aafc4",
+        "preprocessing_id": "synthetic-fixture-preprocessing-v1",
+        "protocol_approval_sha256": "d0479ada4de29e6826141e83b3432c59923d5caa2b9175ebbbdecff2b95091cd",
+        "protocol_sha256": "612a75ed9cbf535d4d6f4d8f3c6600b0e3acbabf6a01d96b8cf578ebbf823436"
+      },
+      "implementation_availability": {
+        "blockers": [],
+        "checks": [
+          {
+            "lane": "ci",
+            "name": "Build",
+            "result": "success",
+            "scope": "source"
+          },
+          {
+            "lane": "linux",
+            "name": "Maven consumer smoke",
+            "result": "success",
+            "scope": "candidate"
+          }
+        ],
+        "declared": "available",
+        "status": "qualified"
+      },
+      "known_limitations": [
+        "SYNTHETIC FIXTURE: not evidence about people, devices or product quality.",
+        "Detection-event scores only; they are not certified continuous intensity and not avatar-visible behavior.",
+        "Scoped to the declared device profile, OS and configuration; other devices and settings are not evaluated."
+      ],
+      "physical_qualification": {
+        "acceptance": [],
+        "approval": null,
+        "blockers": [
+          "the release manifest records no binary digest for Maven modules; exact-binary evidence cannot be bound",
+          "no measurement evidence"
+        ],
+        "claim": "candidate_detection",
+        "evidence": [],
+        "evidence_scope": "candidate observation/detection events for cheekPuff on device profile synthetic-android-device-b (android, Synthetic Device B, SyntheticOS 2.0), maven_module kmp-facelink sha256 not recorded, configuration sha256 1d88760fe0acb53210230ca7ae9a89d38cc0b65a500f5b16155cbd3dbabd7b95, model sha256 cf867f3f37f28235d9427417b6db66b494c29277c8018cfae0a64489458aafc4, preprocessing synthetic-fixture-preprocessing-v1",
+        "notes": [],
+        "outcome": null,
+        "status": "not_evaluated"
+      },
+      "profile_sha256": "469f6dd6e5a6f6df1af755e4d78c7c5f8fbcc8b56ba6b88da3792905393facb6"
+    },
+    {
+      "api_stability": {
+        "blockers": [],
+        "checks": [
+          {
+            "lane": "ci",
+            "name": "API compatibility",
+            "result": "success",
+            "scope": "source"
+          }
+        ],
+        "declared": "stable",
+        "status": "qualified"
+      },
+      "artifact": {
+        "in_release": true,
+        "kind": "xcframework",
+        "name": "KMPFaceLink",
+        "sha256": "8a7f33ec272dc8e5435ce7182782f44ee34f32a807482038264de7a11b6b3246"
+      },
+      "capability": "cheekPuff",
+      "device": {
+        "model": "Synthetic Device A",
+        "os": "SyntheticOS 1.0",
+        "platform": "ios",
+        "profile_id": "synthetic-ios-device-a"
+      },
+      "id": "ios-cheek-puff-detection",
+      "identity": {
+        "candidate_id": "synthetic-fixture-candidate",
+        "configuration_sha256": "1d88760fe0acb53210230ca7ae9a89d38cc0b65a500f5b16155cbd3dbabd7b95",
+        "evaluator_sha256": "64e8c6f85b06785f88d3562af5cc9bf11db4db125fb1ac6240c3c55a19f93251",
+        "model_sha256": "cf867f3f37f28235d9427417b6db66b494c29277c8018cfae0a64489458aafc4",
+        "preprocessing_id": "synthetic-fixture-preprocessing-v1",
+        "protocol_approval_sha256": "d0479ada4de29e6826141e83b3432c59923d5caa2b9175ebbbdecff2b95091cd",
+        "protocol_sha256": "612a75ed9cbf535d4d6f4d8f3c6600b0e3acbabf6a01d96b8cf578ebbf823436"
+      },
+      "implementation_availability": {
+        "blockers": [],
+        "checks": [
+          {
+            "lane": "ci",
+            "name": "Build",
+            "result": "success",
+            "scope": "source"
+          },
+          {
+            "lane": "macos",
+            "name": "SwiftPM consumer smoke",
+            "result": "success",
+            "scope": "candidate"
+          }
+        ],
+        "declared": "available",
+        "status": "qualified"
+      },
+      "known_limitations": [
+        "Deliberate puffs only; speech-coupled cheek motion is a named negative, not a positive.",
+        "SYNTHETIC FIXTURE: not evidence about people, devices or product quality.",
+        "Detection-event scores only; they are not certified continuous intensity and not avatar-visible behavior.",
+        "Scoped to the declared device profile, OS and configuration; other devices and settings are not evaluated."
+      ],
+      "physical_qualification": {
+        "acceptance": [
+          {
+            "bound": "confidence_interval_low",
+            "comparator": ">=",
+            "met": true,
+            "metric": "event_recall",
+            "observed": [
+              0.955
+            ],
+            "score": "deliberate_cheek_puff_recall",
+            "value": 0.95
+          },
+          {
+            "bound": "confidence_interval_high",
+            "comparator": "<=",
+            "met": true,
+            "metric": "false_activations_per_hour",
+            "observed": [
+              0.08
+            ],
+            "score": "deliberate_cheek_puff_false_activations_per_hour",
+            "value": 0.1
+          }
+        ],
+        "approval": {
+          "approved_on": "2026-12-02",
+          "decision": "QUALIFIED",
+          "expires_on": "2027-03-02",
+          "rationale": "Synthetic fixture approval for tests; not an owner decision.",
+          "sha256": "2ccabbdd9dd52679f35dd714bc00ac47e7c29c1fa7a836a21143aaa0ff574bc7"
+        },
+        "blockers": [],
+        "claim": "candidate_detection",
+        "evidence": [
+          {
+            "counts": {
+              "devices": 1,
+              "participants": 14,
+              "scored_takes": 84,
+              "sessions": 14
+            },
+            "data_class": "synthetic",
+            "evaluation_date": "2026-12-01",
+            "evidence_label": "SYNTHETIC_DRY_RUN",
+            "reference_semantics": "constructed_synthetic_truth",
+            "scores": [
+              {
+                "confidence_interval_high": 0.99,
+                "confidence_interval_low": 0.955,
+                "confidence_level": 0.95,
+                "estimate": 0.97,
+                "id": "deliberate_cheek_puff_recall",
+                "independent_participants_with_denominator": 14,
+                "metric": "event_recall",
+                "status": "estimated"
+              },
+              {
+                "confidence_interval_high": 0.08,
+                "confidence_interval_low": 0.0,
+                "confidence_level": 0.95,
+                "estimate": 0.05,
+                "id": "deliberate_cheek_puff_false_activations_per_hour",
+                "independent_participants_with_denominator": 14,
+                "metric": "false_activations_per_hour",
+                "status": "estimated"
+              }
+            ],
+            "sha256": "8b1988332e49206f0a55d393df6b864ae26657e15b5790be9c503c3902c8504e"
+          }
+        ],
+        "evidence_scope": "candidate observation/detection events for cheekPuff on device profile synthetic-ios-device-a (ios, Synthetic Device A, SyntheticOS 1.0), xcframework KMPFaceLink sha256 8a7f33ec272dc8e5435ce7182782f44ee34f32a807482038264de7a11b6b3246, configuration sha256 1d88760fe0acb53210230ca7ae9a89d38cc0b65a500f5b16155cbd3dbabd7b95, model sha256 cf867f3f37f28235d9427417b6db66b494c29277c8018cfae0a64489458aafc4, preprocessing synthetic-fixture-preprocessing-v1",
+        "notes": [],
+        "outcome": "approved",
+        "status": "qualified"
+      },
+      "profile_sha256": "312c5d9487b9b57da7a3bf30eee4776e4f5b8cde20765ba8cdc0275f1f5d9ad7"
+    },
+    {
+      "api_stability": {
+        "blockers": [],
+        "checks": [
+          {
+            "lane": "ci",
+            "name": "API compatibility",
+            "result": "success",
+            "scope": "source"
+          }
+        ],
+        "declared": "stable",
+        "status": "qualified"
+      },
+      "artifact": {
+        "in_release": true,
+        "kind": "xcframework",
+        "name": "KMPFaceLink",
+        "sha256": "8a7f33ec272dc8e5435ce7182782f44ee34f32a807482038264de7a11b6b3246"
+      },
+      "capability": "cheekPuff",
+      "device": {
+        "model": "Synthetic Device A",
+        "os": "SyntheticOS 1.0",
+        "platform": "ios",
+        "profile_id": "synthetic-ios-device-a"
+      },
+      "id": "ios-cheek-puff-intensity",
+      "identity": {
+        "candidate_id": "synthetic-fixture-candidate",
+        "configuration_sha256": "1d88760fe0acb53210230ca7ae9a89d38cc0b65a500f5b16155cbd3dbabd7b95",
+        "evaluator_sha256": "64e8c6f85b06785f88d3562af5cc9bf11db4db125fb1ac6240c3c55a19f93251",
+        "model_sha256": "cf867f3f37f28235d9427417b6db66b494c29277c8018cfae0a64489458aafc4",
+        "preprocessing_id": "synthetic-fixture-preprocessing-v1",
+        "protocol_approval_sha256": "d0479ada4de29e6826141e83b3432c59923d5caa2b9175ebbbdecff2b95091cd",
+        "protocol_sha256": "612a75ed9cbf535d4d6f4d8f3c6600b0e3acbabf6a01d96b8cf578ebbf823436"
+      },
+      "implementation_availability": {
+        "blockers": [],
+        "checks": [
+          {
+            "lane": "ci",
+            "name": "Build",
+            "result": "success",
+            "scope": "source"
+          },
+          {
+            "lane": "macos",
+            "name": "SwiftPM consumer smoke",
+            "result": "success",
+            "scope": "candidate"
+          }
+        ],
+        "declared": "available",
+        "status": "qualified"
+      },
+      "known_limitations": [
+        "SYNTHETIC FIXTURE: not evidence about people, devices or product quality.",
+        "Scoped to the declared device profile, OS and configuration; other devices and settings are not evaluated."
+      ],
+      "physical_qualification": {
+        "acceptance": [],
+        "approval": null,
+        "blockers": [
+          "no accepted evidence schema for certified_intensity; only candidate_detection can qualify"
+        ],
+        "claim": "certified_intensity",
+        "evidence": [],
+        "evidence_scope": "certified continuous intensity for cheekPuff on device profile synthetic-ios-device-a (ios, Synthetic Device A, SyntheticOS 1.0), xcframework KMPFaceLink sha256 8a7f33ec272dc8e5435ce7182782f44ee34f32a807482038264de7a11b6b3246, configuration sha256 1d88760fe0acb53210230ca7ae9a89d38cc0b65a500f5b16155cbd3dbabd7b95, model sha256 cf867f3f37f28235d9427417b6db66b494c29277c8018cfae0a64489458aafc4, preprocessing synthetic-fixture-preprocessing-v1",
+        "notes": [],
+        "outcome": null,
+        "status": "not_evaluated"
+      },
+      "profile_sha256": "f70d795f96fb43e9b34f834c9378224fca2a7da997c4fe53ce3b4fb6138e9ee6"
+    }
+  ],
+  "release": {
+    "manifest_sha256": "713c049ad21cf0d97cc966fdcbd8523b703d1049cb443dd9942f04a065e5b2e3",
+    "source_sha": "1111111111111111111111111111111111111111",
+    "tag": "v0.3.202612120000",
+    "version": "0.3.202612120000"
+  },
+  "schema": "kmp-facelink.qualification-report",
+  "schema_version": 1
+}

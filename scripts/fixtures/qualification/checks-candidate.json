@@ -1,0 +1,18 @@
+{
+  "release_manifest_sha256": "713c049ad21cf0d97cc966fdcbd8523b703d1049cb443dd9942f04a065e5b2e3",
+  "results": [
+    {
+      "conclusion": "success",
+      "lane": "macos",
+      "name": "SwiftPM consumer smoke"
+    },
+    {
+      "conclusion": "success",
+      "lane": "linux",
+      "name": "Maven consumer smoke"
+    }
+  ],
+  "schema": "kmp-facelink.check-results",
+  "schema_version": 1,
+  "source_sha": "1111111111111111111111111111111111111111"
+}

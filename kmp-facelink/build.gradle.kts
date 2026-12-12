@@ -211,7 +211,7 @@ val validateReplayInput = tasks.register<Exec>("validateReplayInput") {
 
 tasks.register<JavaExec>("experimentalReplay") {
     group = "verification"
-    description = "Replay a validated canonical coefficient input through the experimental processor"
+    description = "Replay a validated canonical replay input through the experimental processor"
     dependsOn(validateReplayInput, "jvmTestClasses")
     classpath = standardJvmTest.get().classpath + files(standardJvmTest.get().testClassesDirs)
     mainClass.set("io.github.kmpfacelink.ExperimentalReplayMainKt")

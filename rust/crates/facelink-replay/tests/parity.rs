@@ -150,6 +150,50 @@ fn edge_path_inputs_match_kotlin() {
 }
 
 #[test]
+fn landmark_inputs_match_kotlin() {
+    for name in ["aperture_calibration", "aperture_estimator_source"] {
+        assert_parity(
+            crate_dir().join(format!("tests/parity/{name}.input.jsonl")),
+            crate_dir().join(format!("tests/parity/{name}.kotlin.jsonl")),
+        );
+    }
+}
+
+#[test]
+fn landmark_references_exercise_aperture_paths() {
+    let reference =
+        std::fs::read_to_string(crate_dir().join("tests/parity/aperture_calibration.kotlin.jsonl"))
+            .unwrap();
+    for expected in [
+        "LANDMARK_APERTURE_CALIBRATION_TEMPORAL_V1",
+        "personal-calibration:mediapipe-aperture:jawOpen",
+        "calibration_signal_missing",
+        "calibration_time_outside_evaluation",
+        "INVALID_GEOMETRY",
+        "MALFORMED_NO_FACE",
+    ] {
+        assert!(reference.contains(expected), "{expected} missing");
+    }
+}
+
+/// The aperture model contract refuses these, so both implementations fail with no output.
+#[test]
+fn unverified_aperture_models_are_rejected() {
+    for name in ["aperture_unverified_model", "aperture_mirrored"] {
+        let path = crate_dir().join(format!("tests/parity/{name}.reject.input.jsonl"));
+        let error = run_replay(&std::fs::read(&path).unwrap(), SOURCE_SHA)
+            .err()
+            .unwrap_or_else(|| panic!("{name} must be rejected"));
+        assert!(
+            error
+                .to_string()
+                .contains("calibration produced no usable channel"),
+            "{name}: {error}"
+        );
+    }
+}
+
+#[test]
 fn edge_path_references_exercise_each_rejection_and_mode() {
     let read = |name: &str| {
         std::fs::read_to_string(crate_dir().join(format!("tests/parity/{name}.kotlin.jsonl")))

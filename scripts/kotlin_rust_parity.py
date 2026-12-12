@@ -10,6 +10,9 @@ change that was never regenerated. This script closes that gap. For each fixture
 3. compares Kotlin against Rust with `compare_core_outputs.py` (abs 2e-6, rel 1e-5, never widened);
 4. compares the committed Kotlin reference against the fresh Kotlin output, so a stale reference fails too.
 
+Every `tests/parity/*.reject.input.jsonl` must instead be refused by both implementations: each run fails, writes no
+output, and reports that calibration produced no usable channel (these fixtures are aperture model-contract refusals).
+
 A JSON summary with both implementations' source SHA, the toolchains and one row per fixture is written to
 `<out>/summary.json`. Exit status: 0 all fixtures match, 1 any mismatch or failed run, 2 setup error.
 """
@@ -30,6 +33,8 @@ SHARED_INPUTS = ROOT / "kmp-facelink-cbridge/conformance/experimental/inputs"
 RUST_DIR = ROOT / "rust"
 COMPARATOR = ROOT / "tools/facelink_conformance/compare_core_outputs.py"
 REFERENCE_SUFFIX = ".kotlin.jsonl"
+REJECT_SUFFIX = ".reject.input.jsonl"
+REJECT_REASON = "calibration produced no usable channel"
 _SHA1 = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -50,6 +55,11 @@ def fixtures() -> list[tuple[str, Path, Path]]:
     if not found:
         raise SetupError(f"no committed references under {PARITY_DIR.relative_to(ROOT)}")
     return found
+
+
+def reject_fixtures() -> list[tuple[str, Path]]:
+    """(name, input) for every committed input that both implementations must refuse, sorted by name."""
+    return [(path.name[: -len(REJECT_SUFFIX)], path) for path in sorted(PARITY_DIR.glob(f"*{REJECT_SUFFIX}"))]
 
 
 def run(command: Sequence[str], cwd: Path) -> subprocess.CompletedProcess[str]:
@@ -102,10 +112,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"kotlin_rust_parity: {error}", file=sys.stderr)
         return 2
 
-    rows = []
-    for name, source, reference in cases:
-        kotlin_out, rust_out = out / f"{name}.kotlin.jsonl", out / f"{name}.rust.jsonl"
-        row: dict[str, object] = {"fixture": name, "input": str(source.relative_to(ROOT))}
+    def run_both(source: Path, kotlin_out: Path, rust_out: Path):
         kotlin = run(
             [
                 args.gradlew, "--quiet", args.replay_task,
@@ -116,7 +123,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             ],
             args.gradle_project_dir,
         )
-        rust = run([str(binary), "--overwrite", str(source), str(rust_out), sha], ROOT)
+        return kotlin, run([str(binary), "--overwrite", str(source), str(rust_out), sha], ROOT)
+
+    rows = []
+    for name, source, reference in cases:
+        kotlin_out, rust_out = out / f"{name}.kotlin.jsonl", out / f"{name}.rust.jsonl"
+        row: dict[str, object] = {"fixture": name, "input": str(source.relative_to(ROOT))}
+        kotlin, rust = run_both(source, kotlin_out, rust_out)
         if kotlin.returncode != 0 or rust.returncode != 0:
             row["status"] = "RUN_FAILED"
             row["detail"] = (kotlin.stderr if kotlin.returncode else rust.stderr).strip()[-2000:]
@@ -130,6 +143,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         if row["status"] != "PASS":
             failing = [(parity_code, f"kotlin vs rust: {parity_text}"), (drift_code, f"committed vs kotlin: {drift_text}")]
             row["detail"] = "\n".join(text for code, text in failing if code != 0)[-2000:]
+        rows.append(row)
+
+    for name, source in reject_fixtures():
+        kotlin_out, rust_out = out / f"{name}.reject.kotlin.jsonl", out / f"{name}.reject.rust.jsonl"
+        for stale in (kotlin_out, rust_out):
+            stale.unlink(missing_ok=True)
+        kotlin, rust = run_both(source, kotlin_out, rust_out)
+        problems = []
+        for label, result, produced in (("kotlin", kotlin, kotlin_out), ("rust", rust, rust_out)):
+            if result.returncode == 0 or produced.exists():
+                problems.append(f"{label} accepted an input it must refuse")
+            elif REJECT_REASON not in result.stdout + result.stderr:
+                problems.append(f"{label} failed for another reason: {(result.stdout + result.stderr).strip()[-500:]}")
+        row = {"fixture": f"{name} (reject)", "input": str(source.relative_to(ROOT))}
+        row["status"] = "PASS" if not problems else "FAIL"
+        if problems:
+            row["detail"] = "\n".join(problems)[-2000:]
         rows.append(row)
 
     summary = {

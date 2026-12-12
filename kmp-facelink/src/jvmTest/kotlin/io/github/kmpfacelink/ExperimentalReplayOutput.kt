@@ -26,9 +26,10 @@ import kotlinx.serialization.json.put
 
 internal const val OUTPUT_SCHEMA_VERSION = "facelink-observation-output/1"
 internal const val SUPPORTED_SUBSET = "COEFFICIENT_ESTIMATOR_CALIBRATION_TEMPORAL_V1"
+internal const val LANDMARK_SUPPORTED_SUBSET = "LANDMARK_APERTURE_CALIBRATION_TEMPORAL_V1"
 
 internal fun syntheticTrackedFrame(frame: ReplayFrame): FaceTrackingData {
-    val epoch = syntheticEpoch(frame.context)
+    val epoch = syntheticEpoch(frame.context, frame.estimator)
     val provenance = FaceObservationProvenance(
         contextEpochId = frame.context.epochId,
         faceIndex = 0,
@@ -44,9 +45,12 @@ internal fun syntheticTrackedFrame(frame: ReplayFrame): FaceTrackingData {
     return FaceTrackingData(
         blendShapes = frame.blendShapes,
         headTransform = head,
+        landmarks = frame.landmarks,
+        sourceImageWidth = frame.sourceImageWidth,
+        sourceImageHeight = frame.sourceImageHeight,
         timestampMs = frame.timestampMs,
         isTracking = true,
-        faces = listOf(TrackedFace(0, frame.blendShapes, head, provenance = provenance)),
+        faces = listOf(TrackedFace(0, frame.blendShapes, head, landmarks = frame.landmarks, provenance = provenance)),
         contextEpoch = epoch,
     )
 }
@@ -79,7 +83,7 @@ private fun headerRow(header: ReplayHeader, sourceSha: String, inputSha: String)
     put("implementation", "kotlin")
     put("implementation_source_sha", sourceSha)
     put("input_sha256", inputSha)
-    put("supported_subset", SUPPORTED_SUBSET)
+    put("supported_subset", if (header.estimator == null) SUPPORTED_SUBSET else LANDMARK_SUPPORTED_SUBSET)
 }
 
 private fun frameRow(frame: ReplayFrame, packet: ExperimentalFacePacket): JsonObject {

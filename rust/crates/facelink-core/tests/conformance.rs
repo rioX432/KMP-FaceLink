@@ -27,6 +27,7 @@ fn session(algorithm: TemporalAlgorithm) -> TrackingSession {
     };
     TrackingSession::new(CoreConfig {
         configuration_id: "c".into(),
+        image_estimator: None,
         mode: ProcessingMode::Shadow,
         temporal: TemporalConfig {
             algorithm,
@@ -65,6 +66,7 @@ fn frame(
         timestamp_ms,
         is_tracking: true,
         channels,
+        image: None,
     }
 }
 
@@ -148,6 +150,7 @@ fn baseline_with_temporal_processing_is_a_configuration_error() {
     };
     let config = CoreConfig {
         configuration_id: "c".into(),
+        image_estimator: None,
         mode: ProcessingMode::Baseline,
         temporal: TemporalConfig {
             algorithm: TemporalAlgorithm::LegacyOneEuro,

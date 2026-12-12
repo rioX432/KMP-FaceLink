@@ -7,9 +7,9 @@ use crate::one_euro_legacy::LegacyFilter;
 use crate::one_euro_timestamp::TimestampFilter;
 use crate::selection;
 use crate::types::{
-    CategoryParams, CoreConfig, FrameOutcome, ObservationFrame, ObservedChannels, OneEuroParams,
-    ProcessingMode, ProcessingReceipt, Rejection, SourceContext, Status, TemporalAlgorithm,
-    TemporalConfig,
+    CategoryParams, CoreConfig, FrameOutcome, ImageEstimator, ObservationFrame, ObservedChannels,
+    OneEuroParams, ProcessingMode, ProcessingReceipt, Rejection, SourceContext, Status,
+    TemporalAlgorithm, TemporalConfig,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -125,7 +125,7 @@ impl TrackingSession {
         if frame.timestamp_ms < 0 {
             return self.rejected(frame, Rejection::InvalidTimestamp);
         }
-        if let Some(rejection) = raw_guard(frame) {
+        if let Some(rejection) = raw_guard(frame, self.config.image_estimator.as_ref()) {
             return self.rejected(frame, rejection);
         }
         if !frame.is_tracking {
@@ -170,7 +170,14 @@ impl TrackingSession {
             .config
             .profile
             .as_ref()
-            .map(|profile| profile.observe(&frame.context, frame.timestamp_ms, &frame.channels))
+            .map(|profile| {
+                profile.observe(
+                    &frame.context,
+                    frame.timestamp_ms,
+                    &frame.channels,
+                    frame.image.as_ref(),
+                )
+            })
             .unwrap_or_default();
         let (selected, provenance) =
             selection::select(&frame.channels, &self.config.routes, &alternatives);
@@ -274,12 +281,21 @@ impl TrackingSession {
     }
 }
 
-/// Defensive checks beyond the synthetic subset; NON_FINITE is reported before OUT_OF_RANGE.
-fn raw_guard(frame: &ObservationFrame) -> Option<Rejection> {
+/// Defensive checks in the Kotlin guard's order: NON_FINITE, then OUT_OF_RANGE, then geometry.
+fn raw_guard(frame: &ObservationFrame, estimator: Option<&ImageEstimator>) -> Option<Rejection> {
+    let landmarks = frame
+        .image
+        .as_ref()
+        .map_or(&[][..], |image| &image.landmarks[..]);
     if !frame.is_tracking {
-        return (!frame.channels.is_empty()).then_some(Rejection::MalformedNoFace);
+        let carries_values = !frame.channels.is_empty() || !landmarks.is_empty();
+        return carries_values.then_some(Rejection::MalformedNoFace);
     }
-    if frame.channels.values().any(|value| !value.is_finite()) {
+    let finite = frame.channels.values().all(|value| value.is_finite())
+        && landmarks
+            .iter()
+            .all(|point| point.x.is_finite() && point.y.is_finite());
+    if !finite {
         return Some(Rejection::NonFiniteInput);
     }
     if frame
@@ -289,7 +305,12 @@ fn raw_guard(frame: &ObservationFrame) -> Option<Rejection> {
     {
         return Some(Rejection::OutOfRangeInput);
     }
-    None
+    let geometry_ok = match (estimator, &frame.image) {
+        (None, None) => true,
+        (Some(estimator), Some(image)) => estimator.geometry_matches(image),
+        _ => false,
+    };
+    (!geometry_ok).then_some(Rejection::InvalidGeometry)
 }
 
 fn validate(config: &CoreConfig) -> Result<(), ConfigError> {

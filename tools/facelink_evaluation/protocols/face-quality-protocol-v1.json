@@ -1,0 +1,409 @@
+{
+  "schema_version": "facelink-evaluation-protocol/1",
+  "protocol_id": "face-quality-protocol",
+  "protocol_version": "1.0.0-draft.1",
+  "status": "draft",
+  "title": "FaceLink face-quality evaluation protocol v1 (E01, draft; not frozen, not approved)",
+  "tasks": [
+    {
+      "id": "neutral",
+      "description": "Relaxed neutral face, eyes open, mouth closed; named negative exposure."
+    },
+    {
+      "id": "cheek_puff",
+      "description": "Deliberate cheek puff held and released on cue; positive for deliberate puff detection."
+    },
+    {
+      "id": "blink",
+      "description": "Natural and cued bilateral blinks."
+    },
+    {
+      "id": "wink_left",
+      "description": "Cued wink with the anatomical left eye."
+    },
+    {
+      "id": "wink_right",
+      "description": "Cued wink with the anatomical right eye."
+    },
+    {
+      "id": "speaking",
+      "description": "Reading a fixed passage aloud; named negative."
+    },
+    {
+      "id": "smiling",
+      "description": "Closed- and open-mouth smiles; named negative."
+    },
+    {
+      "id": "puckering",
+      "description": "Lip pucker without cheek inflation; named negative."
+    },
+    {
+      "id": "blowing",
+      "description": "Short exhalations through pursed lips; named negative confuser for deliberate puff."
+    },
+    {
+      "id": "jaw_motion",
+      "description": "Jaw open/close and lateral motion; named negative."
+    },
+    {
+      "id": "head_turn",
+      "description": "Scripted yaw and pitch head turns with a neutral face; named negative."
+    },
+    {
+      "id": "occlusion_recovery",
+      "description": "Hand occlusion of the lower face and recovery; named negative and availability probe."
+    }
+  ],
+  "events": [
+    {
+      "id": "deliberate_cheek_puff",
+      "description": "Deliberate cheek puff episode (detection, not continuous intensity).",
+      "channel": "cheekPuff",
+      "activation_threshold": 0.5,
+      "match_tolerance_ms": 100,
+      "positive_tasks": [
+        "cheek_puff"
+      ],
+      "negative_tasks": [
+        "neutral",
+        "speaking",
+        "smiling",
+        "puckering",
+        "blowing",
+        "jaw_motion",
+        "head_turn",
+        "occlusion_recovery"
+      ]
+    },
+    {
+      "id": "blink_left",
+      "description": "Complete closure of the anatomical left eye.",
+      "channel": "eyeBlinkLeft",
+      "activation_threshold": 0.5,
+      "match_tolerance_ms": 50,
+      "positive_tasks": [
+        "blink",
+        "wink_left"
+      ],
+      "negative_tasks": [
+        "neutral",
+        "wink_right",
+        "speaking",
+        "smiling",
+        "head_turn"
+      ]
+    },
+    {
+      "id": "blink_right",
+      "description": "Complete closure of the anatomical right eye.",
+      "channel": "eyeBlinkRight",
+      "activation_threshold": 0.5,
+      "match_tolerance_ms": 50,
+      "positive_tasks": [
+        "blink",
+        "wink_right"
+      ],
+      "negative_tasks": [
+        "neutral",
+        "wink_left",
+        "speaking",
+        "smiling",
+        "head_turn"
+      ]
+    }
+  ],
+  "scores": [
+    {
+      "id": "deliberate_cheek_puff_recall",
+      "event": "deliberate_cheek_puff",
+      "metric": "event_recall",
+      "unit": "fraction",
+      "numerator": "matched_reference_events",
+      "denominator": "scored_reference_events",
+      "aggregation": "participant_mean",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": [
+        "task"
+      ]
+    },
+    {
+      "id": "deliberate_cheek_puff_false_activations_per_hour",
+      "event": "deliberate_cheek_puff",
+      "metric": "false_activations_per_hour",
+      "unit": "activations_per_hour",
+      "numerator": "false_activations",
+      "denominator": "negative_exposure_hours",
+      "aggregation": "pooled_ratio",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": [
+        "task"
+      ]
+    },
+    {
+      "id": "deliberate_cheek_puff_onset_error_ms",
+      "event": "deliberate_cheek_puff",
+      "metric": "onset_error_ms",
+      "unit": "milliseconds",
+      "numerator": "absolute_onset_error_ms",
+      "denominator": "matched_event_pairs",
+      "aggregation": "pooled_median_absolute",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": []
+    },
+    {
+      "id": "deliberate_cheek_puff_offset_error_ms",
+      "event": "deliberate_cheek_puff",
+      "metric": "offset_error_ms",
+      "unit": "milliseconds",
+      "numerator": "absolute_offset_error_ms",
+      "denominator": "matched_event_pairs",
+      "aggregation": "pooled_median_absolute",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": []
+    },
+    {
+      "id": "deliberate_cheek_puff_availability",
+      "event": "deliberate_cheek_puff",
+      "metric": "availability",
+      "unit": "fraction",
+      "numerator": "estimate_available_ms",
+      "denominator": "reference_eligible_ms",
+      "aggregation": "pooled_ratio",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": []
+    },
+    {
+      "id": "blink_left_recall",
+      "event": "blink_left",
+      "metric": "event_recall",
+      "unit": "fraction",
+      "numerator": "matched_reference_events",
+      "denominator": "scored_reference_events",
+      "aggregation": "participant_mean",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": [
+        "task"
+      ]
+    },
+    {
+      "id": "blink_left_false_activations_per_hour",
+      "event": "blink_left",
+      "metric": "false_activations_per_hour",
+      "unit": "activations_per_hour",
+      "numerator": "false_activations",
+      "denominator": "negative_exposure_hours",
+      "aggregation": "pooled_ratio",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": [
+        "task"
+      ]
+    },
+    {
+      "id": "blink_left_onset_error_ms",
+      "event": "blink_left",
+      "metric": "onset_error_ms",
+      "unit": "milliseconds",
+      "numerator": "absolute_onset_error_ms",
+      "denominator": "matched_event_pairs",
+      "aggregation": "pooled_median_absolute",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": []
+    },
+    {
+      "id": "blink_left_offset_error_ms",
+      "event": "blink_left",
+      "metric": "offset_error_ms",
+      "unit": "milliseconds",
+      "numerator": "absolute_offset_error_ms",
+      "denominator": "matched_event_pairs",
+      "aggregation": "pooled_median_absolute",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": []
+    },
+    {
+      "id": "blink_left_availability",
+      "event": "blink_left",
+      "metric": "availability",
+      "unit": "fraction",
+      "numerator": "estimate_available_ms",
+      "denominator": "reference_eligible_ms",
+      "aggregation": "pooled_ratio",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": []
+    },
+    {
+      "id": "blink_right_recall",
+      "event": "blink_right",
+      "metric": "event_recall",
+      "unit": "fraction",
+      "numerator": "matched_reference_events",
+      "denominator": "scored_reference_events",
+      "aggregation": "participant_mean",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": [
+        "task"
+      ]
+    },
+    {
+      "id": "blink_right_false_activations_per_hour",
+      "event": "blink_right",
+      "metric": "false_activations_per_hour",
+      "unit": "activations_per_hour",
+      "numerator": "false_activations",
+      "denominator": "negative_exposure_hours",
+      "aggregation": "pooled_ratio",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": [
+        "task"
+      ]
+    },
+    {
+      "id": "blink_right_onset_error_ms",
+      "event": "blink_right",
+      "metric": "onset_error_ms",
+      "unit": "milliseconds",
+      "numerator": "absolute_onset_error_ms",
+      "denominator": "matched_event_pairs",
+      "aggregation": "pooled_median_absolute",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": []
+    },
+    {
+      "id": "blink_right_offset_error_ms",
+      "event": "blink_right",
+      "metric": "offset_error_ms",
+      "unit": "milliseconds",
+      "numerator": "absolute_offset_error_ms",
+      "denominator": "matched_event_pairs",
+      "aggregation": "pooled_median_absolute",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": []
+    },
+    {
+      "id": "blink_right_availability",
+      "event": "blink_right",
+      "metric": "availability",
+      "unit": "fraction",
+      "numerator": "estimate_available_ms",
+      "denominator": "reference_eligible_ms",
+      "aggregation": "pooled_ratio",
+      "confidence_interval": {
+        "method": "participant_cluster_percentile_bootstrap"
+      },
+      "breakdown": []
+    }
+  ],
+  "missing_data": {
+    "estimate_unavailable_during_reference_event": "count_as_miss",
+    "negative_exposure": "estimate_observed",
+    "reference_unobservable": "exclude_and_report",
+    "not_ready": "unavailable_reported_separately",
+    "censored_reference_events": "exclude_and_report"
+  },
+  "statistics": {
+    "cluster_unit": "participant",
+    "interval": "percentile",
+    "quantile_method": "hyndman_fan_type7",
+    "replicates": 10000,
+    "seed": 20261211,
+    "confidence_level": 0.95,
+    "minimum_independent_participants": 12
+  },
+  "splits": {
+    "disjoint_units": [
+      "participant",
+      "session",
+      "device"
+    ],
+    "scored_split": "evaluation",
+    "calibration_takes_scored": false,
+    "frame_level_random_split": false,
+    "pilot_use": "Pilot participants are used only to choose the measurement procedure, costs, thresholds and sample size; the protocol is then versioned and frozen before any evaluation-split take is scored."
+  },
+  "authorization": {
+    "consent_versions": [
+      "synthetic-no-human-subjects-v1"
+    ],
+    "allowed_execution": [
+      "local_only"
+    ],
+    "max_retention_days": 365,
+    "data_classes": [
+      "synthetic",
+      "authorized_private"
+    ],
+    "authorized_private_requires_frozen_protocol": true,
+    "physical_participant_work_requires_separate_owner_authorization": true,
+    "raw_biometrics_in_git_or_hosted_ci": false
+  },
+  "reference_policy": {
+    "accepted_sources": [
+      "synthetic_construction",
+      "independent_human_annotation",
+      "arkit_comparator"
+    ],
+    "arkit_is_ground_truth": false
+  },
+  "identity_fields": [
+    "sdk_source_commit",
+    "model_sha256",
+    "configuration_sha256",
+    "preprocessing_id",
+    "candidate_id"
+  ],
+  "runtime": {
+    "minimum_python": "3.10",
+    "third_party_dependencies": []
+  },
+  "evaluator_sha256": null,
+  "goals": [
+    {
+      "score": "deliberate_cheek_puff_recall",
+      "comparator": ">=",
+      "value": 0.95,
+      "device_profile": null,
+      "binding": false
+    },
+    {
+      "score": "deliberate_cheek_puff_false_activations_per_hour",
+      "comparator": "<=",
+      "value": 0.1,
+      "device_profile": null,
+      "binding": false
+    }
+  ],
+  "stop_criteria": [
+    "Stop and report insufficient evidence when fewer than the minimum independent participants have a positive denominator for a score.",
+    "Stop scoring if any authorization, split, digest or schema check fails; a refused run is not a pass.",
+    "Stop held-out scoring if the protocol, evaluator or configuration changes after freeze; increment protocol_version and obtain a new freeze record.",
+    "Goals are initial targets for a named device profile, not guarantees; an estimate or interval that misses them is a valid negative result."
+  ]
+}

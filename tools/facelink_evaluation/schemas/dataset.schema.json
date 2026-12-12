@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "facelink-evaluation-dataset/1",
+  "description": "Documentation copy; identity keys must equal the protocol's identity_fields, session/task references and authorization rules are enforced by protocol.py and evaluate_events.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "dataset_id",
+    "data_class",
+    "purpose",
+    "protocol_sha256",
+    "reference_source",
+    "authorization",
+    "identity",
+    "sessions",
+    "takes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "facelink-evaluation-dataset/1"
+    },
+    "dataset_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+    },
+    "data_class": {
+      "enum": [
+        "synthetic",
+        "authorized_private"
+      ]
+    },
+    "purpose": {
+      "enum": [
+        "independent_quality_evaluation",
+        "same_recording_parity"
+      ]
+    },
+    "protocol_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "reference_source": {
+      "enum": [
+        "synthetic_construction",
+        "independent_human_annotation",
+        "arkit_comparator"
+      ]
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authorization_ref",
+        "consent_ref",
+        "consent_version",
+        "access_scope",
+        "retention_until",
+        "execution"
+      ],
+      "properties": {
+        "authorization_ref": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "consent_ref": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "consent_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "access_scope": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "retention_until": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "execution": {
+          "enum": [
+            "local_only"
+          ]
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      }
+    },
+    "sessions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "session_key",
+          "participant_key",
+          "device_key",
+          "split"
+        ],
+        "properties": {
+          "session_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+          },
+          "participant_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+          },
+          "device_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+          },
+          "split": {
+            "enum": [
+              "pilot",
+              "evaluation"
+            ]
+          }
+        }
+      }
+    },
+    "takes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "take_key",
+          "session_key",
+          "task_id",
+          "role",
+          "payload",
+          "payload_sha256"
+        ],
+        "properties": {
+          "take_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+          },
+          "session_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "role": {
+            "enum": [
+              "evaluation",
+              "calibration"
+            ]
+          },
+          "payload": {
+            "type": "string",
+            "minLength": 1
+          },
+          "payload_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

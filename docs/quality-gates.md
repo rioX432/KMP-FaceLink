@@ -71,6 +71,10 @@ positive and named-negative scenarios, missing/readiness accounting, and product
 Frames are repeated observations within a take, not independent samples. ARKit may be a reference
 signal but is not physical ground truth.
 
+The draft machine-readable protocol, its owner freeze rule and the protocol-bound event evaluator
+are described in [evaluation/face-quality-protocol-v1.md](evaluation/face-quality-protocol-v1.md).
+They are exercised only with a synthetic fixture; no Tier 3 result exists yet.
+
 Physical qualification is platform-specific and must cover exact-binary launch, camera permission,
 preview/mesh visibility, callback continuity and tail behavior, lifecycle, no-write preview mode,
 sustained load/thermal behavior, and guided-capture accessibility. Android and iOS results are not

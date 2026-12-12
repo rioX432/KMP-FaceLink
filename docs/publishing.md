@@ -12,8 +12,8 @@ Publishing is fully automated via GitHub Actions (`.github/workflows/publish-git
 1. **Version resolution** — `0.<minor>.<UTC YYYYMMDDHHMM>` (MAJOR.MINOR from `VERSION_NAME`, patch replaced by a UTC timestamp). Each merge yields a unique, immutable version, so there are no `-SNAPSHOT` artifacts and no 409 conflicts.
 2. **GitHub Packages** — all publishable modules are published to `https://maven.pkg.github.com/rioX432/KMP-FaceLink`.
 3. **XCFramework builds** — each iOS-capable module is built into a release XCFramework and zipped.
-4. **GitHub Release** — a `v<version>` release is created at the built commit with the XCFramework zips attached.
-5. **Package.swift** — `scripts/generate-package-swift.py` regenerates the manifest from the release assets, pointing each binary target at the GitHub REST API asset URL (required because this is a **private** repo — public `releases/download/...` URLs are not resolvable by SwiftPM). The manifest is committed to `master` with `[skip ci]` (so the auto-commit does not re-trigger the workflow), and the `v<version>` tag is force-moved onto that commit so SwiftPM consumers resolving the tag read the correct manifest.
+4. **Release candidate** — `scripts/release_manifest.py` writes `release-manifest.json`, binding the gated source SHA, version, Maven module inventory and the SHA-256 of every zip, and verifies it. Maven publication waits for this step.
+5. **GitHub Release and Package.swift** — see [Immutable release assembly](#immutable-release-assembly). The release is prepared as a draft, `Package.swift` is committed as a direct child of the source commit, the `v<version>` tag is created once on that commit, and the draft is published. Nothing is force-pushed.
 
 `workflow_dispatch` is also available for manual publishing, optionally with an explicit `version` input (e.g. `0.3.0`) instead of the auto timestamp.
 
@@ -60,6 +60,26 @@ Run the gate's tests with `python3 -m unittest scripts/test_release_gate.py`. Th
 - The workflow still triggers on every `master` push. Switching to manual or tag-driven publication is an owner decision.
 - The repository settings are not changed. Optionally, the owner can make the CI job names required status checks in `master` branch protection; the gate does not depend on it.
 
+## Immutable release assembly
+
+`create-release` never moves a published ref:
+
+1. Re-verify the downloaded release candidate against `release-manifest.json`.
+2. Fail if the `v<version>` tag or a published release for it already exists. A draft release left by an interrupted attempt of the same version was never published, so it is deleted and recreated.
+3. Create a **draft** release targeting the exact source SHA with the zips and `release-manifest.json` attached, then check every uploaded asset's `state`, `size` and `digest` (`sha256:...`) against the manifest.
+4. Generate `Package.swift` from the draft's REST API asset URLs and check its checksums and URLs against the manifest and the draft.
+5. Commit `Package.swift` on top of the source SHA (`Update Package.swift for v<version> [skip ci]`) and check that this release-metadata commit has the source SHA as its only parent and changes nothing but `Package.swift`.
+6. Push the tag once with a plain `git push` (rejected if the tag appeared meanwhile), publish the draft, and re-check the published assets and the tag target.
+7. Mirror `Package.swift` to `master` (unchanged default): if `master` is still the source SHA, the tagged commit is fast-forwarded onto it; otherwise the same `Package.swift` is committed on top of the current `master`. The tag and release do not depend on this step.
+
+So the tag always points at "binaries' source commit + `Package.swift`", even when other merges land while the run is in progress. The job summary records both SHAs, and the manifest is attached to the release.
+
+Run the manifest tests with `python3 -m unittest scripts/test_release_manifest.py`.
+
+**Recovering from a partial failure:** if the run fails after the tag push but before the draft is published, the tag is already correct; verify the draft's assets and publish it (`gh release edit v<version> --draft=false`). Do not move or recreate the tag. Re-running the workflow from the start resolves a new timestamp version.
+
+**Owner decisions kept as-is:** the bot commit that mirrors `Package.swift` onto `master` remains. Binary target URLs remain REST API asset URLs; the GitHub API reported the repository as public on 2026-12-12, so whether to switch to public download URLs is an open owner decision.
+
 ## CI Details
 
 - **Triggers**: push to `master`, or manual `workflow_dispatch` (optional explicit `version`, optional `dry_run`). Both go through the release gate.
@@ -90,8 +110,8 @@ Merge a PR to `master`. Once CI is green for the merge commit, the workflow publ
 
 - [ ] Check [Packages](https://github.com/rioX432?tab=packages&repo_name=KMP-FaceLink) for the published Maven artifacts
 - [ ] Check the [Releases](https://github.com/rioX432/KMP-FaceLink/releases) page for XCFramework downloads
-- [ ] Verify the `Update Package.swift for v<version> [skip ci]` commit landed on `master` and the `v<version>` tag points at it
-- [ ] Verify SPM resolution by adding the package in a fresh Xcode project (with an authenticated GitHub token, since the repo is private)
+- [ ] Verify the `v<version>` tag points at an `Update Package.swift for v<version> [skip ci]` commit whose parent is the gated source commit, and that `master` carries the same `Package.swift`
+- [ ] Verify SPM resolution by adding the package in a fresh Xcode project (with an authenticated GitHub token if the repository is private)
 - [ ] Check API docs at https://riox432.github.io/KMP-FaceLink/
 
 ## Local Development
@@ -147,17 +167,17 @@ repositories {
 
 **How it works:**
 
-1. The workflow builds each XCFramework and zips it, then creates the release with the zips attached
-2. `gh api /repos/<repo>/releases/tags/<tag>` is dumped to `release.json`
+1. The workflow builds each XCFramework and zips it, then creates a draft release with the zips attached
+2. `gh api /repos/<repo>/releases/<id>` is dumped to `release.json`
 3. `scripts/generate-package-swift.py Package.swift <version> release.json release-assets` regenerates the manifest: for each framework it reads the REST API asset URL from `release.json` and computes the SHA-256 of the local zip
-4. The manifest is committed to `master` with `[skip ci]` and the tag is force-moved onto that commit
+4. The manifest is committed on top of the source commit with `[skip ci]`, the tag is created on that commit, the draft is published, and `Package.swift` is mirrored to `master`
 
-Binary target URLs use the API asset form `https://api.github.com/repos/<repo>/releases/assets/<id>.zip` because the repo is **private** (SwiftPM authenticates via token / `.netrc`).
+Binary target URLs use the API asset form `https://api.github.com/repos/<repo>/releases/assets/<id>.zip` because the repo was **private** when this scheme was chosen (SwiftPM authenticates via token / `.netrc`); see the owner decisions under [Immutable release assembly](#immutable-release-assembly).
 
 **Frameworks covered** (10 XCFrameworks):
 
 `KMPFaceLink`, `KMPFaceLinkAvatar`, `KMPFaceLinkActions`, `KMPFaceLinkVoice`, `KMPFaceLinkLlm`, `KMPFaceLinkPipeline`, `KMPFaceLinkNetworking`, `KMPFaceLinkVMC`, `KMPFaceLinkIFM`, `KMPFaceLinkInteract`
 
-**If the commit / tag move fails:**
+**If the `master` mirror push fails:**
 
-The workflow pushes as `github-actions[bot]`. If branch protection blocks it, the release and its assets are still created; re-run the `create-release` job, or generate `Package.swift` locally with `generate-package-swift.py` against the release JSON, commit it to `master`, and force-move the tag manually.
+The workflow pushes as `github-actions[bot]`. If branch protection or a concurrent merge rejects the mirror push, the tag and release are already complete and correct. Copy `Package.swift` from the tag onto `master` in a normal commit. Never move the tag.

@@ -191,6 +191,22 @@ class FrameLeaseRegistryTest {
         assertTrue(second.sessionId > first.sessionId)
     }
 
+    @Test
+    fun onlyTimestampsAdmittedInTheOpenSessionAreCurrent() {
+        val harness = Harness()
+        val old = harness.submit(id = 1, timestampMs = 10)
+        harness.registry.startSession()
+        val fresh = harness.submit(id = 2, timestampMs = 20)
+
+        val oldIsCurrent = harness.registry.isCurrentSession(old.timestampMs)
+        val freshIsCurrent = harness.registry.isCurrentSession(fresh.timestampMs)
+        harness.registry.terminateSession()
+
+        assertFalse(oldIsCurrent)
+        assertTrue(freshIsCurrent)
+        assertFalse(harness.registry.isCurrentSession(fresh.timestampMs))
+    }
+
     private companion object {
         const val MAX_OUTSTANDING = 3
         const val OVERLOAD_FRAMES = 50

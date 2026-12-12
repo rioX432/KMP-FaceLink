@@ -102,6 +102,9 @@ internal class FrameLeaseRegistry<P : Any>(
     private var nextSessionId: Long = FIRST_ID
     private var nextSequence: Long = FIRST_ID
     private var lastTimestampMs: Long = Long.MIN_VALUE
+
+    /** Every timestamp admitted before the current session started is at or below this value. */
+    private var sessionFloorMs: Long = Long.MIN_VALUE
     private val counters = FrameLeaseCounters()
 
     init {
@@ -120,6 +123,7 @@ internal class FrameLeaseRegistry<P : Any>(
         val ended = ArrayList<Pair<P, FrameLeaseOutcome>>()
         val id = lock.withLock {
             drainLocked(FrameLeaseOutcome.TERMINATED, ended)
+            sessionFloorMs = lastTimestampMs
             nextSessionId++.also { currentSessionId = it }
         }
         dispatch(ended)
@@ -175,7 +179,14 @@ internal class FrameLeaseRegistry<P : Any>(
 
     /** Ends [lease] as [FrameLeaseOutcome.FAILED] after its submit call threw. No-op once the lease has ended. */
     fun failed(lease: FrameLease) {
-        endExact(lease, FrameLeaseOutcome.FAILED)
+        val ended = ArrayList<Pair<P, FrameLeaseOutcome>>()
+        lock.withLock {
+            val entry = findLocked(lease) ?: return@withLock
+            outstanding.remove(entry)
+            counters.count(FrameLeaseOutcome.FAILED)
+            ended += entry.payload to FrameLeaseOutcome.FAILED
+        }
+        dispatch(ended)
     }
 
     /**
@@ -202,6 +213,15 @@ internal class FrameLeaseRegistry<P : Any>(
         return matched
     }
 
+    /**
+     * True if a detector result for [timestampMs] belongs to the open session. Because admitted timestamps increase
+     * strictly across sessions, a result from an earlier session (or one arriving after [terminateSession]) is
+     * always rejected, whether or not its lease is still outstanding.
+     */
+    fun isCurrentSession(timestampMs: Long): Boolean = lock.withLock {
+        currentSessionId != NO_SESSION && timestampMs > sessionFloorMs
+    }
+
     /** Returns the payload of the outstanding lease for [timestampMs] without ending it, or null. */
     fun peek(timestampMs: Long): P? = lock.withLock {
         outstanding.firstOrNull { it.lease.timestampMs == timestampMs }?.payload
@@ -211,17 +231,6 @@ internal class FrameLeaseRegistry<P : Any>(
     fun stateOf(lease: FrameLease): FrameLeaseState? = lock.withLock { findLocked(lease)?.state }
 
     fun stats(): FrameLeaseStats = lock.withLock { counters.snapshot(outstanding.size) }
-
-    private fun endExact(lease: FrameLease, outcome: FrameLeaseOutcome) {
-        val ended = ArrayList<Pair<P, FrameLeaseOutcome>>()
-        lock.withLock {
-            val entry = findLocked(lease) ?: return@withLock
-            outstanding.remove(entry)
-            counters.count(outcome)
-            ended += entry.payload to outcome
-        }
-        dispatch(ended)
-    }
 
     private fun supersedeOlderLocked(completed: FrameLease, ended: MutableList<Pair<P, FrameLeaseOutcome>>) {
         val iterator = outstanding.iterator()

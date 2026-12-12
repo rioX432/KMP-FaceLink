@@ -216,6 +216,20 @@ class SharedFrameFanoutTest {
         assertEquals(0, stats.outstandingFrames)
     }
 
+    @Test
+    fun registrationAcceptsOnlyFramesDeliveredWhileItIsRegistered() {
+        val harness = Harness(consumerCount = 0)
+        val previous = harness.fanout.register { _, _ -> }
+        harness.fanout.deliver(harness.payload(1), timestampMs = 10)
+        previous.unregister()
+        val current = harness.fanout.register { _, _ -> }
+        harness.fanout.deliver(harness.payload(2), timestampMs = 20)
+
+        assertFalse(current.isCurrent(10))
+        assertTrue(current.isCurrent(20))
+        assertFalse(previous.isCurrent(20))
+    }
+
     private companion object {
         const val MAX_OUTSTANDING = 4
         const val OVERLOAD_FRAMES = 40

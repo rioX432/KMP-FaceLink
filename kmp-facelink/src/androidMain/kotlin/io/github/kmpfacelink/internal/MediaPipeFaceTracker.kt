@@ -199,10 +199,12 @@ internal class MediaPipeFaceTracker(
         true
     }
 
+    /** Stops tracking. A no-op on a released tracker, so a stop racing release cannot leave it STOPPED. */
     override suspend fun stop() {
         stopQualityPolicyCollection()
         var landmarkerToClose: FaceLandmarker? = null
         pipelineLock.withLock {
+            if (isReleased()) return
             mutableState.value = TrackingState.STOPPED
             landmarkerToClose = faceLandmarker
             faceLandmarker = null
@@ -235,10 +237,13 @@ internal class MediaPipeFaceTracker(
         }
     }
 
+    /** Idempotent: a second call does nothing. A later start fails with a clear error. */
     override fun release() {
+        if (pipelineLock.withLock { isReleased() }) return
         stopQualityPolicyCollection()
         var landmarkerToClose: FaceLandmarker? = null
         pipelineLock.withLock {
+            if (isReleased()) return
             released.store(1)
             mutableState.value = TrackingState.RELEASED
             landmarkerToClose = faceLandmarker

@@ -206,6 +206,8 @@ internal class MediaPipeHandTracker(
         // Sample the depth map while the frame bitmap is still in-flight, then release it.
         val depthMap = estimateDepthForResult(timestampMs)
         cameraPipeline.returnBitmapAfterResult(timestampMs)
+        // Drop late results from a previous session so a restart never emits stale hands.
+        if (!cameraPipeline.isCurrentSessionResult(timestampMs)) return
 
         if (result.landmarks().isEmpty()) {
             mutableTrackingData.tryEmit(HandTrackingData.notTracking(timestampMs))

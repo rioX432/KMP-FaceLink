@@ -236,6 +236,17 @@ internal class CameraPipelineHelper(
         independentLeases.terminateSession()
     }
 
+    /**
+     * True if a result for [timestampMs] belongs to this helper's current camera session. Results from a previous
+     * session (before a restart, or after [terminateOutstandingFrames]) return false and must not be emitted.
+     */
+    internal fun isCurrentSessionResult(timestampMs: Long): Boolean =
+        if (sharedCameraSession != null) {
+            sharedRegistration?.isCurrent(timestampMs) == true
+        } else {
+            independentLeases.isCurrentSession(timestampMs)
+        }
+
     /** Aggregate ownership counters for the independent path (diagnostics and tests only). */
     internal fun independentFrameStats(): FrameLeaseStats = independentLeases.stats()
 

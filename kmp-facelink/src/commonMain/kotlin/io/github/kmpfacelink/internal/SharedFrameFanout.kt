@@ -24,6 +24,12 @@ internal interface SharedFrameRegistration<out P : Any> {
     /** Submission of the frame threw. The frame will not be reused once every consumer reported. */
     fun fail(timestampMs: Long)
 
+    /**
+     * True while this consumer is registered and [timestampMs] was delivered after it registered. A result from an
+     * earlier registration of the same tracker (a previous session) is therefore rejected.
+     */
+    fun isCurrent(timestampMs: Long): Boolean
+
     /** Returns the frame payload while this consumer's lease is pending, or null. Never ends the lease. */
     fun peek(timestampMs: Long): P?
 
@@ -97,7 +103,7 @@ internal class SharedFrameFanout<P : Any>(
     /** Adds [consumer] for frames delivered from now on. Fails after [shutdown]. */
     fun register(consumer: SharedFrameConsumer<P>): SharedFrameRegistration<P> = lock.withLock {
         check(!shutDown) { "Cannot register a consumer on a shut-down shared frame source" }
-        Registration(nextConsumerId++).also { consumers[it.id] = consumer }
+        Registration(nextConsumerId++, floorMs = lastTimestampMs).also { consumers[it.id] = consumer }
     }
 
     /**
@@ -225,10 +231,13 @@ internal class SharedFrameFanout<P : Any>(
         for (frame in ended) onFrameEnded(frame.payload, frame.reusable)
     }
 
-    private inner class Registration(val id: Long) : SharedFrameRegistration<P> {
+    private fun isRegistered(consumerId: Long): Boolean = lock.withLock { consumers.containsKey(consumerId) }
+
+    private inner class Registration(val id: Long, private val floorMs: Long) : SharedFrameRegistration<P> {
         override fun complete(timestampMs: Long) = report(id, timestampMs, FrameLeaseOutcome.COMPLETED)
         override fun skip(timestampMs: Long) = report(id, timestampMs, FrameLeaseOutcome.SKIPPED)
         override fun fail(timestampMs: Long) = report(id, timestampMs, FrameLeaseOutcome.FAILED)
+        override fun isCurrent(timestampMs: Long): Boolean = timestampMs > floorMs && isRegistered(id)
         override fun peek(timestampMs: Long): P? = peek(id, timestampMs)
         override fun unregister() = unregister(id)
     }

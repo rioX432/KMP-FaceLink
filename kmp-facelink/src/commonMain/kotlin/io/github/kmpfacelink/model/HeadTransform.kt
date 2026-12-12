@@ -35,7 +35,7 @@ public data class HeadTransform(
             positionX == other.positionX &&
             positionY == other.positionY &&
             positionZ == other.positionZ &&
-            transformMatrix.contentEquals(other.transformMatrix)
+            transformMatrix.nullableContentEquals(other.transformMatrix)
     }
 
     override fun hashCode(): Int {
@@ -50,8 +50,9 @@ public data class HeadTransform(
     }
 }
 
-private fun FloatArray?.contentEquals(other: FloatArray?): Boolean {
+private fun FloatArray?.nullableContentEquals(other: FloatArray?): Boolean {
     if (this === other) return true
     if (this == null || other == null) return false
+    // Distinct name: a same-named helper resolved to itself and recursed forever on distinct equal arrays.
     return this.contentEquals(other)
 }

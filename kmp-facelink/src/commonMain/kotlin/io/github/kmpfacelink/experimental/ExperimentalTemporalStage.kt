@@ -36,6 +36,6 @@ internal class ExperimentalTemporalStage(config: ExperimentalTemporalConfig) {
     }
 
     private companion object {
-        const val TIMESTAMP_CATEGORY_V1_ID = "kotlin-timestamp-category-one-euro/v1"
+        const val TIMESTAMP_CATEGORY_V1_ID = "timestamp-category-one-euro/v1"
     }
 }

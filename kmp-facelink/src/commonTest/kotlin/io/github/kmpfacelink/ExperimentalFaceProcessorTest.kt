@@ -530,7 +530,7 @@ class ExperimentalFaceProcessorTest {
                 assertRejected(OUT_OF_ORDER_INPUT, processor.process(regressed))
             }
             val packet = processor.process(experimentalTestFrame(time, mapOf(LEFT_BLINK to inputs[index])))
-            assertEquals("kotlin-timestamp-category-one-euro/v1", packet.processing.temporalAlgorithmId)
+            assertEquals("timestamp-category-one-euro/v1", packet.processing.temporalAlgorithmId)
             assertEquals(value, assertNotNull(packet.processedBlendShapes).getValue(LEFT_BLINK), 1e-6f)
         }
     }

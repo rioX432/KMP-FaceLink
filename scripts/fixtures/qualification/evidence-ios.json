@@ -1,0 +1,93 @@
+{
+  "claim": "None. Hand-written synthetic fixture for qualification_report.py tests; not evidence about people, devices or product quality.",
+  "counts": {
+    "calibration_takes_not_scored": 14,
+    "devices": 1,
+    "participants": 14,
+    "pilot_takes_not_scored": 0,
+    "scored_takes": 84,
+    "sessions": 14,
+    "takes_without_events": 0
+  },
+  "dataset": {
+    "authorization_sha256": "ea4d2bb5c0408678fbcea3af05197e43e92d6b5963201faf2863364ced16762b",
+    "data_class": "synthetic",
+    "identity": {
+      "artifact_sha256": "8a7f33ec272dc8e5435ce7182782f44ee34f32a807482038264de7a11b6b3246",
+      "candidate_id": "synthetic-fixture-candidate",
+      "configuration_sha256": "1d88760fe0acb53210230ca7ae9a89d38cc0b65a500f5b16155cbd3dbabd7b95",
+      "device_profile": "synthetic-ios-device-a",
+      "model_sha256": "cf867f3f37f28235d9427417b6db66b494c29277c8018cfae0a64489458aafc4",
+      "preprocessing_id": "synthetic-fixture-preprocessing-v1",
+      "sdk_source_commit": "1111111111111111111111111111111111111111"
+    },
+    "manifest_sha256": "6bf55e9b8ef942e000af98e1d7bd56e207adf69a52abbeddb0b583902839f218",
+    "reference_semantics": "constructed_synthetic_truth"
+  },
+  "evaluation_date": "2026-12-01",
+  "evaluator": {
+    "python": "3.13.0",
+    "sha256": "64e8c6f85b06785f88d3562af5cc9bf11db4db125fb1ac6240c3c55a19f93251",
+    "third_party_dependencies": []
+  },
+  "evidence_label": "SYNTHETIC_DRY_RUN",
+  "human_qualification": false,
+  "protocol": {
+    "approval_sha256": "d0479ada4de29e6826141e83b3432c59923d5caa2b9175ebbbdecff2b95091cd",
+    "id": "face-quality-protocol",
+    "sha256": "612a75ed9cbf535d4d6f4d8f3c6600b0e3acbabf6a01d96b8cf578ebbf823436",
+    "status": "frozen",
+    "version": "synthetic-fixture"
+  },
+  "schema_version": "facelink-evaluation-report/1",
+  "scores": [
+    {
+      "aggregation": "participant_mean",
+      "confidence_interval": {
+        "high": 0.99,
+        "level": 0.95,
+        "low": 0.955,
+        "method": "participant_cluster_percentile_bootstrap",
+        "quantile_method": "hyndman_fan_type_7",
+        "replicates": 10000,
+        "seed": 20261211
+      },
+      "denominator": "scored reference events",
+      "denominator_total": 0,
+      "estimate": 0.97,
+      "event": "deliberate_cheek_puff",
+      "id": "deliberate_cheek_puff_recall",
+      "independent_participants_with_denominator": 14,
+      "metric": "event_recall",
+      "numerator": "matched reference events",
+      "numerator_total": 0,
+      "participants_scored": 14,
+      "status": "estimated",
+      "unit": "fraction"
+    },
+    {
+      "aggregation": "pooled_ratio",
+      "confidence_interval": {
+        "high": 0.08,
+        "level": 0.95,
+        "low": 0.0,
+        "method": "participant_cluster_percentile_bootstrap",
+        "quantile_method": "hyndman_fan_type_7",
+        "replicates": 10000,
+        "seed": 20261211
+      },
+      "denominator": "negative-exposure hours",
+      "denominator_total": 0,
+      "estimate": 0.05,
+      "event": "deliberate_cheek_puff",
+      "id": "deliberate_cheek_puff_false_activations_per_hour",
+      "independent_participants_with_denominator": 14,
+      "metric": "false_activations_per_hour",
+      "numerator": "false activations",
+      "numerator_total": 0,
+      "participants_scored": 14,
+      "status": "estimated",
+      "unit": "activations per hour"
+    }
+  ]
+}

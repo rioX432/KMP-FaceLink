@@ -76,6 +76,17 @@ So the tag always points at "binaries' source commit + `Package.swift`", even wh
 
 Run the manifest tests with `python3 -m unittest scripts/test_release_manifest.py`.
 
+## Qualification reports and release claims
+
+Publication does not make a qualification claim: every release produced by this workflow is an
+**unqualified** channel. `scripts/qualification_report.py` is the only path to a certified claim and
+is not wired into the publish workflow (owner decision pending). It is described in
+[Quality Gates — Qualification reports](quality-gates.md#qualification-reports). A certified claim is
+accepted only when `check-release --channel certified --profile <id>` regenerates the stored report
+byte-for-byte from its inputs, the report is bound to this release's `release-manifest.json` digest,
+and every claimed profile is still qualified on the release date. Reports assembled from the
+synthetic fixtures are refused for every channel.
+
 **Recovering from a partial failure:** if the run fails after the tag push but before the draft is published, the tag is already correct; verify the draft's assets and publish it (`gh release edit v<version> --draft=false`). Do not move or recreate the tag. Re-running the workflow from the start resolves a new timestamp version.
 
 **Owner decisions kept as-is:** the bot commit that mirrors `Package.swift` onto `master` remains. Binary target URLs remain REST API asset URLs; the GitHub API reported the repository as public on 2026-12-12, so whether to switch to public download URLs is an open owner decision.

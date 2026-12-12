@@ -1,5 +1,8 @@
 """Validate a replay input and write a canonical snapshot plus a hash receipt.
 
+A header declaring facelink-live-smoother-replay/1 is validated by live_smoother_contract; every other input by
+replay_contract (facelink-observation-replay/1).
+
 Exit status: 0 valid, 1 invalid input, 2 usage or I/O error. Nothing is written for invalid input.
 """
 
@@ -15,11 +18,20 @@ from pathlib import Path
 from typing import Sequence
 
 if __package__:
+    from .live_smoother_contract import declares_live_smoother, parse_live_smoother_bytes
     from .replay_contract import ReplayContractError, ReplayInput, parse_replay_bytes
 else:  # Executed as a script by the replay task.
+    from live_smoother_contract import declares_live_smoother, parse_live_smoother_bytes
     from replay_contract import ReplayContractError, ReplayInput, parse_replay_bytes
 
 RECEIPT_SCHEMA = "facelink-replay-input-receipt/1"
+
+
+def parse_input_bytes(data: bytes) -> ReplayInput:
+    """Validate either supported replay input, chosen by the schema the first line declares."""
+    if declares_live_smoother(data):
+        return parse_live_smoother_bytes(data)
+    return parse_replay_bytes(data)
 
 
 def canonical_bytes(replay: ReplayInput) -> bytes:
@@ -68,7 +80,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"cannot read {args.input}: {error}", file=sys.stderr)
         return 2
     try:
-        replay = parse_replay_bytes(original)
+        replay = parse_input_bytes(original)
     except ReplayContractError as error:
         print(f"invalid replay input {args.input}: {error}", file=sys.stderr)
         return 1

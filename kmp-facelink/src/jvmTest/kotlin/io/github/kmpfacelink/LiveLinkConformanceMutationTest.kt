@@ -1,3 +1,6 @@
+// sparse-contract-exempt: these mutation tests zero-fill on purpose. Each one injects the dense-fill
+// mistake a consumer could make, so the conformance oracle has to catch it. The dense map never
+// leaves the test.
 package io.github.kmpfacelink
 
 import io.github.kmpfacelink.model.BlendShape

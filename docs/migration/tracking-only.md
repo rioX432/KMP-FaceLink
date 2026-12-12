@@ -50,7 +50,6 @@ verifier itself), because those are history or this inventory.
 | `:kmp-facelink-recording` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework (SwiftPM `KMPFaceLinkRecording` from the next release) |
 | `:kmp-facelink-actions` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkActions` |
 | `:kmp-facelink-voice` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkVoice` |
-| `:kmp-facelink-llm` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkLlm` |
 | `:kmp-facelink-networking` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkNetworking` |
 | `:kmp-facelink-vmc` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkVMC` |
 | `:kmp-facelink-ifm` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkIFM` |
@@ -127,7 +126,6 @@ table and are listed under [Removed modules](#removed-modules).
 
 | Candidate | Prerequisites | Surfaces it owns beyond its directory |
 | --- | --- | --- |
-| `kmp-facelink-llm` | Pipeline removed (done) | `docs/on-device-llm.md`; llama.cpp JNI sources inside the module |
 | `kmp-facelink-voice` | Pipeline removed (done) | `scripts/setup-whisper-ios.sh` and its workflow steps; whisper `.gitignore` entries; Android Voice screen and `RECORD_AUDIO` permission; `iosApp/FaceLink/VoiceTrackingView.swift` (already excluded from the default iOS sample) |
 | `kmp-facelink-actions` | Pipeline removed (done); recording/playback extracted and callers migrated (#974, done) | Android Actions screen; `iosApp/FaceLink/ActionsTrackingView.swift` (already excluded); `sampleShared` dependency |
 | `kmp-facelink-interact` | Actions removed (actions has a public `api` dependency on it) | `sampleShared` `InteractDemoScreen.kt` and dependency |
@@ -145,6 +143,7 @@ generated `Package.swift` changes on the next release; validate it against that 
 | Artifact | Removed by | Last coordinates | Replacement |
 | --- | --- | --- | --- |
 | `kmp-facelink-pipeline` | #975 S03 | `com.anotherball:kmp-facelink-pipeline`, Swift `KMPFaceLinkPipeline`, package `io.github.kmpfacelink.pipeline` | None |
+| `kmp-facelink-llm` | #976 S04 | `com.anotherball:kmp-facelink-llm`, Swift `KMPFaceLinkLlm`, package `io.github.kmpfacelink.llm` | None |
 
 The verifier fails when a removed module is still included, still has tracked files, or is named by
 a tracked file outside its `historicalReferences` in the JSON (each with a reason). The committed
@@ -186,6 +185,22 @@ matrix and `CANONICAL_ORDER`. No sample depended on it. Current module tables an
 `docs/publishing.md`, `docs/quick-start-integration.md`) and the `FaceTracker` KDoc no longer list it.
 This is the ASR → LLM → TTS orchestration module only; `CameraPipelineHelper` and face-result
 processing are unrelated and unchanged.
+
+### #976 S04 — `kmp-facelink-llm` removed
+
+Deleted `kmp-facelink-llm/` (cloud OpenAI/Anthropic/Gemini clients, on-device model registry,
+download manager and inference backends, the Android llama.cpp JNI sources under
+`src/androidMain/jni/`, the Apple Foundation Models bridge, tests and klib API dump) and
+`docs/on-device-llm.md`, plus the module's entries in `settings.gradle.kts`, `publishableModules`,
+POM descriptions, Dokka aggregation, detekt source sets, the module dependency allowlist and
+`AGENTS.md` tree, the BOM, the XCFramework publish matrix, `CANONICAL_ORDER` and the CI `allTests`,
+Kover and `assemble` lists. No sample depended on it, and no Gradle `externalNativeBuild` built the
+JNI sources, so no native library or model download script leaves the build. The `litert` catalog
+entry stays: `kmp-facelink` core uses LiteRT for tracking models. No version-catalog entry was used
+only by this module. The architecture diagram in `ARCHITECTURE.md` also lost the pipeline row that
+S03 left behind. `.claude/agents/build-runner.md` and `.claude/agents/module-explorer.md` still name
+the module; they are agent configuration, recorded as historical references and left to the guidance
+rewrite (S09).
 
 ## Consumer search (2026-12-12)
 

@@ -152,7 +152,7 @@ jobs:
       - name: Setup pinned OpenSeeFace models for JVM tests
         run: ./scripts/setup-openseeface-models.sh
 
-      - run: ./gradlew :kmp-facelink:allTests :kmp-facelink-avatar:allTests :kmp-facelink-recording:allTests :kmp-facelink-actions:allTests :kmp-facelink-voice:allTests :kmp-facelink-llm:allTests
+      - run: ./gradlew :kmp-facelink:allTests :kmp-facelink-avatar:allTests :kmp-facelink-recording:allTests :kmp-facelink-actions:allTests :kmp-facelink-voice:allTests
 
   sdk-foundation-quality:
     name: Face tracking foundation contracts
@@ -228,7 +228,6 @@ jobs:
           :kmp-facelink-recording:koverXmlReport
           :kmp-facelink-actions:koverXmlReport
           :kmp-facelink-voice:koverXmlReport
-          :kmp-facelink-llm:koverXmlReport
 
       - name: Upload coverage reports
         uses: actions/upload-artifact@v4
@@ -242,7 +241,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Module | Coverage |" >> $GITHUB_STEP_SUMMARY
           echo "|--------|----------|" >> $GITHUB_STEP_SUMMARY
-          for module in kmp-facelink kmp-facelink-avatar kmp-facelink-recording kmp-facelink-actions kmp-facelink-voice kmp-facelink-llm; do
+          for module in kmp-facelink kmp-facelink-avatar kmp-facelink-recording kmp-facelink-actions kmp-facelink-voice; do
             report="${module}/build/reports/kover/report.xml"
             if [ -f "$report" ]; then
               covered=$(grep -o 'covered="[0-9]*"' "$report" | grep -o '[0-9]*' | paste -sd+ | bc)
@@ -281,4 +280,4 @@ jobs:
       - name: Setup whisper.cpp for iOS
         run: ./scripts/setup-whisper-ios.sh
 
-      - run: ./gradlew :kmp-facelink:assemble :kmp-facelink-avatar:assemble :kmp-facelink-recording:assemble :kmp-facelink-actions:assemble :kmp-facelink-voice:assemble :kmp-facelink-llm:assemble :androidApp:assembleDebug
+      - run: ./gradlew :kmp-facelink:assemble :kmp-facelink-avatar:assemble :kmp-facelink-recording:assemble :kmp-facelink-actions:assemble :kmp-facelink-voice:assemble :androidApp:assembleDebug

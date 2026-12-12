@@ -1,6 +1,6 @@
 # API Overview
 
-KMP-FaceLink is a modular Kotlin Multiplatform SDK for real-time face, hand, and body tracking with extension modules for avatar driving, gesture actions, voice, LLM integration, and protocol output.
+KMP-FaceLink is a modular Kotlin Multiplatform SDK for real-time face, hand, and body tracking with extension modules for avatar driving, recording, gesture actions, voice, and protocol output.
 
 ## Architecture
 
@@ -18,7 +18,6 @@ graph TD
     subgraph Mid-Level Modules
         voice["voice<br/><small>ASR / TTS</small>"]
         networking["networking<br/><small>UDP / time</small>"]
-        llm["llm<br/><small>Cloud + On-device</small>"]
         avatar["avatar<br/><small>Live2D / VRM map</small>"]
         actions["actions<br/><small>Gesture / emotion / stream events</small>"]
         interact["interact<br/><small>Twitch / YouTube events</small>"]
@@ -34,9 +33,8 @@ graph TD
         ios["iOS: ARKit + Vision"]
     end
 
-    App --> avatar & actions & voice & llm & vmc & ifm & vts & stream & compose
+    App --> avatar & actions & voice & vmc & ifm & vts & stream & compose
     voice --> networking & trackers
-    llm --> networking & trackers
     actions --> interact & trackers
     interact --> trackers
     vmc --> networking & trackers
@@ -172,38 +170,6 @@ voicePipeline.transcriptions.collect { text ->
 **Supported backends:**
 - ASR: Whisper (on-device via whisper.cpp)
 - TTS: OpenAI TTS, ElevenLabs, Voicevox (on-device)
-
-### LLM: `kmp-facelink-llm`
-
-Streaming LLM API with cloud, on-device, and hybrid routing.
-
-```kotlin
-// Cloud LLM
-val client = LlmClient.create(
-    LlmConfig.OpenAi(apiKey = "sk-...", model = "gpt-4o-mini")
-)
-
-// On-device LLM (Gemma 3n, llama.cpp)
-val onDevice = LlmClient.create(
-    LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4")
-)
-
-// Hybrid: auto-routes simple queries to on-device, complex to cloud
-val hybrid = LlmClient.create(
-    LlmConfig.Hybrid(
-        onDeviceConfig = LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4"),
-        cloudConfig = LlmConfig.OpenAi(apiKey = "sk-..."),
-        routingStrategy = RoutingStrategy.Auto(complexityThreshold = 0.5f),
-    )
-)
-
-// Streaming chat
-val history = ConversationHistory()
-history.addUser("Hello!")
-client.chat(history).collect { token -> print(token) }
-```
-
-See [On-Device LLM](on-device-llm.md) for model details, benchmarks, and setup.
 
 ### Protocol Output Modules
 
@@ -518,5 +484,4 @@ Output is at `build/dokka/html/index.html`. The reference covers all public APIs
 
 - [Quick Start: Android](quick-start-android.md)
 - [Quick Start: iOS](quick-start-ios.md)
-- [On-Device LLM](on-device-llm.md) — model selection, benchmarks, hybrid routing
 - [Extension Strategy](extension-strategy.md) — module architecture and design

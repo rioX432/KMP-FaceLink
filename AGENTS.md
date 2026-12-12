@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents working with this repository.
 
 ## Project Overview
 
-KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking. It wraps MediaPipe (Android) and ARKit/Vision (iOS) into shared Kotlin interfaces, with extension modules for avatar mapping, actions, voice, and LLM integration.
+KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking. It wraps MediaPipe (Android) and ARKit/Vision (iOS) into shared Kotlin interfaces, with extension modules for avatar mapping, recording, actions, and voice.
 
 ## Modules
 
@@ -15,7 +15,6 @@ KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking
 | `kmp-facelink-recording` | In-memory face tracking recording and timed playback (moved from actions) | Stable |
 | `kmp-facelink-actions` | Gesture/expression/stream-event trigger system with debounce | Stable |
 | `kmp-facelink-voice` | ASR (Whisper) / TTS (OpenAI, ElevenLabs, Voicevox) + lip sync | Experimental |
-| `kmp-facelink-llm` | LLM streaming API (cloud + on-device) with hybrid routing | Experimental |
 | `kmp-facelink-networking` | Shared UDP socket and time utilities for protocol modules | Stable |
 | `kmp-facelink-vmc` | VMC Protocol (OSC over UDP) sender/receiver for VRM apps | Stable |
 | `kmp-facelink-ifm` | iFacialMocap protocol output (MeowFace replacement) for VTube Studio | Stable |
@@ -36,7 +35,6 @@ kmp-facelink (core)
   ├── kmp-facelink-recording    → depends on core
   ├── kmp-facelink-actions      → depends on core, interact
   ├── kmp-facelink-voice        → depends on core, networking
-  ├── kmp-facelink-llm          → depends on core, networking
   ├── kmp-facelink-networking   → standalone (UDP + time utils)
   ├── kmp-facelink-vmc          → depends on core, networking
   ├── kmp-facelink-ifm          → depends on core, networking
@@ -61,13 +59,12 @@ Each library module follows this pattern:
   └── wasmJsMain/      # Wasm/JS platform impl (if needed)
 ```
 
-Modules with platform code: `kmp-facelink` (android/ios/jvm/wasmJs), `kmp-facelink-networking` (android/ios), `kmp-facelink-voice` (android/ios), `kmp-facelink-llm` (android/ios), `kmp-facelink-compose` (android/ios/jvm), `kmp-facelink-capture` (android/ios)
+Modules with platform code: `kmp-facelink` (android/ios/jvm/wasmJs), `kmp-facelink-networking` (android/ios), `kmp-facelink-voice` (android/ios), `kmp-facelink-compose` (android/ios/jvm), `kmp-facelink-capture` (android/ios)
 Pure common modules: `kmp-facelink-vmc`, `kmp-facelink-ifm`, `kmp-facelink-interact`
 Wasm-enabled common modules: `kmp-facelink-avatar` (commonMain + wasmJsMain)
 JVM-only modules: `kmp-facelink-stream`, `kmp-facelink-vts` (JVM target only, no Android/iOS)
 Wasm modules: `kmp-facelink` and `kmp-facelink-avatar` include a `wasmJs` target (face/hand/body tracking is implemented via MediaPipe JS interop; holistic is a no-op stub; smoothing and depth estimation are not available on Wasm; avatar mapping is available)
 Note: `kmp-facelink` has `jvmMain` (ONNX Runtime + JavaCV) and `nonMobileMain` (shared no-op stubs for JVM + Wasm) source sets.
-Note: `kmp-facelink-llm` includes platform-specific inference engines (llama.cpp on Android, Apple Foundation Models on iOS 26+) for on-device LLM.
 
 ## Commands
 
@@ -101,7 +98,6 @@ Note: `kmp-facelink-llm` includes platform-specific inference engines (llama.cpp
 - **Coroutines**: kotlinx-coroutines 1.10.2
 - **Interop**: SKIE 0.10.10 (Swift-Kotlin Flow bridging)
 - **Build**: AGP 9.1.0, Detekt 1.23.8, Dokka 2.1.0
-- **On-device AI**: llama.cpp (Android JNI), LiteRT-LM scaffold (Android GPU/NPU), Apple Foundation Models (iOS 26+)
 
 ### Platform Implementations
 
@@ -134,10 +130,6 @@ Note: `kmp-facelink-llm` includes platform-specific inference engines (llama.cpp
 | Actions | `ActionSystem` | `register(ActionBinding)`, `events: Flow<ActionEvent>`, `BuiltInTriggers` |
 | Actions | `EmotionClassifier` | `classify(BlendShapeData): EmotionResult`, FACS-based cosine similarity |
 | Voice | `VoicePipeline` | `speak(text): Flow<BlendShapes>`, `startListening()`, `transcriptions: Flow<T>` |
-| LLM | `LlmClient`, `LlmConfig` | `LlmClient.create(config)`, `chat(history): Flow<String>`, cloud + on-device + hybrid routing |
-| LLM | `ModelManager`, `ModelRegistry` | Model download/cache, on-device inference (llama.cpp), Gemma 4 E2B/E4B support |
-| LLM | `ModelFormat`, `OnDeviceBackend` | Dual-backend config: GGUF (llama.cpp) or LiteRT-LM format; AUTO/LLAMA_CPP/LITERT_LM backend selection |
-| LLM | `FoundationModelsProvider`, `FoundationModelsProviderRegistry` | Apple Foundation Models bridge (iOS 26+, no download needed) |
 | VMC | `VmcSender`, `VmcReceiver` | `start()`/`stop()`, UDP OSC packets, VRM 1.0 expressions, exponential backoff |
 | IFM | `IfmSender`, `IfmReceiver` | `start()`/`stop()`, UDP packets, handshake, connection drop recovery |
 | VTS | `VtsClient`, `VtsSender` | WebSocket Plugin API, token persistence, auto-reconnection |

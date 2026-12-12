@@ -9,7 +9,6 @@
 - [Quick Start: iOS](https://github.com/rioX432/KMP-FaceLink/blob/master/docs/quick-start-ios.md): ARKit configuration, XCFramework integration, and SwiftUI usage with SKIE Flow bridging
 - [Integration Guide](https://github.com/rioX432/KMP-FaceLink/blob/master/docs/quick-start-integration.md): Gradle and SPM dependency setup with version catalog examples
 - [Extension Strategy](https://github.com/rioX432/KMP-FaceLink/blob/master/docs/extension-strategy.md): Module architecture and SDK design philosophy
-- [On-Device LLM](https://github.com/rioX432/KMP-FaceLink/blob/master/docs/on-device-llm.md): Model selection, benchmarks, and hybrid routing for the LLM module
 - [Dokka API Reference](https://riox432.github.io/KMP-FaceLink/): Generated KDoc reference for all public APIs
 - [Detailed LLM Reference](https://github.com/rioX432/KMP-FaceLink/blob/master/llms-full.txt): Expanded API signatures, all module details, and platform-specific notes
 
@@ -21,7 +20,6 @@
 - [kmp-facelink-actions](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-actions): Gesture triggers, expression triggers, combined triggers, emotion classification (FACS-based), DefaultStreamBindings for stream interaction. Platforms: Android, iOS, JVM, Wasm.
 - [kmp-facelink-interact](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-interact): Streaming platform event sources (Twitch EventSub, YouTube Live Chat). MockStreamEventSource for demo/testing. StreamEventAggregator for multi-platform. Platforms: Android, iOS, JVM, Wasm.
 - [kmp-facelink-voice](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-voice): TTS (OpenAI, ElevenLabs, Voicevox), ASR (Whisper on-device), multilingual lip sync. Experimental.
-- [kmp-facelink-llm](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-llm): Streaming LLM API — cloud (OpenAI, Anthropic), on-device (Gemma 3n, llama.cpp), hybrid routing. Experimental.
 - [kmp-facelink-vmc](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-vmc): VMC Protocol (OSC over UDP) sender/receiver for VRM apps (VSeeFace, VMagicMirror).
 - [kmp-facelink-ifm](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-ifm): iFacialMocap protocol output compatible with VTube Studio.
 - [kmp-facelink-stream](https://github.com/rioX432/KMP-FaceLink/tree/master/kmp-facelink-stream): WebSocket streaming server for phone-as-tracker use cases. Experimental.

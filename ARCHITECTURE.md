@@ -2,18 +2,18 @@
 
 ## High-Level Overview
 
-KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tracking engines (MediaPipe on Android, ARKit/Vision on iOS) behind a unified Kotlin API. Extension modules layer avatar mapping, gesture actions, voice, LLM, and protocol output on top of the core tracking layer.
+KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tracking engines (MediaPipe on Android, ARKit/Vision on iOS) behind a unified Kotlin API. Extension modules layer avatar mapping, recording, gesture actions, voice, and protocol output on top of the core tracking layer.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │                     Consumer Application                     │
 ├──────────────────────────────────────────────────────────────┤
-│  Pipeline │ Interact │   VMC  │  IFM  │ Stream │    VTS     │
-│  (voice→llm→tts→lip→expr)    │ (OSC) │ (UDP) │  (WS)  │ (Plugin) │
+│  Interact  │   VMC    │   IFM    │  Stream  │      VTS       │
+│  (events)  │  (OSC)   │  (UDP)   │   (WS)   │    (Plugin)    │
 ├──────────────────────────────────────────────────────────────┤
-│    Voice   │   LLM    │  Avatar  │ Actions │  Networking    │
-│  (ASR/TTS) │ (cloud+  │ (Live2D, │ (gesture│  (UDP, mDNS)  │
-│  (lip sync)│  device) │  VRM)    │  emotion│               │
+│   Voice    │  Avatar  │ Actions  │ Recording │  Networking   │
+│ (ASR/TTS)  │ (Live2D, │ (gesture,│ (record,  │  (UDP, mDNS)  │
+│ (lip sync) │  VRM)    │  emotion)│  replay)  │               │
 ├──────────────────────────────────────────────────────────────┤
 │              kmp-facelink (Core Tracking)                    │
 │   Face │ Hand │ Body │ Holistic │ BlendShape │ Smoothing    │
@@ -32,7 +32,6 @@ KMP-FaceLink/
 ├── kmp-facelink-recording/        # In-memory tracking recording and timed playback
 ├── kmp-facelink-actions/          # Gesture triggers, emotion classification
 ├── kmp-facelink-voice/            # TTS, ASR, multilingual lip sync
-├── kmp-facelink-llm/              # LLM streaming (cloud + on-device + hybrid)
 ├── kmp-facelink-networking/       # Shared UDP socket, time utils, mDNS discovery
 ├── kmp-facelink-vmc/              # VMC Protocol (OSC over UDP) sender/receiver
 ├── kmp-facelink-ifm/              # iFacialMocap protocol output
@@ -59,7 +58,6 @@ KMP-FaceLink/
 │   ├── publishing.md
 │   ├── migration.md
 │   ├── troubleshooting.md
-│   ├── on-device-llm.md
 │   ├── extension-strategy.md
 │   ├── design/                    # Architecture diagrams
 │   └── research/                  # Experimental feature research
@@ -86,7 +84,6 @@ graph TD
     recording[kmp-facelink-recording]
     actions[kmp-facelink-actions]
     voice[kmp-facelink-voice]
-    llm[kmp-facelink-llm]
     net[kmp-facelink-networking]
     vmc[kmp-facelink-vmc]
     ifm[kmp-facelink-ifm]
@@ -100,8 +97,6 @@ graph TD
     actions --> core
     voice --> core
     voice --> net
-    llm --> core
-    llm --> net
     vmc --> core
     vmc --> net
     ifm --> core
@@ -122,7 +117,6 @@ graph TD
 | `kmp-facelink-recording` | Android, iOS | **Stable** | In-memory face tracking recording and timed playback |
 | `kmp-facelink-actions` | Android, iOS, Wasm | **Stable** | Gesture triggers, emotion classification |
 | `kmp-facelink-voice` | Android, iOS | **Experimental** | TTS (OpenAI, ElevenLabs, Voicevox), ASR (Whisper), lip sync |
-| `kmp-facelink-llm` | Android, iOS | **Experimental** | LLM streaming with cloud, on-device (llama.cpp, Apple FM), and hybrid routing |
 | `kmp-facelink-networking` | Android, iOS | **Stable** | Shared UDP socket, mDNS/NSD discovery |
 | `kmp-facelink-vmc` | Common only | **Stable** | VMC Protocol (OSC over UDP) for VRM apps |
 | `kmp-facelink-ifm` | Common only | **Stable** | iFacialMocap protocol output for VTube Studio |
@@ -158,7 +152,6 @@ Each library module follows this pattern:
 | Body | `MediaPipeBodyTracker` | Pose Landmarker |
 | Camera | `CameraXManager` | `ImageProxyConverter` + `BitmapPool` for bitmap reuse |
 | Voice | `WhisperCppBridge` | JNI bindings + Android AudioRecord/AudioTrack |
-| LLM | `LlamaCppEngine` | llama.cpp JNI for on-device inference |
 
 ### iOS (ARKit + Vision)
 
@@ -168,7 +161,6 @@ Each library module follows this pattern:
 | Hand | `VisionHandTracker` | VNDetectHumanHandPoseRequest + AVCaptureSession |
 | Body | `VisionBodyTracker` | VNDetectHumanBodyPose3DRequest + AVCaptureSession |
 | Voice | `WhisperCppBridge` | Native bindings + AVFoundation |
-| LLM | `FoundationModelsProvider` | Apple Foundation Models (iOS 26+) |
 
 ### JVM (ONNX Runtime)
 

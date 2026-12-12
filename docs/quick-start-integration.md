@@ -27,7 +27,6 @@ kmp-facelink-avatar = { module = "com.anotherball:kmp-facelink-avatar", version.
 kmp-facelink-recording = { module = "com.anotherball:kmp-facelink-recording", version.ref = "kmp-facelink" }
 kmp-facelink-actions = { module = "com.anotherball:kmp-facelink-actions", version.ref = "kmp-facelink" }
 kmp-facelink-voice = { module = "com.anotherball:kmp-facelink-voice", version.ref = "kmp-facelink" }
-kmp-facelink-llm = { module = "com.anotherball:kmp-facelink-llm", version.ref = "kmp-facelink" }
 kmp-facelink-vmc = { module = "com.anotherball:kmp-facelink-vmc", version.ref = "kmp-facelink" }
 kmp-facelink-ifm = { module = "com.anotherball:kmp-facelink-ifm", version.ref = "kmp-facelink" }
 kmp-facelink-stream = { module = "com.anotherball:kmp-facelink-stream", version.ref = "kmp-facelink" }
@@ -106,7 +105,6 @@ Provide `gpr.user` / `gpr.key` in `~/.gradle/gradle.properties` (or `GITHUB_ACTO
    - `KMPFaceLinkRecording` — Tracking recording and playback
    - `KMPFaceLinkActions` — Gesture and expression triggers
    - `KMPFaceLinkVoice` — ASR, TTS, and lip sync
-   - `KMPFaceLinkLlm` — LLM streaming API
    - `KMPFaceLinkNetworking` — UDP networking utilities
    - `KMPFaceLinkVMC` — VMC Protocol support
    - `KMPFaceLinkIFM` — iFacialMocap protocol
@@ -139,7 +137,6 @@ targets: [
 | Recording | `kmp-facelink-recording` | `KMPFaceLinkRecording` | Tracking recording and timed playback |
 | Actions | `kmp-facelink-actions` | `KMPFaceLinkActions` | Gesture and expression triggers |
 | Voice | `kmp-facelink-voice` | `KMPFaceLinkVoice` | ASR, TTS, and lip sync |
-| LLM | `kmp-facelink-llm` | `KMPFaceLinkLlm` | LLM streaming (cloud + on-device) |
 | Networking | `kmp-facelink-networking` | `KMPFaceLinkNetworking` | Shared UDP socket utilities |
 | VMC | `kmp-facelink-vmc` | `KMPFaceLinkVMC` | VMC Protocol (OSC over UDP) |
 | IFM | `kmp-facelink-ifm` | `KMPFaceLinkIFM` | iFacialMocap protocol output |

@@ -246,30 +246,6 @@ voicePipeline.transcriptions.collect { text -> println("User said: $text") }
 
 Backends: ASR via Whisper (on-device whisper.cpp), TTS via OpenAI TTS / ElevenLabs / Voicevox (on-device).
 
-## LLM Module: kmp-facelink-llm (Experimental)
-
-```kotlin
-// Cloud
-val client = LlmClient.create(LlmConfig.OpenAi(apiKey = "sk-...", model = "gpt-4o-mini"))
-
-// On-device
-val onDevice = LlmClient.create(LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4"))
-
-// Hybrid routing (simple -> on-device, complex -> cloud)
-val hybrid = LlmClient.create(
-    LlmConfig.Hybrid(
-        onDeviceConfig = LlmConfig.OnDevice(modelId = "gemma-3n-e2b-int4"),
-        cloudConfig = LlmConfig.OpenAi(apiKey = "sk-..."),
-        routingStrategy = RoutingStrategy.Auto(complexityThreshold = 0.5f),
-    )
-)
-
-// Streaming chat
-val history = ConversationHistory()
-history.addUser("Hello!")
-client.chat(history).collect { token -> print(token) }
-```
-
 ## Interact Module: kmp-facelink-interact
 
 Streaming platform event sources for audience interaction. Connect to Twitch EventSub, YouTube Live Chat, or use MockStreamEventSource for demo/testing.
@@ -512,7 +488,7 @@ dependencies: [
 ]
 ```
 
-SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkActions, KMPFaceLinkInteract, KMPFaceLinkVoice, KMPFaceLinkLlm, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
+SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkActions, KMPFaceLinkInteract, KMPFaceLinkVoice, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
 
 ## Android Requirements
 
@@ -568,7 +544,6 @@ Task {
 - `kmp-facelink-recording/` — Tracking recording and playback module
 - `kmp-facelink-actions/` — Action and gesture trigger module
 - `kmp-facelink-voice/` — Voice (ASR/TTS/LipSync) module
-- `kmp-facelink-llm/` — LLM streaming module
 - `kmp-facelink-networking/` — Shared networking utilities
 - `kmp-facelink-vmc/` — VMC Protocol module
 - `kmp-facelink-ifm/` — iFacialMocap protocol module

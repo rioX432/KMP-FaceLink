@@ -28,7 +28,6 @@ CANONICAL_ORDER = [
     "KMPFaceLinkRecording",
     "KMPFaceLinkActions",
     "KMPFaceLinkVoice",
-    "KMPFaceLinkLlm",
     "KMPFaceLinkNetworking",
     "KMPFaceLinkVMC",
     "KMPFaceLinkIFM",

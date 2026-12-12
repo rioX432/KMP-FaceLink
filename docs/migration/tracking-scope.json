@@ -365,111 +365,6 @@
       }
     },
     {
-      "path": ":kmp-facelink-llm",
-      "classification": "out-of-scope-candidate",
-      "disposition": "removal-approved",
-      "maven": true,
-      "bom": true,
-      "dokka": true,
-      "xcframework": "KMPFaceLinkLlm",
-      "xcframeworkPublished": true,
-      "swiftProduct": true,
-      "dependsOn": [
-        ":kmp-facelink",
-        ":kmp-facelink-networking"
-      ],
-      "packages": [
-        "io.github.kmpfacelink.llm"
-      ],
-      "protectedContracts": [],
-      "notes": "Cloud and on-device LLM clients. The cloud clients conflict with the CLAUDE.md Won't Do entry on cloud LLM fallback; recorded here as a fact, not changed.",
-      "removal": {
-        "removeAfter": [
-          ":kmp-facelink-pipeline"
-        ],
-        "extraPrerequisites": [],
-        "ownedSurfaces": [
-          "kmp-facelink-llm/ (sources, tests, klib API dump)",
-          "kmp-facelink-llm/src/androidMain/jni/ (llama.cpp JNI sources; no externalNativeBuild in kmp-facelink-llm/build.gradle.kts references it)",
-          "docs/on-device-llm.md"
-        ],
-        "inboundReferences": [
-          {
-            "path": ".claude/agents/build-runner.md",
-            "surface": "tooling"
-          },
-          {
-            "path": ".claude/agents/module-explorer.md",
-            "surface": "tooling"
-          },
-          {
-            "path": ".github/workflows/ci.yml",
-            "surface": "ci"
-          },
-          {
-            "path": ".github/workflows/publish-github-packages.yml",
-            "surface": "distribution"
-          },
-          {
-            "path": "AGENTS.md",
-            "surface": "docs"
-          },
-          {
-            "path": "ARCHITECTURE.md",
-            "surface": "docs"
-          },
-          {
-            "path": "Package.swift",
-            "surface": "distribution"
-          },
-          {
-            "path": "README.md",
-            "surface": "docs"
-          },
-          {
-            "path": "build.gradle.kts",
-            "surface": "build"
-          },
-          {
-            "path": "docs/api-overview.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/on-device-llm.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/publishing.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-integration.md",
-            "surface": "docs"
-          },
-          {
-            "path": "kmp-facelink-bom/build.gradle.kts",
-            "surface": "distribution"
-          },
-          {
-            "path": "llms-full.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "llms.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "scripts/generate-package-swift.py",
-            "surface": "distribution"
-          },
-          {
-            "path": "settings.gradle.kts",
-            "surface": "build"
-          }
-        ]
-      }
-    },
-    {
       "path": ":kmp-facelink-networking",
       "classification": "tracking-adjacent",
       "disposition": "retain",
@@ -699,7 +594,6 @@
         ":kmp-facelink-compose",
         ":kmp-facelink-ifm",
         ":kmp-facelink-interact",
-        ":kmp-facelink-llm",
         ":kmp-facelink-networking",
         ":kmp-facelink-recording",
         ":kmp-facelink-stream",
@@ -966,6 +860,36 @@
         {
           "path": "Package.swift",
           "reason": "Manifest of the last release (v0.3.202612120831), which still shipped KMPFaceLinkPipeline; the next release regenerates it without the product."
+        }
+      ]
+    },
+    {
+      "path": ":kmp-facelink-llm",
+      "removedBy": "#976 S04",
+      "mavenCoordinate": "com.anotherball:kmp-facelink-llm",
+      "xcframework": "KMPFaceLinkLlm",
+      "packages": [
+        "io.github.kmpfacelink.llm"
+      ],
+      "replacement": "None. The SDK ships no cloud or on-device LLM client, model download or inference engine; applications that need one integrate it themselves on top of tracking output. Pin the last release that shipped the module to keep using it.",
+      "deletedSurfaces": [
+        "kmp-facelink-llm/ (sources, tests, klib API dump)",
+        "kmp-facelink-llm/src/androidMain/jni/ (llama.cpp JNI sources; no externalNativeBuild in kmp-facelink-llm/build.gradle.kts references it)",
+        "docs/on-device-llm.md",
+        "No sample module depends on it at the baseline; no Gradle externalNativeBuild referenced the JNI sources; the LiteRT dependency stays because kmp-facelink core uses it"
+      ],
+      "historicalReferences": [
+        {
+          "path": "Package.swift",
+          "reason": "Manifest of the last release (v0.3.202612120831), which still shipped KMPFaceLinkLlm; the next release regenerates it without the product."
+        },
+        {
+          "path": ".claude/agents/build-runner.md",
+          "reason": "Claude Code agent configuration; not edited by the removal series, which does not change agent or assistant configuration. Owner follow-up (#973 S09 guidance rewrite)."
+        },
+        {
+          "path": ".claude/agents/module-explorer.md",
+          "reason": "Claude Code agent configuration; not edited by the removal series, which does not change agent or assistant configuration. Owner follow-up (#973 S09 guidance rewrite)."
         }
       ]
     }

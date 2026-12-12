@@ -114,8 +114,6 @@ jobs:
             framework: KMPFaceLinkActions
           - name: kmp-facelink-voice
             framework: KMPFaceLinkVoice
-          - name: kmp-facelink-llm
-            framework: KMPFaceLinkLlm
           - name: kmp-facelink-networking
             framework: KMPFaceLinkNetworking
           - name: kmp-facelink-vmc

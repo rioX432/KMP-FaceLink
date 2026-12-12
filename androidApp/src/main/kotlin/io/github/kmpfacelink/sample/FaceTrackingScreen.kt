@@ -20,9 +20,9 @@ import io.github.kmpfacelink.model.FaceTrackingData
 import io.github.kmpfacelink.model.SmoothingConfig
 import io.github.kmpfacelink.sample.experimental.ExperimentalDiagnosticScreen
 import io.github.kmpfacelink.sample.experimental.ExperimentalSampleSession
+import io.github.kmpfacelink.sample.experimental.asDiagnosticSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import io.github.kmpfacelink.sample.ui.FaceTrackingScreen as SharedFaceTrackingScreen
 
 /**
@@ -62,30 +62,26 @@ internal fun FaceTrackingScreen(
 @Composable
 private fun DiagnosticRoute(normalTracker: FaceTracker, onStopNormal: () -> Unit, onExit: () -> Unit) {
     val activity = LocalContext.current as ComponentActivity
-    // The diagnostic tracker is created once per entry and released with its session, outliving this composition
-    // only long enough to finish an asynchronous stop.
-    val diagnostic = remember {
-        // Raw lane: no smoothing, no enhancer, no session calibration, so frames pass the strict raw-input guard.
-        val tracker = createFaceTracker(
-            platformContext = PlatformContext(activity, activity),
-            config = FaceTrackerConfig(
-                smoothingConfig = SmoothingConfig.None,
-                calibrationConfig = CalibrationConfig(enabled = false),
-            ),
-        )
-        val session = ExperimentalSampleSession(
+    // Each Start creates a raw tracker and each Stop releases it; the session owns that lifecycle.
+    val session = remember {
+        ExperimentalSampleSession(
             scope = activity.lifecycleScope,
-            frames = tracker.trackingData,
-            startSource = { tracker.start() },
-            stopSource = { tracker.stop() },
-            releaseSource = { tracker.release() },
+            createSource = {
+                // Raw lane: no smoothing, no enhancer, no session calibration, so frames pass the raw-input guard.
+                createFaceTracker(
+                    platformContext = PlatformContext(activity, activity),
+                    config = FaceTrackerConfig(
+                        smoothingConfig = SmoothingConfig.None,
+                        calibrationConfig = CalibrationConfig(enabled = false),
+                    ),
+                ).asDiagnosticSource()
+            },
         )
-        tracker to session
     }
-    val (tracker, session) = diagnostic
 
+    // close() is synchronous: a launched release would never run once the lifecycle scope is cancelled.
     DisposableEffect(session) {
-        onDispose { activity.lifecycleScope.launch { session.release() } }
+        onDispose { session.close() }
     }
     LaunchedEffect(Unit) {
         onStopNormal()
@@ -94,7 +90,6 @@ private fun DiagnosticRoute(normalTracker: FaceTracker, onStopNormal: () -> Unit
         session.start()
     }
     ExperimentalDiagnosticScreen(
-        faceTracker = tracker,
         session = session,
         onExit = onExit,
     )

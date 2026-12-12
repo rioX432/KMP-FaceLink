@@ -7,6 +7,8 @@ import io.github.kmpfacelink.calibration.PersonalFaceCalibration
 import io.github.kmpfacelink.calibration.PersonalFaceCalibrationContext
 import io.github.kmpfacelink.calibration.PersonalFaceCalibrationSource
 import io.github.kmpfacelink.experimental.ExperimentalFacePacket
+import io.github.kmpfacelink.experimental.ExperimentalInputRejection
+import io.github.kmpfacelink.experimental.ExperimentalPacketStatus
 import io.github.kmpfacelink.experimental.ExperimentalPersonalBinding
 import io.github.kmpfacelink.experimental.calibrationInputOrNull
 import io.github.kmpfacelink.model.BlendShape
@@ -117,7 +119,7 @@ public class EnrollmentController(
     }
 
     public fun finishNeutral() {
-        if (state != EnrollmentState.Neutral || !capturing) return
+        if (state != EnrollmentState.Neutral || neutralDone) return
         capturing = false
         currentTake = null
         if (neutral.size < MIN_TAKE_SAMPLES) {
@@ -202,9 +204,13 @@ public class EnrollmentController(
         ready = EnrollmentChannel.entries.filter { it.shape in readyShapes && it in takes }.toSet()
         insufficient = takes.keys - ready
         pending = PendingProfile(context, profile, expiresAtMs)
-        failure = null
-        state = if (ready.isEmpty()) EnrollmentState.Insufficient else EnrollmentState.Ready
+        failure = if (ready.isEmpty()) EnrollmentFailure.NO_USABLE_CHANNEL else null
+        state = if (ready.isEmpty()) settledState(EnrollmentState.Insufficient) else EnrollmentState.Ready
     }
+
+    /** A retained profile keeps the state at APPLIED; a failed retry must not show INSUFFICIENT beside it. */
+    private fun settledState(fallback: EnrollmentState): EnrollmentState =
+        if (applied != null) EnrollmentState.Applied else fallback
 
     /** Publishes the READY profile with REPLACE routes for the ready channels only. */
     public fun apply(): AppliedProfile? {
@@ -256,8 +262,33 @@ public class EnrollmentController(
             profileDropped = dropAppliedIfInvalid(key, identity.timestampMs)
             invalidateAttemptIfSourceChanged(key)
         }
+        if (!profileDropped) profileDropped = dropAppliedIfRejectedForContext(packet)
         if (capturing) capture(packet)
         return profileDropped
+    }
+
+    /**
+     * A bound processor rejects every later frame once the source context moves away from the fitted one, and a
+     * rejected packet carries no receipt identity. Drop the profile on that signal, or on a different epoch.
+     */
+    private fun dropAppliedIfRejectedForContext(packet: ExperimentalFacePacket): Boolean {
+        val current = applied ?: return false
+        val epoch = packet.raw.contextEpoch
+        val contextRejected = packet.status == ExperimentalPacketStatus.REJECTED_INPUT &&
+            packet.rejection in CONTEXT_REJECTIONS
+        val epochMoved = epoch != null &&
+            (epoch.sessionInstanceId != current.key.session || epoch.epochId != current.key.epochId)
+        val expired = packet.status == ExperimentalPacketStatus.REJECTED_INPUT &&
+            packet.raw.timestampMs >= current.profile.expiresAtMs
+        val reason = when {
+            contextRejected || epochMoved -> EnrollmentFailure.SOURCE_CHANGED
+            expired -> EnrollmentFailure.EXPIRED
+            else -> return false
+        }
+        applied = null
+        failure = reason
+        if (state == EnrollmentState.Applied) state = EnrollmentState.Idle
+        return true
     }
 
     private fun dropAppliedIfInvalid(key: SourceKey, timestampMs: Long): Boolean {
@@ -287,6 +318,11 @@ public class EnrollmentController(
         val epoch = packet.raw.contextEpoch ?: return
         val timestamp = input.identity.timestampMs
         if (timestamp <= lastAcceptedMs) return
+        if (take === neutral && neutral.size >= MAX_NEUTRAL_INPUTS) {
+            // The neutral take ends itself so the rest of the budget stays available for activation takes.
+            finishNeutral()
+            return
+        }
         if (bufferedCount >= MAX_BUFFERED_INPUTS) {
             capturing = false
             currentTake = null
@@ -312,7 +348,7 @@ public class EnrollmentController(
         pending = null
         ready = emptySet()
         insufficient = activation.filterValues { it.isNotEmpty() }.keys.toSet()
-        state = EnrollmentState.Insufficient
+        state = settledState(EnrollmentState.Insufficient)
     }
 
     private fun resetAttempt() {
@@ -351,8 +387,15 @@ public class EnrollmentController(
     public companion object {
         /** Total accepted inputs across neutral and all activation takes. */
         public const val MAX_BUFFERED_INPUTS: Int = 600
+
+        /** Neutral ends itself here so activation takes keep half of the budget. */
+        public const val MAX_NEUTRAL_INPUTS: Int = 300
         public const val MIN_TAKE_SAMPLES: Int = 5
         public const val PROFILE_TTL_MS: Long = 3_600_000L
         private const val PREPROCESSING_ID = "sample-raw-v1"
+        private val CONTEXT_REJECTIONS = setOf(
+            ExperimentalInputRejection.PROFILE_CONTEXT_MISMATCH,
+            ExperimentalInputRejection.SOURCE_SESSION_CHANGED,
+        )
     }
 }

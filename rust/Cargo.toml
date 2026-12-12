@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["crates/facelink-core", "crates/facelink-replay"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.99"
+publish = false
+
+[workspace.dependencies]
+facelink-core = { path = "crates/facelink-core" }

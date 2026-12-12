@@ -46,3 +46,4 @@ __pycache__/
 /firebase-debug.log
 /kotlin-js-store/
 /.claude/worktrees/
+rust/target/

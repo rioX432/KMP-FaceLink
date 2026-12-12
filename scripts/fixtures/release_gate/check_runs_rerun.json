@@ -1,0 +1,262 @@
+{
+  "_comment": "Trimmed GET /repos/{repo}/check-suites/127336495832/check-runs?filter=all response: CI attempt 1 (one cancelled job) and attempt 2 (all success) share the suite. 'Resolve version' belongs to the publish workflow's suite. The Rust job entries are synthetic.",
+  "total_count": 16,
+  "check_runs": [
+    {
+      "id": 144212383046,
+      "name": "Build",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:34:09Z",
+      "completed_at": "2026-12-03T11:01:09Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144212383046"
+    },
+    {
+      "id": 144212380367,
+      "name": "Coverage",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:45:50Z",
+      "completed_at": "2026-12-03T10:52:51Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144212380367"
+    },
+    {
+      "id": 144212349750,
+      "name": "Resolve version",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:14:07Z",
+      "completed_at": "2026-12-03T10:14:12Z",
+      "check_suite": {
+        "id": 127336496915
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979714/job/144212349750"
+    },
+    {
+      "id": 144212300975,
+      "name": "Lint (detekt)",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:14:07Z",
+      "completed_at": "2026-12-03T10:17:02Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144212300975"
+    },
+    {
+      "id": 144212300100,
+      "name": "Rust core and Kotlin/Rust parity",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:14:05Z",
+      "completed_at": "2026-12-03T10:20:00Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/runs/144212300100"
+    },
+    {
+      "id": 144212299979,
+      "name": "API compatibility",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:27:15Z",
+      "completed_at": "2026-12-03T10:34:04Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144212299979"
+    },
+    {
+      "id": 144212299709,
+      "name": "Test",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:14:07Z",
+      "completed_at": "2026-12-03T10:27:13Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144212299709"
+    },
+    {
+      "id": 144212297194,
+      "name": "Face tracking foundation contracts",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T11:18:44Z",
+      "completed_at": "2026-12-03T11:57:30Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144212297194"
+    },
+    {
+      "id": 144174996467,
+      "name": "Lint (detekt)",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:14:07Z",
+      "completed_at": "2026-12-03T10:17:02Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144174996467"
+    },
+    {
+      "id": 144174996395,
+      "name": "Coverage",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:45:50Z",
+      "completed_at": "2026-12-03T10:52:51Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144174996395"
+    },
+    {
+      "id": 144174996330,
+      "name": "Face tracking foundation contracts",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "started_at": "2026-12-03T10:14:04Z",
+      "completed_at": "2026-12-03T10:45:32Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144174996330"
+    },
+    {
+      "id": 144174996311,
+      "name": "Test",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:14:07Z",
+      "completed_at": "2026-12-03T10:27:13Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144174996311"
+    },
+    {
+      "id": 144174996219,
+      "name": "Build",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:34:09Z",
+      "completed_at": "2026-12-03T11:01:09Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144174996219"
+    },
+    {
+      "id": 144174996201,
+      "name": "Resolve version",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:14:07Z",
+      "completed_at": "2026-12-03T10:14:12Z",
+      "check_suite": {
+        "id": 127336496915
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979714/job/144174996201"
+    },
+    {
+      "id": 144174996100,
+      "name": "Rust core and Kotlin/Rust parity",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:14:05Z",
+      "completed_at": "2026-12-03T10:20:00Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/runs/144174996100"
+    },
+    {
+      "id": 144174995935,
+      "name": "API compatibility",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-03T10:27:15Z",
+      "completed_at": "2026-12-03T10:34:04Z",
+      "check_suite": {
+        "id": 127336495832
+      },
+      "app": {
+        "slug": "github-actions"
+      },
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363/job/144174995935"
+    }
+  ]
+}

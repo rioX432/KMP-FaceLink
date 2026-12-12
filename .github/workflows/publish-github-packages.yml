@@ -5,6 +5,10 @@ name: Publish to GitHub Packages
 # XCFrameworks, and creates a matching GitHub Release with updated Package.swift
 # checksums. GitHub Packages is the sole Maven channel; SPM (Package.swift) is the
 # sole iOS channel. Maven Central / Gradle Plugin Portal publishing was removed.
+#
+# Nothing is published until the release gate (scripts/release_gate.py) has seen
+# every CI job succeed for this exact commit and confirmed the commit is still the
+# master head. Every later job checks out that same SHA. See docs/publishing.md.
 
 on:
   push:
@@ -16,10 +20,14 @@ on:
         description: "Explicit version to publish (e.g. 0.3.0). Leave empty to auto-resolve 0.<minor>.<UTC timestamp>."
         required: false
         default: ""
+      dry_run:
+        description: "Gate and build the release candidate only: no Maven packages, tag, release or Package.swift commit."
+        type: boolean
+        required: false
+        default: false
 
-permissions:
-  contents: write
-  packages: write
+# Least privilege: every job declares the scopes it needs.
+permissions: {}
 
 concurrency:
   group: publish-github-packages-${{ github.ref }}
@@ -30,14 +38,54 @@ env:
   JAVA_DISTRIBUTION: 'zulu'
 
 jobs:
+  # Runs concurrently with the CI workflow for the same push, so it polls (bounded)
+  # until CI finishes. Fails closed on missing, failed, skipped, cancelled, neutral,
+  # timed-out or superseded checks, and when master has moved past this commit with
+  # anything other than a Package.swift metadata commit.
+  release-gate:
+    name: Release gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Wait for successful CI checks on this exact commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_SHA: ${{ github.sha }}
+        run: >-
+          python3 scripts/release_gate.py
+          --sha "$GATE_SHA"
+          --ref "$GITHUB_REF"
+          --branch master
+          --workflow .github/workflows/ci.yml
+          --timeout-seconds 10200
+          --poll-seconds 60
+          --markdown-out "$GITHUB_STEP_SUMMARY"
+
   resolve-version:
     name: Resolve version
+    needs: release-gate
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.ver.outputs.version }}
       tag: ${{ steps.ver.outputs.tag }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-gate.outputs.sha }}
 
       - name: Resolve publish version
         id: ver
@@ -45,14 +93,29 @@ jobs:
         # The timestamp version takes MAJOR.MINOR from VERSION_NAME and replaces
         # the patch with a UTC YYYYMMDDHHMM stamp, so every master merge yields a
         # unique, immutable release version (no -SNAPSHOT, no 409 conflicts).
+        # An existing tag is never reused or moved: the run fails instead.
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           BASE_MM=$(grep '^VERSION_NAME=' gradle.properties | cut -d '=' -f2 | tr -d '[:space:]' | sed -E 's/\.[0-9]+$//')
-          INPUT="${{ inputs.version }}"
-          if [ -n "$INPUT" ]; then
-            VERSION="$INPUT"
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
           else
             TS=$(date -u +"%Y%m%d%H%M")
             VERSION="${BASE_MM}.${TS}"
+          fi
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version '$VERSION' is not MAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          # --exit-code: 0 = tag exists, 2 = no such tag, anything else = error.
+          set +e
+          git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null
+          status=$?
+          set -e
+          if [ "$status" -ne 2 ]; then
+            echo "::error::Tag v$VERSION already exists or could not be checked (git ls-remote exit $status)"
+            exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
@@ -60,14 +123,23 @@ jobs:
 
   publish-packages:
     name: Publish Maven packages
-    needs: resolve-version
+    # Publication starts only after the gate passed and every XCFramework built, so
+    # a failed candidate build cannot leave packages without a matching release.
+    needs: [release-gate, resolve-version, build-xcframeworks]
+    if: ${{ !inputs.dry_run }}
     # macOS is required: kmp-facelink-voice has iOS whisper.cpp cinterop, so
     # publishing the iOS klib publications needs macOS + the whisper setup script
     # and the Kotlin/Native toolchain.
     runs-on: macos-15
     timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-gate.outputs.sha }}
+          persist-credentials: false
 
       - uses: actions/setup-java@v5
         with:
@@ -98,9 +170,11 @@ jobs:
 
   build-xcframeworks:
     name: Build XCFrameworks
-    needs: resolve-version
+    needs: [release-gate, resolve-version]
     runs-on: macos-15
     timeout-minutes: 60
+    permissions:
+      contents: read
     strategy:
       matrix:
         module:
@@ -126,6 +200,9 @@ jobs:
             framework: KMPFaceLinkInteract
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-gate.outputs.sha }}
+          persist-credentials: false
 
       - uses: actions/setup-java@v5
         with:
@@ -158,9 +235,12 @@ jobs:
 
   create-release:
     name: Create GitHub Release
-    needs: [resolve-version, publish-packages, build-xcframeworks]
+    needs: [release-gate, resolve-version, publish-packages, build-xcframeworks]
+    if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}

@@ -8,6 +8,7 @@ This document describes how KMP-FaceLink is published to **GitHub Packages** (An
 
 Publishing is fully automated via GitHub Actions (`.github/workflows/publish-github-packages.yml`). **Every merge to `master`** triggers:
 
+0. **Release gate** — `scripts/release_gate.py` waits (bounded) for the CI workflow's `push` run on the same commit and passes only when every CI job succeeded for that exact SHA and the SHA is still the `master` head. See [Release gate](#release-gate).
 1. **Version resolution** — `0.<minor>.<UTC YYYYMMDDHHMM>` (MAJOR.MINOR from `VERSION_NAME`, patch replaced by a UTC timestamp). Each merge yields a unique, immutable version, so there are no `-SNAPSHOT` artifacts and no 409 conflicts.
 2. **GitHub Packages** — all publishable modules are published to `https://maven.pkg.github.com/rioX432/KMP-FaceLink`.
 3. **XCFramework builds** — each iOS-capable module is built into a release XCFramework and zipped.
@@ -37,11 +38,33 @@ Publishing is fully automated via GitHub Actions (`.github/workflows/publish-git
 
 The BOM (`kmp-facelink-bom`) is a `java-platform` module managing versions for all library modules. Android-only consumers can import it via `platform()`; **KMP consumers cannot use `platform()` in `commonMain.dependencies {}`** ([KT-58759](https://youtrack.jetbrains.com/issue/KT-58759)) and should use a version catalog with explicit `version.ref`. See [Quick Start Integration](quick-start-integration.md).
 
+## Release gate
+
+The publish workflow and CI both start on the same `master` push, so the first publish job, `Release gate`, polls the GitHub REST API until CI has finished (at most 170 minutes) and then decides for the exact commit SHA (`github.sha`):
+
+- **Required checks** are the job names declared in `.github/workflows/ci.yml` at that commit. Matrix jobs or expressions in job names are rejected because their check names cannot be known statically.
+- **Only the CI `push` run on `master`** counts. A `pull_request` run can report the same head SHA while it tested a different merge commit, so it is ignored. If several push runs exist, the newest one counts.
+- **Check runs are bound to that run's check suite.** A re-run keeps the suite; for each job name only the newest check run counts, so an older success cannot hide a newer failure and an older failure does not block a successful re-run.
+- **Every required job must conclude `success`.** Missing, `failure`, `skipped`, `cancelled`, `neutral`, `timed_out`, `action_required`, `stale` or unknown conclusions fail the gate, as does a run conclusion other than `success` or a run that does not finish within the wait budget.
+- **The SHA must still be the `master` head.** The only accepted difference is the publish workflow's own `Update Package.swift for v... [skip ci]` commits, which change nothing but `Package.swift`. If `master` moved on with any other change, the gate fails and the newer commit's own run publishes instead.
+- **The triggering ref must be `refs/heads/master`**, including for `workflow_dispatch`.
+
+Every later job checks out `needs.release-gate.outputs.sha`, never a branch name. Each job declares least-privilege token permissions (the workflow default is none): the gate reads `actions`, `checks` and `contents`; only `publish-packages` may write packages and only `create-release` may write contents. Maven publication starts only after the gate passed and every XCFramework built.
+
+`workflow_dispatch` has a `dry_run` input. A dry run runs the gate, resolves the version and builds the XCFrameworks, and skips Maven publication and release creation.
+
+Run the gate's tests with `python3 -m unittest scripts/test_release_gate.py`. They use trimmed recordings of real check-runs, workflow-runs and compare API responses under `scripts/fixtures/release_gate/`.
+
+**Current defaults (owner decisions, unchanged here):**
+
+- The workflow still triggers on every `master` push. Switching to manual or tag-driven publication is an owner decision.
+- The repository settings are not changed. Optionally, the owner can make the CI job names required status checks in `master` branch protection; the gate does not depend on it.
+
 ## CI Details
 
-- **Triggers**: push to `master`, or manual `workflow_dispatch` (optional explicit `version`).
+- **Triggers**: push to `master`, or manual `workflow_dispatch` (optional explicit `version`, optional `dry_run`). Both go through the release gate.
 - **Runner**: GitHub-hosted `macos-15` for the build jobs, with `scripts/setup-whisper-ios.sh`. macOS is required because `kmp-facelink-voice` has an iOS `whisper.cpp` cinterop, so the iOS klib publications cannot be built on Linux. Version resolution and release creation run on `ubuntu-latest`.
-- **Auth**: the built-in `GITHUB_TOKEN` (`permissions: packages: write` / `contents: write`), injected explicitly into the Gradle process as `GITHUB_TOKEN` / `GITHUB_ACTOR`.
+- **Auth**: the built-in `GITHUB_TOKEN` with per-job permissions (`packages: write` only for Maven publication, `contents: write` only for release creation), injected explicitly into the Gradle process as `GITHUB_TOKEN` / `GITHUB_ACTOR`.
 - **No signing**: GitHub Packages does not require GPG signatures, so no `Sign` tasks run and no `.asc` artifacts are produced.
 
 ### Why timestamp versions
@@ -52,7 +75,7 @@ GitHub Packages **rejects overwriting an already-published release version** of 
 
 ### Automatic (default)
 
-Merge a PR to `master`. The workflow publishes `0.<minor>.<timestamp>` to GitHub Packages, builds the XCFrameworks, and creates the matching GitHub Release. No manual steps.
+Merge a PR to `master`. Once CI is green for the merge commit, the workflow publishes `0.<minor>.<timestamp>` to GitHub Packages, builds the XCFrameworks, and creates the matching GitHub Release. No manual steps. If CI fails, or another merge lands before CI finishes, that commit is not published.
 
 ### Manual / named version
 
@@ -61,6 +84,7 @@ Merge a PR to `master`. The workflow publishes `0.<minor>.<timestamp>` to GitHub
    ```bash
    gh workflow run publish-github-packages.yml --ref master -f version=0.3.0
    ```
+   An existing tag for that version makes the run fail; tags are never moved. Add `-f dry_run=true` to gate and build without publishing anything.
 
 ### Verify
 

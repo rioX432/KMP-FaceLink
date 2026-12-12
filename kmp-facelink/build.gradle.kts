@@ -179,13 +179,20 @@ val validateReplayInput = tasks.register<Exec>("validateReplayInput") {
         listOf(canonical.get().asFile, receipt.get().asFile, file(output.get())).forEach { it.delete() }
         replayDir.get().asFile.mkdirs()
     }
-    commandLine(
-        "python3",
-        rootProject.layout.projectDirectory.file("tools/facelink_conformance/validate_replay_input.py").asFile.path,
-        rootProject.file(replayInput.orNull ?: throw GradleException("Pass -PreplayInput=<input.jsonl>")).path,
-        "--canonical-out", canonical.get().asFile.path,
-        "--receipt-out", receipt.get().asFile.path,
+    val validator = rootProject.layout.projectDirectory.file("tools/facelink_conformance/validate_replay_input.py")
+    // Resolved at execution time so configuring the task (tasks --all, IDE sync) works without -PreplayInput.
+    argumentProviders.add(
+        CommandLineArgumentProvider {
+            val input = replayInput.orNull ?: throw GradleException("Pass -PreplayInput=<input.jsonl>")
+            listOf(
+                validator.asFile.path,
+                rootProject.file(input).path,
+                "--canonical-out", canonical.get().asFile.path,
+                "--receipt-out", receipt.get().asFile.path,
+            )
+        },
     )
+    executable = "python3"
 }
 
 tasks.register<JavaExec>("experimentalReplay") {

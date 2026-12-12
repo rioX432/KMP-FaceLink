@@ -1,0 +1,666 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rioX432/KMP-FaceLink/tools/facelink_evaluation/schemas/protocol.schema.json",
+  "title": "facelink-evaluation-protocol/1",
+  "description": "Documentation copy. tools/facelink_evaluation/protocol.py is the authoritative validator; cross-field rules (task/event/score references, one score per event and metric, frozen status requiring a matching approval record) are enforced there only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "protocol_id",
+    "protocol_version",
+    "status",
+    "title",
+    "tasks",
+    "events",
+    "scores",
+    "missing_data",
+    "statistics",
+    "splits",
+    "authorization",
+    "reference_policy",
+    "identity_fields",
+    "runtime",
+    "evaluator_sha256",
+    "goals",
+    "stop_criteria"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "facelink-evaluation-protocol/1"
+    },
+    "protocol_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+    },
+    "protocol_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "frozen"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "description",
+          "channel",
+          "activation_threshold",
+          "match_tolerance_ms",
+          "positive_tasks",
+          "negative_tasks"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "channel": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+          },
+          "activation_threshold": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          "match_tolerance_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "positive_tasks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+            },
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "negative_tasks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "scores": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "event",
+          "metric",
+          "unit",
+          "numerator",
+          "denominator",
+          "aggregation",
+          "confidence_interval",
+          "breakdown"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "event": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "metric": {
+            "enum": [
+              "event_recall",
+              "false_activations_per_hour",
+              "onset_error_ms",
+              "offset_error_ms",
+              "availability"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "numerator": {
+            "type": "string"
+          },
+          "denominator": {
+            "type": "string"
+          },
+          "aggregation": {
+            "type": "string"
+          },
+          "confidence_interval": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
+                "const": "participant_cluster_percentile_bootstrap"
+              }
+            }
+          },
+          "breakdown": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "task"
+              ]
+            },
+            "uniqueItems": true
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "metric": {
+                "const": "event_recall"
+              },
+              "unit": {
+                "const": "fraction"
+              },
+              "numerator": {
+                "const": "matched_reference_events"
+              },
+              "denominator": {
+                "const": "scored_reference_events"
+              },
+              "aggregation": {
+                "enum": [
+                  "pooled_ratio",
+                  "participant_mean"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "metric": {
+                "const": "false_activations_per_hour"
+              },
+              "unit": {
+                "const": "activations_per_hour"
+              },
+              "numerator": {
+                "const": "false_activations"
+              },
+              "denominator": {
+                "const": "negative_exposure_hours"
+              },
+              "aggregation": {
+                "enum": [
+                  "pooled_ratio",
+                  "participant_mean"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "metric": {
+                "const": "onset_error_ms"
+              },
+              "unit": {
+                "const": "milliseconds"
+              },
+              "numerator": {
+                "const": "absolute_onset_error_ms"
+              },
+              "denominator": {
+                "const": "matched_event_pairs"
+              },
+              "aggregation": {
+                "enum": [
+                  "pooled_median_absolute",
+                  "participant_mean_of_median_absolute"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "metric": {
+                "const": "offset_error_ms"
+              },
+              "unit": {
+                "const": "milliseconds"
+              },
+              "numerator": {
+                "const": "absolute_offset_error_ms"
+              },
+              "denominator": {
+                "const": "matched_event_pairs"
+              },
+              "aggregation": {
+                "enum": [
+                  "pooled_median_absolute",
+                  "participant_mean_of_median_absolute"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "metric": {
+                "const": "availability"
+              },
+              "unit": {
+                "const": "fraction"
+              },
+              "numerator": {
+                "const": "estimate_available_ms"
+              },
+              "denominator": {
+                "const": "reference_eligible_ms"
+              },
+              "aggregation": {
+                "enum": [
+                  "pooled_ratio",
+                  "participant_mean"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "missing_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "estimate_unavailable_during_reference_event",
+        "negative_exposure",
+        "reference_unobservable",
+        "not_ready",
+        "censored_reference_events"
+      ],
+      "properties": {
+        "estimate_unavailable_during_reference_event": {
+          "enum": [
+            "count_as_miss",
+            "exclude_and_count"
+          ]
+        },
+        "negative_exposure": {
+          "enum": [
+            "estimate_observed",
+            "reference_eligible"
+          ]
+        },
+        "reference_unobservable": {
+          "enum": [
+            "exclude_and_report"
+          ]
+        },
+        "not_ready": {
+          "enum": [
+            "unavailable_reported_separately"
+          ]
+        },
+        "censored_reference_events": {
+          "enum": [
+            "exclude_and_report"
+          ]
+        }
+      }
+    },
+    "statistics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cluster_unit",
+        "interval",
+        "quantile_method",
+        "replicates",
+        "seed",
+        "confidence_level",
+        "minimum_independent_participants"
+      ],
+      "properties": {
+        "cluster_unit": {
+          "const": "participant"
+        },
+        "interval": {
+          "const": "percentile"
+        },
+        "quantile_method": {
+          "const": "hyndman_fan_type7"
+        },
+        "replicates": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 1000000
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "confidence_level": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "minimum_independent_participants": {
+          "type": "integer",
+          "minimum": 2
+        }
+      }
+    },
+    "splits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "disjoint_units",
+        "scored_split",
+        "calibration_takes_scored",
+        "frame_level_random_split",
+        "pilot_use"
+      ],
+      "properties": {
+        "disjoint_units": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "participant",
+              "session",
+              "device"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1,
+          "allOf": [
+            {
+              "contains": {
+                "const": "participant"
+              }
+            },
+            {
+              "contains": {
+                "const": "session"
+              }
+            }
+          ]
+        },
+        "scored_split": {
+          "const": "evaluation"
+        },
+        "calibration_takes_scored": {
+          "const": false
+        },
+        "frame_level_random_split": {
+          "const": false
+        },
+        "pilot_use": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "consent_versions",
+        "allowed_execution",
+        "max_retention_days",
+        "data_classes",
+        "authorized_private_requires_frozen_protocol",
+        "physical_participant_work_requires_separate_owner_authorization",
+        "raw_biometrics_in_git_or_hosted_ci"
+      ],
+      "properties": {
+        "consent_versions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "allowed_execution": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "local_only"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "max_retention_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 36500
+        },
+        "data_classes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "synthetic",
+              "authorized_private"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "authorized_private_requires_frozen_protocol": {
+          "const": true
+        },
+        "physical_participant_work_requires_separate_owner_authorization": {
+          "const": true
+        },
+        "raw_biometrics_in_git_or_hosted_ci": {
+          "const": false
+        }
+      }
+    },
+    "reference_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted_sources",
+        "arkit_is_ground_truth"
+      ],
+      "properties": {
+        "accepted_sources": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "synthetic_construction",
+              "independent_human_annotation",
+              "arkit_comparator"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "arkit_is_ground_truth": {
+          "const": false
+        }
+      }
+    },
+    "identity_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "allOf": [
+        {
+          "contains": {
+            "const": "configuration_sha256"
+          }
+        },
+        {
+          "contains": {
+            "const": "model_sha256"
+          }
+        },
+        {
+          "contains": {
+            "const": "preprocessing_id"
+          }
+        },
+        {
+          "contains": {
+            "const": "sdk_source_commit"
+          }
+        }
+      ]
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimum_python",
+        "third_party_dependencies"
+      ],
+      "properties": {
+        "minimum_python": {
+          "type": "string",
+          "pattern": "^3\\.(0|[1-9][0-9]?)$"
+        },
+        "third_party_dependencies": {
+          "type": "array",
+          "maxItems": 0
+        }
+      }
+    },
+    "evaluator_sha256": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "goals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "score",
+          "comparator",
+          "value",
+          "device_profile",
+          "binding"
+        ],
+        "properties": {
+          "score": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "comparator": {
+            "enum": [
+              ">=",
+              "<="
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "device_profile": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "binding": {
+            "const": false
+          }
+        }
+      }
+    },
+    "stop_criteria": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    }
+  },
+  "if": {
+    "properties": {
+      "status": {
+        "const": "frozen"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "evaluator_sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    }
+  }
+}

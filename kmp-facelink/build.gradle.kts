@@ -158,3 +158,80 @@ tasks.register<Test>("privateCheekPuffQualityCheck") {
     filter.includeTestsMatching("*CheekPuffContourFrozenRuleTest*")
     shouldRunAfter(standardJvmTest)
 }
+
+// Relative paths resolve against the repository root.
+// Usage: ./gradlew :kmp-facelink:experimentalReplay -PreplayInput=<input.jsonl> [-PreplayOutput=<out.jsonl>]
+//        [-PreplaySourceSha=<40 hex>]
+// The input is validated strictly by Python first; Kotlin only ever reads the canonical snapshot, and the
+// original-bytes SHA-256 from the validator's receipt is stamped into the output header.
+val replayDir = layout.buildDirectory.dir("experimental-replay")
+val replayInput = providers.gradleProperty("replayInput")
+val replayOverwrite = providers.gradleProperty("replayOverwrite").map { it == "true" }.orElse(false)
+
+val validateReplayInput = tasks.register<Exec>("validateReplayInput") {
+    group = "verification"
+    description = "Strictly validate a replay input and write its canonical snapshot and hash receipt"
+    val canonical = replayDir.map { it.file("canonical.jsonl") }
+    val receipt = replayDir.map { it.file("receipt.json") }
+    val output = providers.gradleProperty("replayOutput")
+        .orElse(replayDir.map { it.file("output.jsonl").asFile.path })
+    val overwrite = replayOverwrite
+    doFirst {
+        val inputFile = rootProject.file(replayInput.orNull ?: throw GradleException("Pass -PreplayInput=<input.jsonl>"))
+        val outputFile = file(output.get())
+        val intermediates = listOf(canonical.get().asFile, receipt.get().asFile)
+        // Refuse before deleting anything: the input, a previous report and the intermediates must stay intact.
+        if (inputFile.canonicalFile == outputFile.canonicalFile ||
+            intermediates.any { it.canonicalFile == outputFile.canonicalFile || it.canonicalFile == inputFile.canonicalFile }
+        ) {
+            throw GradleException("replayOutput must not resolve to the input or to a replay intermediate: $outputFile")
+        }
+        if (outputFile.exists() && !overwrite.get()) {
+            throw GradleException("$outputFile exists; pass -PreplayOverwrite=true to replace it")
+        }
+        // Only intermediates are cleared, so an invalid input can never leave a stale canonical snapshot behind.
+        intermediates.forEach { it.delete() }
+        replayDir.get().asFile.mkdirs()
+    }
+    val validator = rootProject.layout.projectDirectory.file("tools/facelink_conformance/validate_replay_input.py")
+    // Resolved at execution time so configuring the task (tasks --all, IDE sync) works without -PreplayInput.
+    argumentProviders.add(
+        CommandLineArgumentProvider {
+            val input = replayInput.orNull ?: throw GradleException("Pass -PreplayInput=<input.jsonl>")
+            listOf(
+                validator.asFile.path,
+                rootProject.file(input).path,
+                "--canonical-out", canonical.get().asFile.path,
+                "--receipt-out", receipt.get().asFile.path,
+            )
+        },
+    )
+    executable = "python3"
+}
+
+tasks.register<JavaExec>("experimentalReplay") {
+    group = "verification"
+    description = "Replay a validated canonical coefficient input through the experimental processor"
+    dependsOn(validateReplayInput, "jvmTestClasses")
+    classpath = standardJvmTest.get().classpath + files(standardJvmTest.get().testClassesDirs)
+    mainClass.set("io.github.kmpfacelink.ExperimentalReplayMainKt")
+    val canonical = replayDir.map { it.file("canonical.jsonl").asFile }
+    val receipt = replayDir.map { it.file("receipt.json").asFile }
+    val output = providers.gradleProperty("replayOutput")
+        .orElse(replayDir.map { it.file("output.jsonl").asFile.path })
+    val sourceSha = providers.gradleProperty("replaySourceSha").orElse(
+        providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.map { it.trim() },
+    )
+    argumentProviders.add(
+        CommandLineArgumentProvider {
+            @Suppress("UNCHECKED_CAST")
+            val parsed = groovy.json.JsonSlurper().parse(receipt.get()) as Map<String, Any?>
+            listOf(
+                canonical.get().path,
+                output.get(),
+                sourceSha.get(),
+                parsed.getValue("original_input_sha256") as String,
+            ) + if (replayOverwrite.get()) listOf("--overwrite") else emptyList()
+        },
+    )
+}

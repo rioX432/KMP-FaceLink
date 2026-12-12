@@ -1,0 +1,603 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:facelink:observation-output:1",
+  "title": "Synthetic replay output record",
+  "$defs": {
+    "context": {
+      "type": "object",
+      "properties": {
+        "source_session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "epoch_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "maxLength": 20,
+          "description": "UInt64 decimal; parser enforces <=18446744073709551615."
+        },
+        "source_processing_revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "maxLength": 20,
+          "description": "UInt64 decimal; parser enforces <=18446744073709551615."
+        },
+        "source_configuration_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "source_session_id",
+        "epoch_id",
+        "source_processing_revision",
+        "source_configuration_id"
+      ],
+      "additionalProperties": false
+    },
+    "shapes": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "eyeBlinkLeft",
+          "eyeLookDownLeft",
+          "eyeLookInLeft",
+          "eyeLookOutLeft",
+          "eyeLookUpLeft",
+          "eyeSquintLeft",
+          "eyeWideLeft",
+          "eyeBlinkRight",
+          "eyeLookDownRight",
+          "eyeLookInRight",
+          "eyeLookOutRight",
+          "eyeLookUpRight",
+          "eyeSquintRight",
+          "eyeWideRight",
+          "jawForward",
+          "jawLeft",
+          "jawRight",
+          "jawOpen",
+          "mouthClose",
+          "mouthFunnel",
+          "mouthPucker",
+          "mouthLeft",
+          "mouthRight",
+          "mouthSmileLeft",
+          "mouthSmileRight",
+          "mouthFrownLeft",
+          "mouthFrownRight",
+          "mouthDimpleLeft",
+          "mouthDimpleRight",
+          "mouthStretchLeft",
+          "mouthStretchRight",
+          "mouthRollLower",
+          "mouthRollUpper",
+          "mouthShrugLower",
+          "mouthShrugUpper",
+          "mouthPressLeft",
+          "mouthPressRight",
+          "mouthLowerDownLeft",
+          "mouthLowerDownRight",
+          "mouthUpperUpLeft",
+          "mouthUpperUpRight",
+          "browDownLeft",
+          "browDownRight",
+          "browInnerUp",
+          "browOuterUpLeft",
+          "browOuterUpRight",
+          "cheekPuff",
+          "cheekSquintLeft",
+          "cheekSquintRight",
+          "noseSneerLeft",
+          "noseSneerRight",
+          "tongueOut"
+        ]
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "alternative": {
+      "type": "object",
+      "properties": {
+        "producer_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "implementation_revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "semantic_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "semantic_intent": {
+          "enum": [
+            "CANONICAL_ALTERNATIVE_CANDIDATE",
+            "INDEPENDENT_OBSERVATION",
+            "UNRESOLVED"
+          ]
+        },
+        "proposed_target": {
+          "oneOf": [
+            {
+              "enum": [
+                "eyeBlinkLeft",
+                "eyeLookDownLeft",
+                "eyeLookInLeft",
+                "eyeLookOutLeft",
+                "eyeLookUpLeft",
+                "eyeSquintLeft",
+                "eyeWideLeft",
+                "eyeBlinkRight",
+                "eyeLookDownRight",
+                "eyeLookInRight",
+                "eyeLookOutRight",
+                "eyeLookUpRight",
+                "eyeSquintRight",
+                "eyeWideRight",
+                "jawForward",
+                "jawLeft",
+                "jawRight",
+                "jawOpen",
+                "mouthClose",
+                "mouthFunnel",
+                "mouthPucker",
+                "mouthLeft",
+                "mouthRight",
+                "mouthSmileLeft",
+                "mouthSmileRight",
+                "mouthFrownLeft",
+                "mouthFrownRight",
+                "mouthDimpleLeft",
+                "mouthDimpleRight",
+                "mouthStretchLeft",
+                "mouthStretchRight",
+                "mouthRollLower",
+                "mouthRollUpper",
+                "mouthShrugLower",
+                "mouthShrugUpper",
+                "mouthPressLeft",
+                "mouthPressRight",
+                "mouthLowerDownLeft",
+                "mouthLowerDownRight",
+                "mouthUpperUpLeft",
+                "mouthUpperUpRight",
+                "browDownLeft",
+                "browDownRight",
+                "browInnerUp",
+                "browOuterUpLeft",
+                "browOuterUpRight",
+                "cheekPuff",
+                "cheekSquintLeft",
+                "cheekSquintRight",
+                "noseSneerLeft",
+                "noseSneerRight",
+                "tongueOut"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "readiness": {
+          "enum": [
+            "READY",
+            "UNAVAILABLE",
+            "NOT_READY",
+            "REJECTED",
+            "MISSING_INPUT",
+            "RESET",
+            "DUPLICATE_INPUT",
+            "OUT_OF_ORDER_INPUT",
+            "NON_FINITE"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "producer_id",
+        "implementation_revision",
+        "semantic_id",
+        "semantic_intent",
+        "proposed_target",
+        "value",
+        "readiness",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "selection": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "enum": [
+            "eyeBlinkLeft",
+            "eyeLookDownLeft",
+            "eyeLookInLeft",
+            "eyeLookOutLeft",
+            "eyeLookUpLeft",
+            "eyeSquintLeft",
+            "eyeWideLeft",
+            "eyeBlinkRight",
+            "eyeLookDownRight",
+            "eyeLookInRight",
+            "eyeLookOutRight",
+            "eyeLookUpRight",
+            "eyeSquintRight",
+            "eyeWideRight",
+            "jawForward",
+            "jawLeft",
+            "jawRight",
+            "jawOpen",
+            "mouthClose",
+            "mouthFunnel",
+            "mouthPucker",
+            "mouthLeft",
+            "mouthRight",
+            "mouthSmileLeft",
+            "mouthSmileRight",
+            "mouthFrownLeft",
+            "mouthFrownRight",
+            "mouthDimpleLeft",
+            "mouthDimpleRight",
+            "mouthStretchLeft",
+            "mouthStretchRight",
+            "mouthRollLower",
+            "mouthRollUpper",
+            "mouthShrugLower",
+            "mouthShrugUpper",
+            "mouthPressLeft",
+            "mouthPressRight",
+            "mouthLowerDownLeft",
+            "mouthLowerDownRight",
+            "mouthUpperUpLeft",
+            "mouthUpperUpRight",
+            "browDownLeft",
+            "browDownRight",
+            "browInnerUp",
+            "browOuterUpLeft",
+            "browOuterUpRight",
+            "cheekPuff",
+            "cheekSquintLeft",
+            "cheekSquintRight",
+            "noseSneerLeft",
+            "noseSneerRight",
+            "tongueOut"
+          ]
+        },
+        "source": {
+          "enum": [
+            "ESTIMATOR",
+            "ALTERNATIVE",
+            "ABSENT"
+          ]
+        },
+        "producer_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mode": {
+          "oneOf": [
+            {
+              "enum": [
+                "REPLACE",
+                "MAX_WITH_ESTIMATOR",
+                "WEIGHTED_WITH_ESTIMATOR"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "target",
+        "source",
+        "producer_id",
+        "mode",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "receipt": {
+      "type": "object",
+      "properties": {
+        "configuration_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "BASELINE",
+            "SHADOW",
+            "SELECTED"
+          ]
+        },
+        "temporal_algorithm_id": {
+          "enum": [
+            "none/v1",
+            "kotlin-one-euro-legacy/f6c4d084",
+            "kotlin-category-aware-legacy/f6c4d084",
+            "timestamp-category-one-euro/v1"
+          ]
+        },
+        "profile_tag": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_processing_revision": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "maxLength": 20,
+              "description": "UInt64 decimal; parser enforces <=18446744073709551615."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dynamics_reset": {
+          "type": "boolean"
+        },
+        "processing_duration_ns": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "maxLength": 20,
+              "description": "Nonnegative Int64 milliseconds; parser enforces <=9223372036854775807."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timing_status": {
+          "enum": [
+            "NOT_MEASURED",
+            "MEASURED",
+            "CLOCK_REGRESSED"
+          ]
+        }
+      },
+      "required": [
+        "configuration_id",
+        "mode",
+        "temporal_algorithm_id",
+        "profile_tag",
+        "source_processing_revision",
+        "dynamics_reset",
+        "processing_duration_ns",
+        "timing_status"
+      ],
+      "additionalProperties": false
+    },
+    "header": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "header"
+        },
+        "schema_version": {
+          "const": "facelink-observation-output/1"
+        },
+        "fixture_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "implementation": {
+          "enum": [
+            "kotlin",
+            "rust"
+          ]
+        },
+        "implementation_source_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "input_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "supported_subset": {
+          "const": "COEFFICIENT_ESTIMATOR_CALIBRATION_TEMPORAL_V1"
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "fixture_id",
+        "run_id",
+        "implementation",
+        "implementation_source_sha",
+        "input_sha256",
+        "supported_subset"
+      ],
+      "additionalProperties": false
+    },
+    "frame": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "frame"
+        },
+        "observation_sequence": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "maxLength": 20,
+          "description": "UInt64 decimal; parser enforces <=18446744073709551615."
+        },
+        "input_context": {
+          "$ref": "#/$defs/context"
+        },
+        "timestamp_ms": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "maxLength": 20,
+          "description": "Nonnegative Int64 milliseconds; parser enforces <=9223372036854775807."
+        },
+        "status": {
+          "enum": [
+            "ACCEPTED",
+            "NO_FACE",
+            "REJECTED_INPUT"
+          ]
+        },
+        "rejection": {
+          "oneOf": [
+            {
+              "enum": [
+                "MALFORMED_NO_FACE",
+                "MISSING_CONTEXT",
+                "MISSING_PROVENANCE",
+                "MULTIPLE_FACES",
+                "PRIMARY_MISMATCH",
+                "CONTEXT_MISMATCH",
+                "UNKNOWN_GEOMETRY",
+                "INVALID_GEOMETRY",
+                "NON_RAW_INPUT",
+                "INTERPOLATED_INPUT",
+                "NON_FINITE_INPUT",
+                "OUT_OF_RANGE_INPUT",
+                "INVALID_TIMESTAMP",
+                "DUPLICATE_INPUT",
+                "OUT_OF_ORDER_INPUT",
+                "STALE_CONTEXT",
+                "SOURCE_SESSION_CHANGED",
+                "PROFILE_CONTEXT_MISMATCH"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimator": {
+          "$ref": "#/$defs/shapes"
+        },
+        "alternatives": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/alternative"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selected": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/shapes"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selection_provenance": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/selection"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trial": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/shapes"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/shapes"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "processing": {
+          "$ref": "#/$defs/receipt"
+        }
+      },
+      "required": [
+        "kind",
+        "observation_sequence",
+        "input_context",
+        "timestamp_ms",
+        "status",
+        "rejection",
+        "estimator",
+        "alternatives",
+        "selected",
+        "selection_provenance",
+        "trial",
+        "published",
+        "processing"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/header"
+    },
+    {
+      "$ref": "#/$defs/frame"
+    }
+  ]
+}

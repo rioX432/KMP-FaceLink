@@ -2,7 +2,6 @@ package io.github.kmpfacelink.internal.onnx
 
 import io.github.kmpfacelink.model.FaceLandmark
 import io.github.kmpfacelink.model.FaceTrackingData
-import io.github.kmpfacelink.model.TrackedFace
 import io.github.kmpfacelink.util.FaceLinkLogger
 import io.github.kmpfacelink.util.GazeEstimator
 import kotlinx.coroutines.delay
@@ -22,15 +21,17 @@ internal suspend fun OnnxFaceTracker.runTrackingLoop() {
     val cam = getCameraManager() ?: return
     val det = getDetector() ?: return
     val lm = getLandmarkInference() ?: return
-    val frameW = cam.frameWidth
-    val frameH = cam.frameHeight
+    val context = observationContext()
     val stats = InferenceLatencyStats()
 
     while (coroutineContext.isActive) {
         try {
             val frame = cam.grab() ?: continue
+            // Stamped as soon as the frame is in hand, before conversion and inference.
+            val acquiredAt = context.observe()
             val image = ImagePreprocessor.frameToBufferedImage(frame) ?: continue
-            processFrame(image, det, lm, frameW, frameH, stats)
+            // The converted image is what is inferred, so its size, not the camera's startup size, is the truth.
+            processFrame(image, context.snapshot(acquiredAt, image.width, image.height), det, lm, context, stats)
         } catch (expected: Exception) {
             if (expected is kotlinx.coroutines.CancellationException) throw expected
             FaceLinkLogger.w(TAG, "Frame processing error: ${expected.message}")
@@ -41,26 +42,26 @@ internal suspend fun OnnxFaceTracker.runTrackingLoop() {
 
 private suspend fun OnnxFaceTracker.processFrame(
     image: java.awt.image.BufferedImage,
+    snapshot: JvmObservationSnapshot,
     det: FaceDetector,
     lm: LandmarkInference,
-    frameW: Int,
-    frameH: Int,
+    context: JvmObservationContext,
     stats: InferenceLatencyStats,
 ) {
     val inferenceStart = System.nanoTime()
-    val detectionInput = ImagePreprocessor.preprocessForDetection(image, DETECTION_SIZE)
+    val detectionInput = ImagePreprocessor.preprocessForDetection(image, DETECTION_INPUT_SIZE)
 
     val detectStart = System.nanoTime()
-    val faces = det.detect(detectionInput, frameW, frameH)
+    val faces = det.detect(detectionInput, snapshot.imageWidth, snapshot.imageHeight)
     val detectNs = System.nanoTime() - detectStart
 
     if (faces.isEmpty()) {
-        emitTrackingData(FaceTrackingData.notTracking(System.currentTimeMillis()))
+        emitTrackingData(context.noFace(snapshot))
         return
     }
 
     val landmarkStart = System.nanoTime()
-    val trackingData = processDetectedFace(faces.first(), image, lm, frameW, frameH)
+    val trackingData = processDetectedFace(faces.first(), image, snapshot, lm, context)
     val landmarkNs = System.nanoTime() - landmarkStart
     val inferenceNs = System.nanoTime() - inferenceStart
 
@@ -71,38 +72,22 @@ private suspend fun OnnxFaceTracker.processFrame(
 private fun processDetectedFace(
     face: FaceBox,
     image: java.awt.image.BufferedImage,
+    snapshot: JvmObservationSnapshot,
     lm: LandmarkInference,
-    frameW: Int,
-    frameH: Int,
+    context: JvmObservationContext,
 ): FaceTrackingData {
-    val lmInput = ImagePreprocessor.preprocessForLandmark(image, face, LANDMARK_SIZE)
-    val result = lm.infer(lmInput, frameW, frameH)
-        ?: return FaceTrackingData.notTracking(System.currentTimeMillis())
+    val lmInput = ImagePreprocessor.preprocessForLandmark(image, face, LANDMARK_INPUT_SIZE)
+    val result = lm.infer(lmInput, snapshot.imageWidth, snapshot.imageHeight)
+        ?: return context.noFace(snapshot)
 
     val blendShapes = LandmarkToBlendShapeMapper.map(result.landmarks)
-    val headTransform = HeadPoseEstimator.estimate(result.landmarks)
-    val gazeData = GazeEstimator.estimate(blendShapes)
-    val faceLandmarks = toLandmarkList(result)
-
-    val trackedFace = TrackedFace(
-        faceIndex = 0,
+    return context.tracked(
+        snapshot = snapshot,
         blendShapes = blendShapes,
-        headTransform = headTransform,
-        gazeData = gazeData,
-        landmarks = faceLandmarks,
+        headTransform = HeadPoseEstimator.estimate(result.landmarks),
+        gazeData = GazeEstimator.estimate(blendShapes),
+        landmarks = toLandmarkList(result),
         confidence = face.confidence,
-    )
-
-    return FaceTrackingData(
-        blendShapes = blendShapes,
-        headTransform = headTransform,
-        gazeData = gazeData,
-        landmarks = faceLandmarks,
-        sourceImageWidth = frameW,
-        sourceImageHeight = frameH,
-        timestampMs = System.currentTimeMillis(),
-        isTracking = true,
-        faces = listOf(trackedFace),
     )
 }
 
@@ -116,6 +101,3 @@ private fun toLandmarkList(result: LandmarkResult): List<FaceLandmark> {
         )
     }
 }
-
-private const val DETECTION_SIZE = 224
-private const val LANDMARK_SIZE = 224

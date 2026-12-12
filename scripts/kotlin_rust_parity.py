@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Replay every shared parity fixture through the current Kotlin and Rust code and compare the fresh outputs.
+
+The committed `rust/crates/facelink-replay/tests/parity/*.kotlin.jsonl` references are Kotlin outputs from an
+earlier source revision. `cargo test` compares Rust against them, which catches Rust regressions but not a Kotlin
+change that was never regenerated. This script closes that gap. For each fixture it:
+
+1. runs the Kotlin `experimentalReplay` Gradle task on the fixture input at the current checkout;
+2. runs the `facelink-replay` Rust binary built from the same checkout;
+3. compares Kotlin against Rust with `compare_core_outputs.py` (abs 2e-6, rel 1e-5, never widened);
+4. compares the committed Kotlin reference against the fresh Kotlin output, so a stale reference fails too.
+
+A JSON summary with both implementations' source SHA, the toolchains and one row per fixture is written to
+`<out>/summary.json`. Exit status: 0 all fixtures match, 1 any mismatch or failed run, 2 setup error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Sequence
+
+ROOT = Path(__file__).resolve().parents[1]
+PARITY_DIR = ROOT / "rust/crates/facelink-replay/tests/parity"
+SHARED_INPUTS = ROOT / "kmp-facelink-cbridge/conformance/experimental/inputs"
+RUST_DIR = ROOT / "rust"
+COMPARATOR = ROOT / "tools/facelink_conformance/compare_core_outputs.py"
+REFERENCE_SUFFIX = ".kotlin.jsonl"
+_SHA1 = re.compile(r"^[0-9a-f]{40}$")
+
+
+class SetupError(Exception):
+    pass
+
+
+def fixtures() -> list[tuple[str, Path, Path]]:
+    """(name, input, committed Kotlin reference) for every committed reference, sorted by name."""
+    found = []
+    for reference in sorted(PARITY_DIR.glob(f"*{REFERENCE_SUFFIX}")):
+        name = reference.name[: -len(REFERENCE_SUFFIX)]
+        candidates = (PARITY_DIR / f"{name}.input.jsonl", SHARED_INPUTS / f"{name}.jsonl")
+        source = next((path for path in candidates if path.is_file()), None)
+        if source is None:
+            raise SetupError(f"no input for committed reference {reference.relative_to(ROOT)}")
+        found.append((name, source, reference))
+    if not found:
+        raise SetupError(f"no committed references under {PARITY_DIR.relative_to(ROOT)}")
+    return found
+
+
+def run(command: Sequence[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(list(command), cwd=cwd, text=True, capture_output=True, check=False)
+
+
+def head_sha() -> str:
+    result = run(["git", "rev-parse", "HEAD"], ROOT)
+    sha = result.stdout.strip()
+    if result.returncode != 0 or not _SHA1.match(sha):
+        raise SetupError(f"cannot read the checkout SHA: {result.stderr.strip()}")
+    return sha
+
+
+def version(command: Sequence[str], cwd: Path) -> str:
+    result = run(command, cwd)
+    return result.stdout.strip() if result.returncode == 0 else "unavailable"
+
+
+def build_rust() -> Path:
+    result = run(["cargo", "build", "--locked", "--release", "-p", "facelink-replay"], RUST_DIR)
+    if result.returncode != 0:
+        raise SetupError(f"cargo build failed:\n{result.stderr}")
+    binary = RUST_DIR / "target/release/facelink-replay"
+    if not binary.is_file():
+        raise SetupError(f"missing Rust binary {binary}")
+    return binary
+
+
+def compare(reference: Path, candidate: Path, report: Path) -> tuple[int, str]:
+    result = run([sys.executable, str(COMPARATOR), str(reference), str(candidate), "--report-out", str(report)], ROOT)
+    return result.returncode, (result.stdout + result.stderr).strip()
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--gradlew", default=str(ROOT / "gradlew"), help="Gradle wrapper to run")
+    parser.add_argument("--gradle-project-dir", type=Path, default=ROOT, help="Gradle build to run it in")
+    parser.add_argument("--replay-task", default=":kmp-facelink:experimentalReplay", help="Kotlin replay task path")
+    parser.add_argument("--out", type=Path, default=ROOT / "build/kotlin-rust-parity", help="output directory")
+    args = parser.parse_args(argv)
+
+    out: Path = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        sha = head_sha()
+        cases = fixtures()
+        binary = build_rust()
+    except SetupError as error:
+        print(f"kotlin_rust_parity: {error}", file=sys.stderr)
+        return 2
+
+    rows = []
+    for name, source, reference in cases:
+        kotlin_out, rust_out = out / f"{name}.kotlin.jsonl", out / f"{name}.rust.jsonl"
+        row: dict[str, object] = {"fixture": name, "input": str(source.relative_to(ROOT))}
+        kotlin = run(
+            [
+                args.gradlew, "--quiet", args.replay_task,
+                f"-PreplayInput={source.relative_to(ROOT)}",
+                f"-PreplayOutput={kotlin_out}",
+                f"-PreplaySourceSha={sha}",
+                "-PreplayOverwrite=true",
+            ],
+            args.gradle_project_dir,
+        )
+        rust = run([str(binary), "--overwrite", str(source), str(rust_out), sha], ROOT)
+        if kotlin.returncode != 0 or rust.returncode != 0:
+            row["status"] = "RUN_FAILED"
+            row["detail"] = (kotlin.stderr if kotlin.returncode else rust.stderr).strip()[-2000:]
+            rows.append(row)
+            continue
+        parity_code, parity_text = compare(kotlin_out, rust_out, out / f"{name}.kotlin-vs-rust.json")
+        drift_code, drift_text = compare(reference, kotlin_out, out / f"{name}.committed-vs-kotlin.json")
+        row["kotlin_vs_rust"] = "MATCH" if parity_code == 0 else f"MISMATCH({parity_code})"
+        row["committed_vs_kotlin"] = "MATCH" if drift_code == 0 else f"MISMATCH({drift_code})"
+        row["status"] = "PASS" if parity_code == 0 and drift_code == 0 else "FAIL"
+        if row["status"] != "PASS":
+            failing = [(parity_code, f"kotlin vs rust: {parity_text}"), (drift_code, f"committed vs kotlin: {drift_text}")]
+            row["detail"] = "\n".join(text for code, text in failing if code != 0)[-2000:]
+        rows.append(row)
+
+    summary = {
+        "source_sha": sha,
+        "rustc": version(["rustc", "--version"], RUST_DIR),
+        "cargo": version(["cargo", "--version"], RUST_DIR),
+        "fixtures": rows,
+        "passed": all(row["status"] == "PASS" for row in rows),
+    }
+    (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    for row in rows:
+        print(f"{row['status']:<10} {row['fixture']}")
+        if "detail" in row:
+            print(f"           {row['detail']}")
+    print(f"{sum(row['status'] == 'PASS' for row in rows)}/{len(rows)} fixtures match at {sha}")
+    return 0 if summary["passed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

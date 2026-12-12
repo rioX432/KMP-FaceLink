@@ -222,6 +222,173 @@ public final class io/github/kmpfacelink/api/TrackingState : java/lang/Enum {
 	public static fun values ()[Lio/github/kmpfacelink/api/TrackingState;
 }
 
+public final class io/github/kmpfacelink/calibration/PersonalFaceCalibration {
+	public static final field Companion Lio/github/kmpfacelink/calibration/PersonalFaceCalibration$Companion;
+	public synthetic fun <init> (Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationContext;Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationSource;Ljava/util/Map;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun producersFor (Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationContext;)Ljava/util/List;
+}
+
+public final class io/github/kmpfacelink/calibration/PersonalFaceCalibration$Companion {
+	public final fun fit (Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationContext;Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationSource;Ljava/util/List;Ljava/util/Map;J)Lio/github/kmpfacelink/calibration/PersonalFaceCalibration;
+}
+
+public final class io/github/kmpfacelink/calibration/PersonalFaceCalibrationContext {
+	public synthetic fun <init> (Lio/github/kmpfacelink/model/ParticipantEnrollmentBinding;Lio/github/kmpfacelink/model/TrackingContextEpoch;JLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lio/github/kmpfacelink/model/ParticipantEnrollmentBinding;
+	public final fun component2 ()Lio/github/kmpfacelink/model/TrackingContextEpoch;
+	public final fun component3-s-VKNKU ()J
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy-HFZJxNs (Lio/github/kmpfacelink/model/ParticipantEnrollmentBinding;Lio/github/kmpfacelink/model/TrackingContextEpoch;JLjava/lang/String;)Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationContext;
+	public static synthetic fun copy-HFZJxNs$default (Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationContext;Lio/github/kmpfacelink/model/ParticipantEnrollmentBinding;Lio/github/kmpfacelink/model/TrackingContextEpoch;JLjava/lang/String;ILjava/lang/Object;)Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationContext;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnrollment ()Lio/github/kmpfacelink/model/ParticipantEnrollmentBinding;
+	public final fun getEpoch ()Lio/github/kmpfacelink/model/TrackingContextEpoch;
+	public final fun getPreprocessingId ()Ljava/lang/String;
+	public final fun getProcessingRevision-s-VKNKU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/kmpfacelink/calibration/PersonalFaceCalibrationSource : java/lang/Enum {
+	public static final field ESTIMATOR Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationSource;
+	public static final field MEDIAPIPE_APERTURE Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationSource;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationSource;
+	public static fun values ()[Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationSource;
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalCalibrationInputKt {
+	public static final fun calibrationInputOrNull (Lio/github/kmpfacelink/experimental/ExperimentalFacePacket;)Lio/github/kmpfacelink/model/CandidateObservationInput;
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalFaceFlowKt {
+	public static final fun experimentalFacePackets (Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalFacePacket {
+	public final fun getCandidateReceipt ()Lio/github/kmpfacelink/model/CandidateObservationReceipt;
+	public final fun getObservationSequence-s-VKNKU ()J
+	public final fun getProcessedBlendShapes ()Ljava/util/Map;
+	public final fun getProcessing ()Lio/github/kmpfacelink/experimental/ExperimentalProcessingReceipt;
+	public final fun getPublishedBlendShapes ()Ljava/util/Map;
+	public final fun getRaw ()Lio/github/kmpfacelink/model/FaceTrackingData;
+	public final fun getRejection ()Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public final fun getStatus ()Lio/github/kmpfacelink/experimental/ExperimentalPacketStatus;
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalFaceProcessingConfig {
+	public fun <init> (Ljava/lang/String;Lio/github/kmpfacelink/experimental/ExperimentalProcessingMode;Lio/github/kmpfacelink/model/CandidateSelectionPolicy;Lio/github/kmpfacelink/experimental/ExperimentalTemporalConfig;Lio/github/kmpfacelink/experimental/ExperimentalPersonalBinding;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Lio/github/kmpfacelink/experimental/ExperimentalProcessingMode;Lio/github/kmpfacelink/model/CandidateSelectionPolicy;Lio/github/kmpfacelink/experimental/ExperimentalTemporalConfig;Lio/github/kmpfacelink/experimental/ExperimentalPersonalBinding;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConfigurationId ()Ljava/lang/String;
+	public final fun getMode ()Lio/github/kmpfacelink/experimental/ExperimentalProcessingMode;
+	public final fun getPersonalBinding ()Lio/github/kmpfacelink/experimental/ExperimentalPersonalBinding;
+	public final fun getSelectionPolicy ()Lio/github/kmpfacelink/model/CandidateSelectionPolicy;
+	public final fun getTemporal ()Lio/github/kmpfacelink/experimental/ExperimentalTemporalConfig;
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalFaceProcessor {
+	public fun <init> (Lio/github/kmpfacelink/experimental/ExperimentalFaceProcessingConfig;Lio/github/kmpfacelink/experimental/ExperimentalProcessingClock;)V
+	public synthetic fun <init> (Lio/github/kmpfacelink/experimental/ExperimentalFaceProcessingConfig;Lio/github/kmpfacelink/experimental/ExperimentalProcessingClock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun process (Lio/github/kmpfacelink/model/FaceTrackingData;)Lio/github/kmpfacelink/experimental/ExperimentalFacePacket;
+	public final fun resetDynamics ()V
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalFaceProjectionKt {
+	public static final fun toExperimentalTrackingData (Lio/github/kmpfacelink/experimental/ExperimentalFacePacket;)Lio/github/kmpfacelink/model/FaceTrackingData;
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalInputRejection : java/lang/Enum {
+	public static final field CONTEXT_MISMATCH Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field DUPLICATE_INPUT Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field INTERPOLATED_INPUT Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field INVALID_GEOMETRY Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field INVALID_TIMESTAMP Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field MALFORMED_NO_FACE Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field MISSING_CONTEXT Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field MISSING_PROVENANCE Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field MULTIPLE_FACES Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field NON_FINITE_INPUT Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field NON_RAW_INPUT Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field OUT_OF_ORDER_INPUT Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field OUT_OF_RANGE_INPUT Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field PRIMARY_MISMATCH Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field PROFILE_CONTEXT_MISMATCH Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field SOURCE_SESSION_CHANGED Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field STALE_CONTEXT Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static final field UNKNOWN_GEOMETRY Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+	public static fun values ()[Lio/github/kmpfacelink/experimental/ExperimentalInputRejection;
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalPacketStatus : java/lang/Enum {
+	public static final field ACCEPTED Lio/github/kmpfacelink/experimental/ExperimentalPacketStatus;
+	public static final field NO_FACE Lio/github/kmpfacelink/experimental/ExperimentalPacketStatus;
+	public static final field REJECTED_INPUT Lio/github/kmpfacelink/experimental/ExperimentalPacketStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/kmpfacelink/experimental/ExperimentalPacketStatus;
+	public static fun values ()[Lio/github/kmpfacelink/experimental/ExperimentalPacketStatus;
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalPersonalBinding {
+	public fun <init> (Ljava/lang/String;Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationContext;Lio/github/kmpfacelink/calibration/PersonalFaceCalibration;)V
+	public final fun getContext ()Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationContext;
+	public final fun getProfile ()Lio/github/kmpfacelink/calibration/PersonalFaceCalibration;
+	public final fun getProfileTag ()Ljava/lang/String;
+}
+
+public abstract interface class io/github/kmpfacelink/experimental/ExperimentalProcessingClock {
+	public abstract fun nowNanos ()J
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalProcessingMode : java/lang/Enum {
+	public static final field BASELINE Lio/github/kmpfacelink/experimental/ExperimentalProcessingMode;
+	public static final field SELECTED Lio/github/kmpfacelink/experimental/ExperimentalProcessingMode;
+	public static final field SHADOW Lio/github/kmpfacelink/experimental/ExperimentalProcessingMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/kmpfacelink/experimental/ExperimentalProcessingMode;
+	public static fun values ()[Lio/github/kmpfacelink/experimental/ExperimentalProcessingMode;
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalProcessingReceipt {
+	public final fun getConfigurationId ()Ljava/lang/String;
+	public final fun getDynamicsReset ()Z
+	public final fun getMode ()Lio/github/kmpfacelink/experimental/ExperimentalProcessingMode;
+	public final fun getProcessingDurationNs ()Ljava/lang/Long;
+	public final fun getProfileTag ()Ljava/lang/String;
+	public final fun getSourceProcessingRevision-6VbMDqA ()Lkotlin/ULong;
+	public final fun getTemporalAlgorithmId ()Ljava/lang/String;
+	public final fun getTimingStatus ()Lio/github/kmpfacelink/experimental/ExperimentalTimingStatus;
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm : java/lang/Enum {
+	public static final field LEGACY_CATEGORY_AWARE Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
+	public static final field LEGACY_ONE_EURO Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
+	public static final field NONE Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
+	public static final field TIMESTAMP_CATEGORY_V1 Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
+	public static fun values ()[Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalTemporalConfig {
+	public fun <init> (Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;Lio/github/kmpfacelink/model/SmoothingConfig$OneEuro;Lio/github/kmpfacelink/model/SmoothingConfig$CategoryAware;J)V
+	public synthetic fun <init> (Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;Lio/github/kmpfacelink/model/SmoothingConfig$OneEuro;Lio/github/kmpfacelink/model/SmoothingConfig$CategoryAware;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAlgorithm ()Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
+	public final fun getCategories ()Lio/github/kmpfacelink/model/SmoothingConfig$CategoryAware;
+	public final fun getOneEuro ()Lio/github/kmpfacelink/model/SmoothingConfig$OneEuro;
+	public final fun getResetGapMs ()J
+}
+
+public final class io/github/kmpfacelink/experimental/ExperimentalTimingStatus : java/lang/Enum {
+	public static final field CLOCK_REGRESSED Lio/github/kmpfacelink/experimental/ExperimentalTimingStatus;
+	public static final field MEASURED Lio/github/kmpfacelink/experimental/ExperimentalTimingStatus;
+	public static final field NOT_MEASURED Lio/github/kmpfacelink/experimental/ExperimentalTimingStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/kmpfacelink/experimental/ExperimentalTimingStatus;
+	public static fun values ()[Lio/github/kmpfacelink/experimental/ExperimentalTimingStatus;
+}
+
 public final class io/github/kmpfacelink/model/AlternativeSignalObservation {
 	public fun <init> (Ljava/lang/String;FLio/github/kmpfacelink/model/BlendShape;)V
 	public final fun getProducerId ()Ljava/lang/String;
@@ -644,6 +811,19 @@ public final class io/github/kmpfacelink/model/CameraFacing : java/lang/Enum {
 	public static fun values ()[Lio/github/kmpfacelink/model/CameraFacing;
 }
 
+public final class io/github/kmpfacelink/model/CandidateImageGeometry {
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lio/github/kmpfacelink/model/CandidateImageGeometry;
+	public static synthetic fun copy$default (Lio/github/kmpfacelink/model/CandidateImageGeometry;IIILjava/lang/Object;)Lio/github/kmpfacelink/model/CandidateImageGeometry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()I
+	public final fun getWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class io/github/kmpfacelink/model/CandidateInputIdentity {
 	public synthetic fun <init> (JJIJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getContextEpochId-s-VKNKU ()J
@@ -666,11 +846,13 @@ public final class io/github/kmpfacelink/model/CandidateObservation {
 }
 
 public final class io/github/kmpfacelink/model/CandidateObservationInput {
+	public fun <init> (Lio/github/kmpfacelink/model/CandidateInputIdentity;Ljava/util/Map;)V
 	public fun <init> (Lio/github/kmpfacelink/model/CandidateInputIdentity;Ljava/util/Map;Ljava/util/List;II)V
 	public fun <init> (Lio/github/kmpfacelink/model/CandidateInputIdentity;Ljava/util/Map;Ljava/util/List;IILjava/util/Map;)V
 	public final fun getEstimator ()Ljava/util/Map;
 	public final fun getFeaturePlanes ()Ljava/util/Map;
 	public final fun getIdentity ()Lio/github/kmpfacelink/model/CandidateInputIdentity;
+	public final fun getImageGeometry ()Lio/github/kmpfacelink/model/DimensionValue;
 	public final fun getLandmarks ()Ljava/util/List;
 	public final fun getSourceImageHeight ()I
 	public final fun getSourceImageWidth ()I

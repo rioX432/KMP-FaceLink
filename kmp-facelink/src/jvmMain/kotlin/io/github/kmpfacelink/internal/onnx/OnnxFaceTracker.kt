@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
  */
 internal class OnnxFaceTracker(
     private val config: FaceTrackerConfig,
+    private val clock: JvmMonotonicClock = JvmMonotonicClock.System,
 ) : FaceTracker {
 
     private val _trackingData = MutableSharedFlow<FaceTrackingData>(replay = 1)
@@ -46,6 +47,9 @@ internal class OnnxFaceTracker(
     private var released = false
 
     private val modelLoader = OnnxModelLoader()
+
+    /** Created on first use: resolving the runtime version loads ONNX Runtime's native library. */
+    private val observationContext: JvmObservationContext by lazy { JvmObservationContext(clock) }
     private var cameraManager: JavaCvCameraManager? = null
     private var detector: FaceDetector? = null
     private var landmarkInference: LandmarkInference? = null
@@ -147,6 +151,7 @@ internal class OnnxFaceTracker(
 
     // ── Accessors for the TrackingLoop extension function ──
 
+    fun observationContext(): JvmObservationContext = observationContext
     fun getCameraManager(): JavaCvCameraManager? = cameraManager
     fun getDetector(): FaceDetector? = detector
     fun getLandmarkInference(): LandmarkInference? = landmarkInference

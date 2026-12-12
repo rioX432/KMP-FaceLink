@@ -10,6 +10,10 @@ kotlin {
         namespace = "io.github.kmpfacelink.sample.shared"
         compileSdk = 35
         minSdk = 24
+
+        withHostTestBuilder {}.configure {
+            isReturnDefaultValues = true
+        }
     }
 
     listOf(
@@ -33,10 +37,12 @@ kotlin {
             implementation(project(":kmp-facelink-ifm"))
             api(project(":kmp-facelink-interact"))
             api(project(":kmp-facelink-actions"))
+            implementation(libs.kotlinx.coroutines.core)
         }
 
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
 
         androidMain.dependencies {

@@ -14,7 +14,9 @@ internal class SubmittedFrameContextStore {
 
     @Synchronized
     fun record(timestampMs: Long, context: SubmittedFrameContext) {
-        check(contexts.put(timestampMs, context) == null) { "Duplicate in-flight timestamp: $timestampMs" }
+        // put() would replace the original context before the check could reject the duplicate.
+        check(!contexts.containsKey(timestampMs)) { "Duplicate in-flight timestamp: $timestampMs" }
+        contexts[timestampMs] = context
     }
 
     @Synchronized

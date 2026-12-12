@@ -11,6 +11,7 @@ import io.github.kmpfacelink.api.FaceTracker
 import io.github.kmpfacelink.api.PlatformContext
 import io.github.kmpfacelink.api.TrackingState
 import io.github.kmpfacelink.model.CameraFacing
+import io.github.kmpfacelink.model.DimensionValue
 import io.github.kmpfacelink.model.FaceTrackerConfig
 import io.github.kmpfacelink.model.FaceTrackingData
 import io.github.kmpfacelink.model.InferenceRunningMode
@@ -148,14 +149,9 @@ internal class MediaPipeFaceTracker(
             }
             val modelHash = modelAssetSha256(platformContext, config.modelAssetPath)
             val created = FaceLandmarkerFactory.create(platformContext, config, ::onFaceLandmarkerResult)
-            pipelineLock.withLock {
-                faceLandmarker = created.landmarker
-                resolvedDelegate = created.resolvedDelegate
-                modelSha256 = modelHash
-                rotateEpochLocked(currentAnalysisWidth, currentAnalysisHeight, isFrontCamera)
-            }
+            if (!adoptLandmarker(created, modelHash)) return
             startCamera()
-            pipelineLock.withLock { transitionToTracking() }
+            if (!enterTrackingUnlessReleased()) return
             startQualityPolicyCollection()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -166,6 +162,36 @@ internal class MediaPipeFaceTracker(
             setError(e.message ?: e.toString())
             throw e
         }
+    }
+
+    /**
+     * Installs a freshly created landmarker unless [release] ran while it was being created, in which case the
+     * landmarker is closed instead so it cannot outlive the tracker.
+     */
+    private fun adoptLandmarker(created: FaceLandmarkerFactory.Created, modelHash: String): Boolean {
+        val adopted = pipelineLock.withLock {
+            if (isReleased()) return@withLock false
+            faceLandmarker = created.landmarker
+            resolvedDelegate = created.resolvedDelegate
+            modelSha256 = modelHash
+            rotateEpochLocked(currentAnalysisWidth, currentAnalysisHeight, isFrontCamera)
+            true
+        }
+        if (!adopted) created.landmarker.close()
+        return adopted
+    }
+
+    /**
+     * Moves to TRACKING after the camera started. If [release] ran while [startCamera] was suspended, the camera is
+     * unbound again (binding may have finished after release unbound it) so a released tracker never keeps it running.
+     */
+    private fun enterTrackingUnlessReleased(): Boolean = pipelineLock.withLock {
+        if (isReleased()) {
+            cameraManager?.unbindAll()
+            return@withLock false
+        }
+        transitionToTracking()
+        true
     }
 
     override suspend fun stop() {
@@ -361,8 +387,8 @@ internal class MediaPipeFaceTracker(
             headTransform = primaryHeadTransform,
             gazeData = GazeEstimator.estimate(processedPrimary.blendShapes),
             landmarks = primaryLandmarks,
-            sourceImageWidth = cameraPipeline.lastImageWidth,
-            sourceImageHeight = cameraPipeline.lastImageHeight,
+            sourceImageWidth = submittedInputSize(epoch.inputWidth),
+            sourceImageHeight = submittedInputSize(epoch.inputHeight),
             timestampMs = timestampMs,
             isTracking = true,
             faces = faces,
@@ -572,3 +598,10 @@ internal class MediaPipeFaceTracker(
         private const val TAG = "MediaPipeFaceTracker"
     }
 }
+
+/**
+ * Input dimension recorded when the frame was submitted. The camera's latest size may already have
+ * changed by callback time, so it is never consulted; an unrecorded dimension stays 0 (unknown).
+ */
+internal fun submittedInputSize(dimension: DimensionValue<Int>): Int =
+    (dimension as? DimensionValue.Known)?.value ?: 0

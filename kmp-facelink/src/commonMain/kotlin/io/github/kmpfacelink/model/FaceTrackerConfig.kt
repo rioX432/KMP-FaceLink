@@ -1,5 +1,7 @@
 package io.github.kmpfacelink.model
 
+import io.github.kmpfacelink.util.NEURO_HIDDEN_SIZE
+
 /**
  * Per-session calibration configuration.
  *
@@ -418,7 +420,8 @@ public sealed class SmoothingConfig {
      * See docs/research/neuro-predictor-smoothing.md for the research background.
      *
      * @param windowSize Number of past frames in the lookback buffer. Total input to the
-     *        network is windowSize + 1 (including the current frame). Default: 8.
+     *        network is windowSize + 1 (including the current frame). Default: 8. Must be between
+     *        [MIN_NEURO_WINDOW_SIZE] and 31 (the hidden layer has 32 units, one per input frame).
      */
     public data class NeuroPredictive(
         val windowSize: Int = DEFAULT_NEURO_WINDOW_SIZE,
@@ -426,6 +429,11 @@ public sealed class SmoothingConfig {
         init {
             require(windowSize >= MIN_NEURO_WINDOW_SIZE) {
                 "windowSize must be >= $MIN_NEURO_WINDOW_SIZE, was $windowSize"
+            }
+            // The default weights pass each of the windowSize + 1 inputs through its own hidden unit,
+            // so the window cannot exceed the fixed hidden layer width.
+            require(windowSize <= MAX_NEURO_WINDOW_SIZE) {
+                "windowSize must be <= $MAX_NEURO_WINDOW_SIZE, was $windowSize"
             }
         }
 
@@ -435,6 +443,9 @@ public sealed class SmoothingConfig {
 
             /** Minimum lookback window size. */
             public const val MIN_NEURO_WINDOW_SIZE: Int = 2
+
+            /** Maximum lookback window size: windowSize + 1 inputs must fit the hidden layer width. */
+            internal const val MAX_NEURO_WINDOW_SIZE: Int = NEURO_HIDDEN_SIZE - 1
         }
     }
 

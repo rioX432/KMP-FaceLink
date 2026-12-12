@@ -48,7 +48,6 @@ verifier itself), because those are history or this inventory.
 | `:kmp-facelink` | `core-tracking` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLink` |
 | `:kmp-facelink-avatar` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkAvatar` |
 | `:kmp-facelink-recording` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework (SwiftPM `KMPFaceLinkRecording` from the next release) |
-| `:kmp-facelink-actions` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkActions` |
 | `:kmp-facelink-networking` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkNetworking` |
 | `:kmp-facelink-vmc` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkVMC` |
 | `:kmp-facelink-ifm` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkIFM` |
@@ -125,7 +124,6 @@ table and are listed under [Removed modules](#removed-modules).
 
 | Candidate | Prerequisites | Surfaces it owns beyond its directory |
 | --- | --- | --- |
-| `kmp-facelink-actions` | Pipeline removed (done); recording/playback extracted and callers migrated (#974, done) | Android Actions screen; `iosApp/FaceLink/ActionsTrackingView.swift` (already excluded); `sampleShared` dependency |
 | `kmp-facelink-interact` | Actions removed (actions has a public `api` dependency on it) | `sampleShared` `InteractDemoScreen.kt` and dependency |
 
 Each deletion PR also updates, in the same change: `settings.gradle.kts`, `publishableModules`,
@@ -143,6 +141,7 @@ generated `Package.swift` changes on the next release; validate it against that 
 | `kmp-facelink-pipeline` | #975 S03 | `com.anotherball:kmp-facelink-pipeline`, Swift `KMPFaceLinkPipeline`, package `io.github.kmpfacelink.pipeline` | None |
 | `kmp-facelink-llm` | #976 S04 | `com.anotherball:kmp-facelink-llm`, Swift `KMPFaceLinkLlm`, package `io.github.kmpfacelink.llm` | None |
 | `kmp-facelink-voice` | #977 S05 | `com.anotherball:kmp-facelink-voice`, Swift `KMPFaceLinkVoice`, package `io.github.kmpfacelink.voice` | None (static VRM visemes stay in `kmp-facelink-avatar`) |
+| `kmp-facelink-actions` | #978 S06 | `com.anotherball:kmp-facelink-actions`, Swift `KMPFaceLinkActions`, package `io.github.kmpfacelink.actions` | Recording/playback: `kmp-facelink-recording` (#974 S02); none for triggers and emotions |
 
 The verifier fails when a removed module is still included, still has tracked files, or is named by
 a tracked file outside its `historicalReferences` in the JSON (each with a reason). The committed
@@ -220,6 +219,29 @@ Unchanged: the static VRM viseme mappings (`VrmVisemeMappings`, `VrmParameterMap
 `kmp-facelink-avatar` (protected contract `avatar-static-mouth-mappings`), the capture module and
 its run authorization, the `INTERNET` permission (used by the sample's protocol output) and the
 networking module, which VMC and iFacialMocap use.
+
+### #978 S06 — `kmp-facelink-actions` removed
+
+Deleted `kmp-facelink-actions/` (action system, built-in and stream triggers, emotion classifier,
+tests and klib API dump) and `iosApp/FaceLink/ActionsTrackingView.swift` with its `project.yml`
+exclusion (never compiled, so `project.pbxproj` is unchanged), plus the module's entries in
+settings, publication, POM, Dokka, detekt, the dependency allowlist and `AGENTS.md` tree, the BOM,
+the XCFramework matrix, `CANONICAL_ORDER`, CI task lists and the module tables and API guides.
+
+Consumers moved to `kmp-facelink-recording`: the Android Actions screen became a recording-only
+screen (`RecordingTrackingScreen.kt`, `RecordingTrackingStateHolder.kt`, `RecordingComponents.kt`)
+under a new `RECORDING` mode in the Android and shared `TrackingMode` enums, the home card and
+`maestro/mode_switch.yaml`; it records and summarises an in-memory session exactly as before, without
+the emotion bars and trigger LEDs. `sampleShared` dropped its `api` dependency, and the INTERACT demo
+lost its action feed (it keeps the mock event log until S07). The `FaceTracker` KDoc, `api-overview`
+and `llms-full.txt` now show recording and core `HandGesture` reactions instead of `ActionSystem`;
+`scripts/verify-sdk-documentation.py` requires the recording example and rejects `ActionSystem` in
+the API overview, and its guards about the actions Wasm target were dropped with the module. The
+current Wasm research note no longer names the module. `docs/extension-strategy.md` is marked as a
+historical proposal.
+
+Unchanged: core hand gesture classification (`HandGesture`, `TrackedHand.gesture`), blend shapes
+including `CHEEK_PUFF`, the avatar mappings and `kmp-facelink-interact`, which S07 removes.
 
 ## Consumer search (2026-12-12)
 

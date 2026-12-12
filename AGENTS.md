@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents working with this repository.
 
 ## Project Overview
 
-KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking. It wraps MediaPipe (Android) and ARKit/Vision (iOS) into shared Kotlin interfaces, with extension modules for avatar mapping, recording, and actions.
+KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking. It wraps MediaPipe (Android) and ARKit/Vision (iOS) into shared Kotlin interfaces, with extension modules for avatar mapping and recording.
 
 ## Modules
 
@@ -12,8 +12,7 @@ KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking
 |--------|---------|-----------|
 | `kmp-facelink` | Core tracking (face, hand, body) — Android, iOS, JVM targets | Stable |
 | `kmp-facelink-avatar` | Live2D + VRM parameter mapping (BlendShape → avatar params) | Stable |
-| `kmp-facelink-recording` | In-memory face tracking recording and timed playback (moved from actions) | Stable |
-| `kmp-facelink-actions` | Gesture/expression/stream-event trigger system with debounce | Stable |
+| `kmp-facelink-recording` | In-memory face tracking recording and timed playback | Stable |
 | `kmp-facelink-networking` | Shared UDP socket and time utilities for protocol modules | Stable |
 | `kmp-facelink-vmc` | VMC Protocol (OSC over UDP) sender/receiver for VRM apps | Stable |
 | `kmp-facelink-ifm` | iFacialMocap protocol output (MeowFace replacement) for VTube Studio | Stable |
@@ -32,7 +31,6 @@ expression accuracy, runtime performance, or adoption in an AnotherBall producti
 kmp-facelink (core)
   ├── kmp-facelink-avatar       → depends on core
   ├── kmp-facelink-recording    → depends on core
-  ├── kmp-facelink-actions      → depends on core, interact
   ├── kmp-facelink-networking   → standalone (UDP + time utils)
   ├── kmp-facelink-vmc          → depends on core, networking
   ├── kmp-facelink-ifm          → depends on core, networking
@@ -123,8 +121,7 @@ Note: `kmp-facelink` has `jvmMain` (ONNX Runtime + JavaCV) and `nonMobileMain` (
 | Core | `FaceTracker`, `HandTracker`, `BodyTracker` | `start()`/`stop()`, `trackingData: Flow<T>`, `state: StateFlow<TrackingState>` |
 | Core | `HolisticTracker` | `start()`/`stop()`, `trackingData: Flow<HolisticTrackingData>`, configurable modalities |
 | Avatar | `Live2DParameterMapper`, `VrmParameterMapper` | `map(FaceTrackingData): Map<String, Float>`, VRM 0.x/1.0 support |
-| Actions | `ActionSystem` | `register(ActionBinding)`, `events: Flow<ActionEvent>`, `BuiltInTriggers` |
-| Actions | `EmotionClassifier` | `classify(BlendShapeData): EmotionResult`, FACS-based cosine similarity |
+| Recording | `TrackingRecorder`, `TrackingPlayer` | `start()`/`record(data)`/`stop(): TrackingSession`, `session.play(speed, loop): Flow<FaceTrackingData>` |
 | VMC | `VmcSender`, `VmcReceiver` | `start()`/`stop()`, UDP OSC packets, VRM 1.0 expressions, exponential backoff |
 | IFM | `IfmSender`, `IfmReceiver` | `start()`/`stop()`, UDP packets, handshake, connection drop recovery |
 | VTS | `VtsClient`, `VtsSender` | WebSocket Plugin API, token persistence, auto-reconnection |

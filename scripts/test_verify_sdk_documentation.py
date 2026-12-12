@@ -35,7 +35,7 @@ def valid_documents() -> dict[str, str]:
     documents["docs/quick-start-integration.md"] = 'kmp-facelink = "0.3.0"'
     documents["docs/quick-start-ios.md"] = "ARFaceTrackingConfiguration.isSupported"
     documents["docs/api-overview.md"] = (
-        'event.actionId\nactionId = "victory"\nPinned ONNX resource missing/mismatched'
+        "recorder.stop()\nsession.play(speed = 1f, loop = false)\nPinned ONNX resource missing/mismatched"
     )
     documents["docs/troubleshooting.md"] = (
         "ARFaceTrackingConfiguration.isSupported\n./scripts/setup-openseeface-models.sh"
@@ -162,12 +162,15 @@ class DocumentationContractTest(unittest.TestCase):
         self.assertTrue(any("publish-github-packages.yml" in item for item in self.check(documents)))
 
 
-    def test_stale_wasm_actions_target_fails(self):
+    def test_removed_action_system_in_api_overview_fails(self):
         documents = valid_documents()
-        documents["docs/research/kotlin-wasm-web-target.md"] = (
-            "./gradlew :kmp-facelink-actions:compileKotlinWasmJs"
-        )
-        self.assertTrue(any("compileKotlinWasmJs" in item for item in self.check(documents)))
+        documents["docs/api-overview.md"] += "\nval actionSystem = ActionSystem()"
+        self.assertTrue(any("ActionSystem" in item for item in self.check(documents)))
+
+    def test_api_overview_without_recording_example_fails(self):
+        documents = valid_documents()
+        documents["docs/api-overview.md"] = "Pinned ONNX resource missing/mismatched"
+        self.assertTrue(any("recorder.stop()" in item for item in self.check(documents)))
 
 
 CURRENT_HEADER = (

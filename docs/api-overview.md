@@ -1,6 +1,6 @@
 # API Overview
 
-KMP-FaceLink is a modular Kotlin Multiplatform SDK for real-time face, hand, and body tracking with extension modules for avatar driving, recording, gesture actions, and protocol output.
+KMP-FaceLink is a modular Kotlin Multiplatform SDK for real-time face, hand, and body tracking with extension modules for avatar driving, recording, and protocol output.
 
 ## Architecture
 
@@ -18,7 +18,7 @@ graph TD
     subgraph Mid-Level Modules
         networking["networking<br/><small>UDP / time</small>"]
         avatar["avatar<br/><small>Live2D / VRM map</small>"]
-        actions["actions<br/><small>Gesture / emotion / stream events</small>"]
+        recording["recording<br/><small>Record / replay</small>"]
         interact["interact<br/><small>Twitch / YouTube events</small>"]
         compose["compose<br/><small>Lifecycle helpers</small>"]
     end
@@ -32,13 +32,12 @@ graph TD
         ios["iOS: ARKit + Vision"]
     end
 
-    App --> avatar & actions & vmc & ifm & vts & stream & compose
-    actions --> interact & trackers
+    App --> avatar & recording & vmc & ifm & vts & stream & compose
     interact --> trackers
     vmc --> networking & trackers
     ifm --> networking & trackers
     avatar --> trackers
-    actions --> trackers
+    recording --> trackers
     stream --> trackers
     vts --> trackers
     compose --> trackers
@@ -98,52 +97,18 @@ faceTracker.trackingData.collect { data ->
 }
 ```
 
-### Actions: `kmp-facelink-actions`
+### Recording: `kmp-facelink-recording`
 
-Gesture and expression trigger system with debounce, cooldown, and emotion classification.
-
-```kotlin
-val actionSystem = ActionSystem()
-
-// Register a gesture trigger
-actionSystem.register(
-    ActionBinding(
-        actionId = "victory",
-        trigger = GestureTrigger(gesture = HandGesture.VICTORY),
-        holdTimeMs = 500,
-        cooldownMs = 1000,
-    )
-)
-
-// Register an expression trigger
-actionSystem.register(
-    ActionBinding(
-        actionId = "left-blink",
-        trigger = ExpressionTrigger(
-            blendShape = BlendShape.EYE_BLINK_LEFT,
-            threshold = 0.8f,
-        ),
-    )
-)
-
-// Collect action events
-actionSystem.events.collect { event ->
-    println("Action fired: ${event.actionId}")
-}
-
-// Feed tracking data
-faceTracker.trackingData.collect { actionSystem.processFace(it) }
-handTracker.trackingData.collect { actionSystem.processHand(it) }
-```
-
-**Emotion classification** (FACS-based cosine similarity):
+In-memory recording and timed playback of `FaceTrackingData`. Nothing is persisted.
 
 ```kotlin
-val classifier = EmotionClassifier()
-faceTracker.trackingData.collect { data ->
-    val result: EmotionResult = classifier.classify(data.blendShapes)
-    println("${result.emotion}: ${result.confidence}")  // e.g., "happy: 0.87"
-}
+val recorder = TrackingRecorder(maxFrames = 0) // 0 = unlimited
+recorder.start()
+faceTracker.trackingData.record(recorder).collect { /* frames pass through unchanged */ }
+val session: TrackingSession = recorder.stop() // frames whose isTracking is false are skipped
+
+// Replay with the original spacing between timestamps (divided by speed)
+session.play(speed = 1f, loop = false).collect { frame -> vrmMapper.map(frame) }
 ```
 
 ### Protocol Output Modules
@@ -209,21 +174,17 @@ val sender = VmcSender(VmcConfig(host = "192.168.1.100"))
 sender.start(tracker.trackingData, scope)
 ```
 
-### Gesture-Controlled Actions
+### Gesture-Driven Reactions
 
 ```kotlin
-val actions = ActionSystem()
-actions.register(
-    ActionBinding(
-        actionId = "thumb-up",
-        trigger = GestureTrigger(HandGesture.THUMB_UP),
-        holdTimeMs = 300,
-    )
-)
-actions.events.collect { event ->
-    when (event.actionId) { /* handle actions */ }
+// HandGesture classification is part of core hand tracking
+handTracker.trackingData.collect { data ->
+    data.hands.forEach { hand ->
+        if (hand.gesture == HandGesture.THUMB_UP && hand.gestureConfidence > 0.8f) {
+            // react in your app
+        }
+    }
 }
-handTracker.trackingData.collect { actions.processHand(it) }
 ```
 
 ## Threading Model
@@ -459,4 +420,4 @@ Output is at `build/dokka/html/index.html`. The reference covers all public APIs
 
 - [Quick Start: Android](quick-start-android.md)
 - [Quick Start: iOS](quick-start-ios.md)
-- [Extension Strategy](extension-strategy.md) — module architecture and design
+- [Extension Strategy](extension-strategy.md) — historical extension proposal, superseded by the tracking-only scope

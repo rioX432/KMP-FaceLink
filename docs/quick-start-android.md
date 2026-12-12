@@ -11,7 +11,6 @@ dependencies {
     implementation("com.anotherball:kmp-facelink:0.3.0")
     // Optional modules — add only what you need:
     // implementation("com.anotherball:kmp-facelink-avatar:0.3.0")
-    // implementation("com.anotherball:kmp-facelink-actions:0.3.0")
 }
 ```
 
@@ -238,13 +237,12 @@ lifecycleScope.launch {
 
 ## 8. Stream Interaction Demo (INTERACT Mode)
 
-The sample app includes an **INTERACT** demo mode that showcases the `kmp-facelink-interact` module. It simulates live streaming events (chat messages, gifts, follows, raids, super chats, channel point redemptions) and maps them to avatar effect parameters via `DefaultStreamBindings`.
+The sample app includes an **INTERACT** demo mode that showcases the `kmp-facelink-interact` module. It simulates live streaming events (chat messages, gifts, follows, raids, super chats, channel point redemptions) and shows them in an event log.
 
 ### What It Shows
 
 1. **MockStreamEventSource** generates random stream events at configurable intervals
-2. **ActionSystem** with `DefaultStreamBindings` evaluates events and fires action triggers (e.g., gift → `stream.gift.throw`, raid → `stream.raid.shake`)
-3. **EffectParameter** models (`ThrowEffect`, `ScreenShake`, `ExpressionOverride`) describe renderer-agnostic effects for your app to visualize
+2. **EffectParameter** models (`ThrowEffect`, `ScreenShake`, `ExpressionOverride`) describe renderer-agnostic effects for your app to visualize
 
 ### Switching to Real Stream Sources
 

@@ -74,7 +74,7 @@ internal fun MainScreen(
             onStartClick = onStartClick,
             onStopClick = onStopClick,
         )
-        TrackingMode.ACTIONS -> ActionsTrackingScreen(
+        TrackingMode.RECORDING -> RecordingTrackingScreen(
             faceTracker = stateHolder.faceTracker,
             faceTrackingDataState = stateHolder.faceTrackingDataState,
             onModeChange = onModeChange,
@@ -114,6 +114,6 @@ internal fun SharedTrackingMode.toLocal(): TrackingMode = when (this) {
     SharedTrackingMode.FACE -> TrackingMode.FACE
     SharedTrackingMode.HAND -> TrackingMode.HAND
     SharedTrackingMode.HOLISTIC -> TrackingMode.HOLISTIC
-    SharedTrackingMode.ACTIONS -> TrackingMode.ACTIONS
+    SharedTrackingMode.RECORDING -> TrackingMode.RECORDING
     SharedTrackingMode.INTERACT -> TrackingMode.INTERACT
 }

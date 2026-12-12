@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -37,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import io.github.kmpfacelink.actions.emotion.EmotionResult
 import io.github.kmpfacelink.api.FaceTracker
 import io.github.kmpfacelink.api.TrackingState
 import io.github.kmpfacelink.internal.PreviewableFaceTracker
@@ -49,7 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun ActionsTrackingScreen(
+internal fun RecordingTrackingScreen(
     faceTracker: FaceTracker,
     faceTrackingDataState: MutableStateFlow<FaceTrackingData?>,
     onModeChange: (TrackingMode) -> Unit,
@@ -61,32 +59,28 @@ internal fun ActionsTrackingScreen(
     val trackingData by faceTrackingDataState.collectAsState()
     val isTracking = state == TrackingState.TRACKING
 
-    val holder = remember { ActionsTrackingStateHolder(scope) }
-    var emotionResult by remember { mutableStateOf<EmotionResult?>(null) }
-    val activeTriggers = remember { mutableStateListOf<String>() }
+    val holder = remember { RecordingTrackingStateHolder(scope) }
     var session by remember { mutableStateOf<TrackingSession?>(null) }
     var isRecording by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
-        scope.launch { holder.registerTriggers() }
         onDispose { holder.release() }
     }
 
     DisposableEffect(isTracking) {
         if (isTracking) {
-            holder.startTracking(faceTracker, activeTriggers) { emotionResult = it }
+            holder.startTracking(faceTracker)
         } else {
             holder.stopTracking()
         }
         onDispose { }
     }
 
-    ActionsScreenContent(
+    RecordingScreenContent(
         faceTracker = faceTracker,
         state = state,
         isTracking = isTracking,
-        emotionResult = emotionResult,
-        activeTriggers = activeTriggers,
+        hasFrame = trackingData != null,
         isRecording = isRecording,
         session = session,
         frameTimestamp = trackingData?.timestampMs ?: 0L,
@@ -103,12 +97,11 @@ internal fun ActionsTrackingScreen(
 
 @Suppress("LongParameterList")
 @Composable
-private fun ActionsScreenContent(
+private fun RecordingScreenContent(
     faceTracker: FaceTracker,
     state: TrackingState,
     isTracking: Boolean,
-    emotionResult: EmotionResult?,
-    activeTriggers: List<String>,
+    hasFrame: Boolean,
     isRecording: Boolean,
     session: TrackingSession?,
     frameTimestamp: Long,
@@ -132,15 +125,13 @@ private fun ActionsScreenContent(
         }
 
         Column(modifier = Modifier.fillMaxSize()) {
-            ActionsTopBar(state, isTracking, frameTimestamp, onStartClick, onStopClick)
-            ModeToggle(currentMode = TrackingMode.ACTIONS, onModeChange = onModeChange)
-            if (isTracking && emotionResult == null) {
+            RecordingTopBar(state, isTracking, frameTimestamp, onStartClick, onStopClick)
+            ModeToggle(currentMode = TrackingMode.RECORDING, onModeChange = onModeChange)
+            if (isTracking && !hasFrame) {
                 LoadingOverlay()
             }
             Spacer(modifier = Modifier.weight(1f))
-            ActionsBottomPanel(
-                emotionResult = emotionResult,
-                activeTriggers = activeTriggers,
+            RecordingBottomPanel(
                 isRecording = isRecording,
                 session = session,
                 onRecordToggle = onRecordToggle,
@@ -150,7 +141,7 @@ private fun ActionsScreenContent(
 }
 
 @Composable
-private fun ActionsTopBar(
+private fun RecordingTopBar(
     state: TrackingState,
     isTracking: Boolean,
     frameTimestamp: Long,
@@ -166,10 +157,10 @@ private fun ActionsTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "Actions",
+            "Recording",
             color = SampleColors.TextPrimary,
             fontSize = 14.sp,
-            modifier = Modifier.semantics { contentDescription = "Actions tracking mode" },
+            modifier = Modifier.semantics { contentDescription = "Recording mode" },
         )
         Text(
             " — $state",
@@ -193,9 +184,7 @@ private fun ActionsTopBar(
 }
 
 @Composable
-private fun ActionsBottomPanel(
-    emotionResult: EmotionResult?,
-    activeTriggers: List<String>,
+private fun RecordingBottomPanel(
     isRecording: Boolean,
     session: TrackingSession?,
     onRecordToggle: () -> Unit,
@@ -208,12 +197,6 @@ private fun ActionsBottomPanel(
             .padding(8.dp)
             .verticalScroll(rememberScrollState()),
     ) {
-        SectionHeader("Emotions")
-        EmotionBars(emotionResult)
-
-        SectionHeader("Triggers")
-        TriggerLeds(activeTriggers)
-
         SectionHeader("Recording")
         RecordingControls(isRecording, session, onRecordToggle)
     }

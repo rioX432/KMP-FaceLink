@@ -330,13 +330,12 @@ above — it gives you explicit control over the full lifecycle.
 
 ## 5. Stream Interaction Demo (INTERACT Mode)
 
-The sample app includes an **INTERACT** demo mode that showcases the `kmp-facelink-interact` module. It simulates live streaming events and maps them to avatar effect parameters via `DefaultStreamBindings`.
+The sample app includes an **INTERACT** demo mode that showcases the `kmp-facelink-interact` module. It simulates live streaming events and shows them in an event log.
 
 ### What It Shows
 
 1. **MockStreamEventSource** generates random stream events (chat, gift, follow, raid, super chat, channel point redemption)
-2. **ActionSystem** with `DefaultStreamBindings` evaluates events and fires action triggers (e.g., gift → `stream.gift.throw`, raid → `stream.raid.shake`)
-3. **EffectParameter** models (`ThrowEffect`, `ScreenShake`, `ExpressionOverride`) describe renderer-agnostic effects for your app to visualize
+2. **EffectParameter** models (`ThrowEffect`, `ScreenShake`, `ExpressionOverride`) describe renderer-agnostic effects for your app to visualize
 
 ### Switching to Real Stream Sources
 

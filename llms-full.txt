@@ -86,6 +86,10 @@ data class BodyTrackingData(
 )
 ```
 
+### HandGesture Enum (core)
+
+NONE, CLOSED_FIST, OPEN_PALM, POINTING_UP, THUMB_UP, THUMB_DOWN, VICTORY, I_LOVE_YOU, PINCH, OK_SIGN, ROCK, FINGER_COUNT_ONE, FINGER_COUNT_TWO, FINGER_COUNT_THREE, FINGER_COUNT_FOUR, FINGER_COUNT_FIVE. Read per hand from `TrackedHand.gesture` and `TrackedHand.gestureConfidence`.
+
 ### BlendShape Enum (52 ARKit-compatible values)
 
 Eyes (14): EYE_BLINK_LEFT, EYE_BLINK_RIGHT, EYE_LOOK_DOWN_LEFT, EYE_LOOK_DOWN_RIGHT, EYE_LOOK_IN_LEFT, EYE_LOOK_IN_RIGHT, EYE_LOOK_OUT_LEFT, EYE_LOOK_OUT_RIGHT, EYE_LOOK_UP_LEFT, EYE_LOOK_UP_RIGHT, EYE_SQUINT_LEFT, EYE_SQUINT_RIGHT, EYE_WIDE_LEFT, EYE_WIDE_RIGHT
@@ -173,8 +177,7 @@ faceTracker.trackingData.collect { data ->
 
 ## Recording Module: kmp-facelink-recording
 
-In-memory recording and timed playback of `FaceTrackingData`. Package `io.github.kmpfacelink.recording`
-(moved from `io.github.kmpfacelink.actions.record`).
+In-memory recording and timed playback of `FaceTrackingData`. Package `io.github.kmpfacelink.recording`.
 
 ```kotlin
 val recorder = TrackingRecorder(maxFrames = 0) // 0 = unlimited
@@ -184,50 +187,6 @@ val session: TrackingSession = recorder.stop() // frames whose isTracking is fal
 
 session.play(speed = 1f, loop = false).collect { frame -> /* original timing between frames */ }
 ```
-
-## Actions Module: kmp-facelink-actions
-
-### ActionSystem
-
-```kotlin
-val actionSystem = ActionSystem()
-
-// Gesture trigger
-actionSystem.register(
-    ActionBinding(
-        trigger = GestureTrigger(gesture = HandGesture.VICTORY, holdTimeMs = 500),
-        cooldownMs = 1000,
-    )
-)
-
-// Expression trigger
-actionSystem.register(
-    ActionBinding(
-        trigger = ExpressionTrigger(blendShape = BlendShape.EYE_BLINK_LEFT, threshold = 0.8f),
-    )
-)
-
-// Collect events
-actionSystem.events.collect { event -> println("Action: ${event.bindingId}") }
-
-// Feed data
-faceTracker.trackingData.collect { actionSystem.processFace(it) }
-handTracker.trackingData.collect { actionSystem.processHand(it) }
-```
-
-### EmotionClassifier
-
-```kotlin
-val classifier = EmotionClassifier()
-faceTracker.trackingData.collect { data ->
-    val result: EmotionResult = classifier.classify(data.blendShapes)
-    // result.emotion (e.g., "happy"), result.confidence (e.g., 0.87)
-}
-```
-
-### HandGesture Enum
-
-VICTORY, THUMB_UP, THUMB_DOWN, OPEN_PALM, CLOSED_FIST, POINTING_UP, NONE
 
 ## Interact Module: kmp-facelink-interact
 
@@ -316,32 +275,11 @@ aggregator.connectAll()
 aggregator.events.collect { event -> /* unified stream from all platforms */ }
 ```
 
-### DefaultStreamBindings (in kmp-facelink-actions)
-
-Pre-configured ActionBindings for common stream interaction patterns:
-
-```kotlin
-val actionSystem = ActionSystem()
-actionSystem.register(DefaultStreamBindings.giftThrow())           // action ID: "stream.gift.throw"
-actionSystem.register(DefaultStreamBindings.raidScreenShake())      // action ID: "stream.raid.shake"
-actionSystem.register(DefaultStreamBindings.channelPointExpression( // action ID: "stream.channelpoint.expression"
-    rewardTitle = "Smile!",
-    blendShapes = mapOf(BlendShape.MOUTH_SMILE_LEFT to 1.0f, BlendShape.MOUTH_SMILE_RIGHT to 1.0f),
-))
-
-// Feed stream events to the action system
-source.events.collect { event ->
-    val actions = actionSystem.processStreamEvent(event)
-    // actions contain ActionEvent.Started with the action IDs above
-}
-```
-
 ### Sample App INTERACT Mode
 
 The sample app (Android and iOS) includes an INTERACT demo screen that:
 - Uses MockStreamEventSource to generate fake events every 2 seconds
-- Registers giftThrow and raidScreenShake bindings
-- Displays a scrolling event log and an action feed
+- Displays a scrolling event log
 
 ## VMC Module: kmp-facelink-vmc
 
@@ -392,31 +330,14 @@ val sender = VmcSender(VmcConfig(host = "192.168.1.100"))
 sender.start(tracker.trackingData, scope)
 ```
 
-### Gesture-Controlled Actions
+### Gesture-Driven Reactions
 
 ```kotlin
-val actions = ActionSystem()
-actions.register(
-    ActionBinding(trigger = GestureTrigger(HandGesture.THUMB_UP, holdTimeMs = 300))
-)
-actions.events.collect { event -> /* handle */ }
-handTracker.trackingData.collect { actions.processHand(it) }
-```
-
-### Stream Interaction (Audience → Avatar Effects)
-
-```kotlin
-val source = MockStreamEventSource() // or TwitchEventSubSource / YouTubeLiveChatSource
-val actionSystem = ActionSystem()
-actionSystem.register(DefaultStreamBindings.giftThrow())
-actionSystem.register(DefaultStreamBindings.raidScreenShake())
-source.connect()
-source.events.collect { event ->
-    val actions = actionSystem.processStreamEvent(event)
-    actions.forEach { action ->
-        when (action.actionId) {
-            "stream.gift.throw" -> { /* render ThrowEffect */ }
-            "stream.raid.shake" -> { /* render ScreenShake */ }
+// HandGesture classification is part of core hand tracking
+handTracker.trackingData.collect { data ->
+    data.hands.forEach { hand ->
+        if (hand.gesture == HandGesture.THUMB_UP && hand.gestureConfidence > 0.8f) {
+            // react in your app
         }
     }
 }
@@ -457,7 +378,6 @@ dependencies {
     implementation("com.anotherball:kmp-facelink:0.2.0")
     implementation("com.anotherball:kmp-facelink-avatar:0.2.0")   // optional
     implementation("com.anotherball:kmp-facelink-recording:<version>") // optional — recording/playback
-    implementation("com.anotherball:kmp-facelink-actions:0.2.0")  // optional
     implementation("com.anotherball:kmp-facelink-interact:0.2.0") // optional — stream event sources
 }
 ```
@@ -471,7 +391,7 @@ dependencies: [
 ]
 ```
 
-SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkActions, KMPFaceLinkInteract, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
+SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkInteract, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
 
 ## Android Requirements
 
@@ -525,7 +445,6 @@ Task {
 - `kmp-facelink/` — Core library (commonMain, androidMain, iosMain, jvmMain, wasmJsMain)
 - `kmp-facelink-avatar/` — Avatar parameter mapping module
 - `kmp-facelink-recording/` — Tracking recording and playback module
-- `kmp-facelink-actions/` — Action and gesture trigger module
 - `kmp-facelink-networking/` — Shared networking utilities
 - `kmp-facelink-vmc/` — VMC Protocol module
 - `kmp-facelink-ifm/` — iFacialMocap protocol module

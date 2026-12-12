@@ -2,7 +2,7 @@
 
 ## High-Level Overview
 
-KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tracking engines (MediaPipe on Android, ARKit/Vision on iOS) behind a unified Kotlin API. Extension modules layer avatar mapping, recording, gesture actions, and protocol output on top of the core tracking layer.
+KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tracking engines (MediaPipe on Android, ARKit/Vision on iOS) behind a unified Kotlin API. Extension modules layer avatar mapping, recording, and protocol output on top of the core tracking layer.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -11,9 +11,8 @@ KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tr
 │  Interact  │   VMC    │   IFM    │  Stream  │      VTS       │
 │  (events)  │  (OSC)   │  (UDP)   │   (WS)   │    (Plugin)    │
 ├──────────────────────────────────────────────────────────────┤
-│    Avatar    │   Actions    │   Recording   │   Networking   │
-│   (Live2D,   │  (gesture,   │   (record,    │  (UDP, mDNS)   │
-│    VRM)      │   emotion)   │    replay)    │                │
+│      Avatar       │      Recording      │      Networking      │
+│  (Live2D, VRM)    │  (record, replay)   │     (UDP, mDNS)      │
 ├──────────────────────────────────────────────────────────────┤
 │              kmp-facelink (Core Tracking)                    │
 │   Face │ Hand │ Body │ Holistic │ BlendShape │ Smoothing    │
@@ -30,7 +29,6 @@ KMP-FaceLink/
 ├── kmp-facelink/                  # Core tracking API (face, hand, body, holistic)
 ├── kmp-facelink-avatar/           # BlendShape → Live2D / VRM parameter mapping
 ├── kmp-facelink-recording/        # In-memory tracking recording and timed playback
-├── kmp-facelink-actions/          # Gesture triggers, emotion classification
 ├── kmp-facelink-networking/       # Shared UDP socket, time utils, mDNS discovery
 ├── kmp-facelink-vmc/              # VMC Protocol (OSC over UDP) sender/receiver
 ├── kmp-facelink-ifm/              # iFacialMocap protocol output
@@ -79,7 +77,6 @@ graph TD
     core[kmp-facelink]
     avatar[kmp-facelink-avatar]
     recording[kmp-facelink-recording]
-    actions[kmp-facelink-actions]
     net[kmp-facelink-networking]
     vmc[kmp-facelink-vmc]
     ifm[kmp-facelink-ifm]
@@ -90,7 +87,6 @@ graph TD
 
     avatar --> core
     recording --> core
-    actions --> core
     vmc --> core
     vmc --> net
     ifm --> core
@@ -98,7 +94,6 @@ graph TD
     stream --> core
     vts --> core
     interact --> core
-    interact --> actions
     compose --> core
 ```
 
@@ -109,7 +104,6 @@ graph TD
 | `kmp-facelink` | Android, iOS, JVM, Wasm | **Stable** | Core face/hand/body tracking with N-euro Predictor smoothing and depth-aware hand Z-axis correction |
 | `kmp-facelink-avatar` | Android, iOS, Wasm | **Stable** | BlendShape → Live2D / VRM / VRChat parameter mapping |
 | `kmp-facelink-recording` | Android, iOS | **Stable** | In-memory face tracking recording and timed playback |
-| `kmp-facelink-actions` | Android, iOS, Wasm | **Stable** | Gesture triggers, emotion classification |
 | `kmp-facelink-networking` | Android, iOS | **Stable** | Shared UDP socket, mDNS/NSD discovery |
 | `kmp-facelink-vmc` | Common only | **Stable** | VMC Protocol (OSC over UDP) for VRM apps |
 | `kmp-facelink-ifm` | Common only | **Stable** | iFacialMocap protocol output for VTube Studio |
@@ -165,7 +159,7 @@ Face tracking via ONNX Runtime + JavaCV. Hand and body tracking are no-op stubs.
 | Hand | `MediaPipeWasmHandTracker` | Hand Landmarker JS interop |
 | Body | `MediaPipeWasmBodyTracker` | Pose Landmarker JS interop |
 
-Avatar mapping and action triggers are fully functional. WebGPU delegate detection is handled by `WebGpuCapability`. The host page must set `globalThis.__faceLinkVision` to the loaded `@mediapipe/tasks-vision` module before starting a tracker.
+Avatar mapping is fully functional. WebGPU delegate detection is handled by `WebGpuCapability`. The host page must set `globalThis.__faceLinkVision` to the loaded `@mediapipe/tasks-vision` module before starting a tracker.
 
 Remaining gaps: holistic tracking is a no-op stub (`NoOpHolisticTracker`), smoothing (`SmoothingConfig` filters) is not yet implemented on the Wasm trackers, and depth estimation is not available (Android-only).
 

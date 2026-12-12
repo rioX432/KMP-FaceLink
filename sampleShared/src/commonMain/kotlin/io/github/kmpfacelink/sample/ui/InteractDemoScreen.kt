@@ -1,8 +1,5 @@
 package io.github.kmpfacelink.sample.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -44,9 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.kmpfacelink.actions.ActionEvent
-import io.github.kmpfacelink.actions.ActionSystem
-import io.github.kmpfacelink.actions.DefaultStreamBindings
 import io.github.kmpfacelink.interact.mock.MockConfig
 import io.github.kmpfacelink.interact.mock.MockStreamEventSource
 import io.github.kmpfacelink.interact.model.ChannelPointRedemption
@@ -57,7 +50,6 @@ import io.github.kmpfacelink.interact.model.Gift
 import io.github.kmpfacelink.interact.model.Raid
 import io.github.kmpfacelink.interact.model.StreamEvent
 import io.github.kmpfacelink.interact.model.SuperChat
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -67,12 +59,8 @@ private val CORNER_RADIUS = 12.dp
 private val SECTION_PADDING = 16.dp
 private val ITEM_SPACING = 8.dp
 private val DOT_SIZE = 8.dp
-private val ACTION_FEED_HEIGHT = 80.dp
-private const val ACTION_DISPLAY_DURATION_MS = 4000L
-private const val ACTION_PRUNE_INTERVAL_MS = 2000L
 private const val MAX_EVENTS = 20
 private const val MOCK_INTERVAL_MS = 2000L
-private const val MAX_VISIBLE_ACTIONS = 3
 
 // Event type color palette
 private val ColorChat = Color(0xFF8E8E93)
@@ -85,8 +73,7 @@ private val ColorChannelPoint = Color(0xFF00BCD4)
 /**
  * Demo screen for the interact module showing live stream event simulation.
  *
- * Displays a mock event source with connection control, a scrolling event log,
- * and an action feed showing triggered [ActionEvent]s from [DefaultStreamBindings].
+ * Displays a mock event source with connection control and a scrolling event log.
  */
 @OptIn(ExperimentalAtomicApi::class)
 @Composable
@@ -102,22 +89,17 @@ public fun InteractDemoScreen(
     val mockSource = remember {
         MockStreamEventSource(MockConfig(intervalMs = MOCK_INTERVAL_MS), timeProvider = elapsedMs)
     }
-    val actionSystem = remember { ActionSystem() }
     val events = remember { mutableStateListOf<IndexedEvent>() }
-    val actionEvents = remember { mutableStateListOf<TimestampedAction>() }
     var connected by remember { mutableStateOf(false) }
     val connectionState by mockSource.connectionState.collectAsState()
 
-    RegisterBindings(actionSystem)
-    CollectEvents(mockSource, actionSystem, events, actionEvents, connected, elapsedMs, eventCounter)
-    CleanupOnDispose(actionSystem)
+    CollectEvents(mockSource, events, connected, eventCounter)
 
     InteractScreenContent(
         connectionState = connectionState,
         connected = connected,
         onToggle = { connected = !connected },
         events = events,
-        actionEvents = actionEvents,
         modifier = modifier,
     )
 }
@@ -128,7 +110,6 @@ private fun InteractScreenContent(
     connected: Boolean,
     onToggle: () -> Unit,
     events: List<IndexedEvent>,
-    actionEvents: List<TimestampedAction>,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -148,10 +129,6 @@ private fun InteractScreenContent(
         Spacer(modifier = Modifier.height(ITEM_SPACING))
         EventLog(events = events, modifier = Modifier.weight(1f))
         Spacer(modifier = Modifier.height(SECTION_PADDING))
-        SectionLabel(text = "Action Feed")
-        Spacer(modifier = Modifier.height(ITEM_SPACING))
-        ActionFeed(actionEvents = actionEvents)
-        Spacer(modifier = Modifier.height(SECTION_PADDING))
     }
 }
 
@@ -161,29 +138,12 @@ private data class IndexedEvent(
     val event: StreamEvent,
 )
 
-/** Wrapper holding an action event and the monotonic timestamp it was received. */
-private data class TimestampedAction(
-    val event: ActionEvent,
-    val receivedAtMs: Long,
-)
-
-@Composable
-private fun RegisterBindings(actionSystem: ActionSystem) {
-    LaunchedEffect(actionSystem) {
-        actionSystem.register(DefaultStreamBindings.giftThrow())
-        actionSystem.register(DefaultStreamBindings.raidScreenShake())
-    }
-}
-
 @OptIn(ExperimentalAtomicApi::class)
 @Composable
 private fun CollectEvents(
     mockSource: MockStreamEventSource,
-    actionSystem: ActionSystem,
     events: MutableList<IndexedEvent>,
-    actionEvents: MutableList<TimestampedAction>,
     connected: Boolean,
-    elapsedMs: () -> Long,
     eventCounter: AtomicLong,
 ) {
     LaunchedEffect(connected) {
@@ -197,45 +157,20 @@ private fun CollectEvents(
 
     LaunchedEffect(connected) {
         if (!connected) return@LaunchedEffect
-        launch { collectStreamEvents(mockSource, actionSystem, events, actionEvents, elapsedMs, eventCounter) }
-        launch { pruneExpiredActions(actionEvents, elapsedMs) }
+        launch { collectStreamEvents(mockSource, events, eventCounter) }
     }
 }
 
 @OptIn(ExperimentalAtomicApi::class)
 private suspend fun collectStreamEvents(
     mockSource: MockStreamEventSource,
-    actionSystem: ActionSystem,
     events: MutableList<IndexedEvent>,
-    actionEvents: MutableList<TimestampedAction>,
-    elapsedMs: () -> Long,
     eventCounter: AtomicLong,
 ) {
     mockSource.events.collect { event ->
         val idx = eventCounter.fetchAndAdd(1L)
         events.add(0, IndexedEvent(idx, event))
         if (events.size > MAX_EVENTS) events.removeAt(events.lastIndex)
-        val actions = actionSystem.processStreamEvent(event)
-        val now = elapsedMs()
-        actions.forEach { actionEvents.add(0, TimestampedAction(it, now)) }
-    }
-}
-
-private suspend fun pruneExpiredActions(
-    actionEvents: MutableList<TimestampedAction>,
-    elapsedMs: () -> Long,
-) {
-    while (true) {
-        delay(ACTION_PRUNE_INTERVAL_MS)
-        val cutoff = elapsedMs() - ACTION_DISPLAY_DURATION_MS
-        actionEvents.removeAll { it.receivedAtMs < cutoff }
-    }
-}
-
-@Composable
-private fun CleanupOnDispose(actionSystem: ActionSystem) {
-    DisposableEffect(Unit) {
-        onDispose { actionSystem.release() }
     }
 }
 
@@ -407,55 +342,6 @@ private fun EventContent(
     }
 }
 
-@Composable
-private fun ActionFeed(actionEvents: List<TimestampedAction>) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(CORNER_RADIUS))
-            .background(SampleColors.Surface)
-            .padding(12.dp)
-            .height(ACTION_FEED_HEIGHT),
-    ) {
-        if (actionEvents.isEmpty()) {
-            Text(
-                text = "No actions triggered yet",
-                color = SampleColors.TextTertiary,
-                fontSize = 12.sp,
-            )
-        } else {
-            actionEvents.take(MAX_VISIBLE_ACTIONS).forEach { timestamped ->
-                AnimatedVisibility(visible = true, enter = fadeIn(), exit = fadeOut()) {
-                    ActionRow(timestamped.event)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActionRow(event: ActionEvent) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(
-            text = event.actionId,
-            color = SampleColors.Primary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = actionLabel(event),
-            color = SampleColors.TextTertiary,
-            fontSize = 11.sp,
-        )
-    }
-}
-
 private fun eventTypeInfo(event: StreamEvent): Pair<String, Color> = when (event) {
     is ChatMessage -> "CHAT" to ColorChat
     is Gift -> "GIFT" to ColorGift
@@ -472,10 +358,4 @@ private fun eventSummary(event: StreamEvent): String = when (event) {
     is Raid -> "${event.viewerCount} viewers"
     is SuperChat -> "$${event.amount.toInt()} — ${event.text}"
     is ChannelPointRedemption -> "${event.rewardTitle} (${event.cost} pts)"
-}
-
-private fun actionLabel(event: ActionEvent): String = when (event) {
-    is ActionEvent.Started -> "Started"
-    is ActionEvent.Held -> "Held ${event.durationMs}ms"
-    is ActionEvent.Released -> "Released ${event.totalDurationMs}ms"
 }

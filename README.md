@@ -18,13 +18,12 @@ shared API does not imply equal estimator capability or measured quality on ever
 | `kmp-facelink` | Core face, hand & body tracking API (Android, iOS, JVM/ONNX, Wasm) with N-euro Predictor smoothing | **Stable API** |
 | `kmp-facelink-avatar` | BlendShape → Live2D / VRM parameter mapping (+ Wasm) | **Stable** |
 | `kmp-facelink-recording` | In-memory face tracking recording and timed playback | **Stable** |
-| `kmp-facelink-actions` | Gesture/expression/stream-event triggers, emotion classification | **Stable** |
 | `kmp-facelink-networking` | Shared UDP socket, time utilities, mDNS service discovery | **Stable** |
 | `kmp-facelink-vmc` | VMC Protocol (OSC over UDP) sender/receiver for VRM apps | **Stable** |
 | `kmp-facelink-ifm` | iFacialMocap protocol output for VTube Studio | **Stable** |
 | `kmp-facelink-stream` | WebSocket streaming server for phone-as-tracker | **Experimental** |
 | `kmp-facelink-vts` | VTube Studio Plugin API direct integration | **Stable** |
-| `kmp-facelink-interact` | Stream interaction events (Twitch EventSub, YouTube Live Chat) bridged to the action system | **Stable** |
+| `kmp-facelink-interact` | Stream interaction events (Twitch EventSub, YouTube Live Chat) | **Stable** |
 | `kmp-facelink-compose` | Compose Multiplatform `remember*` helpers for tracker lifecycle | **Stable** |
 
 Stability labels describe API intent. They do not claim device qualification, expression accuracy,

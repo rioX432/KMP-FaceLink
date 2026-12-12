@@ -20,7 +20,6 @@ rootProject.name = "KMP-FaceLink"
 include(":kmp-facelink")
 include(":kmp-facelink-avatar")
 include(":kmp-facelink-recording")
-include(":kmp-facelink-actions")
 include(":kmp-facelink-networking")
 include(":kmp-facelink-vmc")
 include(":kmp-facelink-ifm")

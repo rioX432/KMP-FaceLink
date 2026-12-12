@@ -182,10 +182,10 @@ private val featureCards = listOf(
         description = "Combined face + hand tracking in a single pipeline for full upper-body capture.",
     ),
     FeatureCardData(
-        mode = TrackingMode.ACTIONS,
-        icon = "\u26A1",
-        title = "Actions",
-        description = "High-level action detection built on top of face tracking data.",
+        mode = TrackingMode.RECORDING,
+        icon = "\u23FA",
+        title = "Recording",
+        description = "Record face tracking frames in memory and review the captured session.",
     ),
     FeatureCardData(
         mode = TrackingMode.INTERACT,

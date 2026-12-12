@@ -29,8 +29,8 @@ import kotlinx.coroutines.flow.emptyFlow
  *
  * - **kmp-facelink-avatar**: Map [FaceTrackingData] to Live2D / VRM parameters via
  *   [io.github.kmpfacelink.avatar.AvatarParameterMapper].
- * - **kmp-facelink-actions**: Register gesture/expression triggers via
- *   [io.github.kmpfacelink.actions.ActionSystem].
+ * - **kmp-facelink-recording**: Record [FaceTrackingData] in memory and replay it with the
+ *   original timing via `TrackingRecorder` and `TrackingPlayer`.
  *
  * Usage:
  * ```kotlin

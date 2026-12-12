@@ -15,7 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.kmpfacelink.api.PlatformContext
 
 internal enum class TrackingMode {
-    HOME, FACE, FACE_EVIDENCE, HAND, HOLISTIC, ACTIONS, INTERACT
+    HOME, FACE, FACE_EVIDENCE, HAND, HOLISTIC, RECORDING, INTERACT
 }
 
 class MainActivity : ComponentActivity() {

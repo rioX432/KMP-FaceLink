@@ -106,8 +106,6 @@ jobs:
             framework: KMPFaceLinkAvatar
           - name: kmp-facelink-recording
             framework: KMPFaceLinkRecording
-          - name: kmp-facelink-actions
-            framework: KMPFaceLinkActions
           - name: kmp-facelink-networking
             framework: KMPFaceLinkNetworking
           - name: kmp-facelink-vmc

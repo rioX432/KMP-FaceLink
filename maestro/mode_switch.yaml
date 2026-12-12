@@ -19,6 +19,6 @@ appId: io.github.kmpfacelink.sample
 - tapOn: "HOLISTIC"
 - assertVisible: "Start"
 
-# Switch to Actions via mode chip
-- tapOn: "ACTIONS"
+# Switch to Recording via mode chip
+- tapOn: "RECORDING"
 - assertVisible: "Start"

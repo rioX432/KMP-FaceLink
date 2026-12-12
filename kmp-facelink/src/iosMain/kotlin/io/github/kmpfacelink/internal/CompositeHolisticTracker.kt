@@ -3,10 +3,7 @@ package io.github.kmpfacelink.internal
 import io.github.kmpfacelink.api.BodyTracker
 import io.github.kmpfacelink.api.HolisticTracker
 import io.github.kmpfacelink.api.TrackingState
-import io.github.kmpfacelink.model.BodyTrackingData
 import io.github.kmpfacelink.model.CameraFacing
-import io.github.kmpfacelink.model.FaceTrackingData
-import io.github.kmpfacelink.model.HandTrackingData
 import io.github.kmpfacelink.model.HolisticTrackerConfig
 import io.github.kmpfacelink.model.HolisticTrackingData
 import io.github.kmpfacelink.model.SmoothingConfig
@@ -19,8 +16,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import platform.ARKit.ARSession
 import platform.AVFoundation.AVCaptureSession
 import kotlin.concurrent.atomics.AtomicInt
@@ -85,7 +80,20 @@ internal class CompositeHolisticTracker(
         if (config.enableBody) add(TrackingModality.BODY)
     }
 
-    override val trackingData: Flow<HolisticTrackingData> = createCombinedFlow()
+    /**
+     * Availability state machine (#987) and bounded temporal join (#988) shared with the other platform's composite.
+     */
+    private val assembler = HolisticAssembler(
+        configured = enabledModalities,
+        armFusion = armFusionProcessor,
+        semantics = TrackingTimestampSemantics.IOS_HOLISTIC,
+    )
+
+    override val trackingData: Flow<HolisticTrackingData> = assembler.assemble(
+        face = faceTracker?.trackingData,
+        hand = handTracker?.trackingData,
+        body = bodyTracker?.trackingData,
+    )
 
     private val _state = MutableStateFlow(TrackingState.IDLE)
     override val state: StateFlow<TrackingState> = _state.asStateFlow()
@@ -117,6 +125,7 @@ internal class CompositeHolisticTracker(
             check(released.load() == 0) { "Cannot start a released tracker" }
             if (_state.value == TrackingState.TRACKING || _state.value == TrackingState.STARTING) return
             _state.value = TrackingState.STARTING
+            assembler.onSessionStarted()
         }
 
         try {
@@ -128,11 +137,14 @@ internal class CompositeHolisticTracker(
                 val message = buildAllFailedMessage(failures)
                 FaceLinkLogger.e(TAG, message)
                 _errorMessage.value = message
+                assembler.onSessionStopped()
                 _state.value = TrackingState.ERROR
                 return
             }
 
             logPartialFailures(failures)
+            // Healthy modalities keep running; the failed ones are reported, not hidden (#987).
+            if (failures.isNotEmpty()) _errorMessage.value = assembler.availability().problemSummary()
 
             // Start the shared Vision capture session (feeds frames to hand + body)
             sharedVisionSession?.start()
@@ -144,6 +156,7 @@ internal class CompositeHolisticTracker(
             // Vision capture session or other unexpected failure
             FaceLinkLogger.e(TAG, "Failed to start holistic tracking", e)
             _errorMessage.value = e.message ?: e.toString()
+            assembler.onSessionStopped()
             _state.value = TrackingState.ERROR
             throw e
         }
@@ -178,6 +191,7 @@ internal class CompositeHolisticTracker(
             throw e
         } catch (e: Exception) {
             FaceLinkLogger.e(TAG, "$modality tracker failed to start", e)
+            assembler.onStartFailed(modality, e.message ?: e.toString())
             modality to e
         }
     }
@@ -204,6 +218,7 @@ internal class CompositeHolisticTracker(
 
     override suspend fun stop() {
         pipelineLock.withLock {
+            assembler.onSessionStopped()
             sharedVisionSession?.stop()
             faceTracker?.stop()
             handTracker?.stop()
@@ -215,6 +230,7 @@ internal class CompositeHolisticTracker(
     override fun release() {
         released.store(1)
         pipelineLock.withLock {
+            assembler.onSessionStopped()
             sharedVisionSession?.release()
             faceTracker?.release()
             handTracker?.release()
@@ -274,44 +290,6 @@ internal class CompositeHolisticTracker(
         } else {
             VisionBodyTracker(bodyConfig, sharedVisionSession = sharedSession)
         }
-    }
-
-    private fun createCombinedFlow(): Flow<HolisticTrackingData> {
-        val faceFlow: Flow<FaceTrackingData?> = faceTracker?.trackingData ?: flowOf(null)
-        val handFlow: Flow<HandTrackingData?> = handTracker?.trackingData ?: flowOf(null)
-        val bodyFlow: Flow<BodyTrackingData?> = bodyTracker?.trackingData ?: flowOf(null)
-
-        return combine(faceFlow, handFlow, bodyFlow) { face, hand, body ->
-            buildHolisticData(face, hand, body)
-        }
-    }
-
-    private fun buildHolisticData(
-        face: FaceTrackingData?,
-        hand: HandTrackingData?,
-        body: BodyTrackingData?,
-    ): HolisticTrackingData {
-        val timestampMs = maxOf(
-            face?.timestampMs ?: 0L,
-            hand?.timestampMs ?: 0L,
-            body?.timestampMs ?: 0L,
-        )
-        // Use the most severe thermal state from any sub-tracker
-        val thermalState = maxOf(
-            face?.thermalState?.ordinal ?: 0,
-            hand?.thermalState?.ordinal ?: 0,
-            body?.thermalState?.ordinal ?: 0,
-        ).let { io.github.kmpfacelink.model.ThermalState.entries[it] }
-
-        return HolisticTrackingData(
-            face = face,
-            hand = hand,
-            body = body,
-            arm = armFusionProcessor?.process(body, hand),
-            timestampMs = timestampMs,
-            activeModalities = enabledModalities,
-            thermalState = thermalState,
-        )
     }
 
     companion object {

@@ -330,7 +330,7 @@ internal class MediaPipeFaceTracker(
             width = width,
             height = height,
             timestampMs = timestampMs,
-            context = SharedFrameContext(mutableState.value, callbacks),
+            context = SharedFrameContext(mutableState.value, callbacks, mirrored = isFrontCamera),
         )
     }
 
@@ -351,6 +351,8 @@ internal class MediaPipeFaceTracker(
         @Suppress("UNUSED_PARAMETER") input: com.google.mediapipe.framework.image.MPImage,
     ): Unit = resultCallbackLock.withLock {
         cameraPipeline.returnBitmapAfterResult(result.timestampMs())
+        // Face output reads its submitted geometry from the epoch; release the pipeline's snapshot for this frame.
+        cameraPipeline.takeSubmittedFrame(result.timestampMs())
 
         val timestampMs = result.timestampMs()
         val submittedContext = submittedFrameContexts.take(timestampMs)

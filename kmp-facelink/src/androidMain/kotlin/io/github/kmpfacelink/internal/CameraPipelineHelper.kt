@@ -12,6 +12,9 @@ import io.github.kmpfacelink.model.CameraFacing
 import io.github.kmpfacelink.util.FaceLinkLogger
 import java.util.concurrent.Executor
 
+/** `sourceImageWidth`/`sourceImageHeight` value for a result whose submitted geometry is unknown (the default). */
+internal const val UNKNOWN_SOURCE_DIMENSION: Int = 0
+
 /**
  * Configuration for starting the camera pipeline.
  * Groups camera-facing, analysis resolution, and preview surface.
@@ -29,6 +32,8 @@ internal class CameraStartConfig(
 internal class SharedFrameContext(
     val trackingState: TrackingState,
     val callbacks: DetectionCallbacks,
+    /** Whether the shared session mirrored the pixels before delivery, or null when unknown. */
+    val mirrored: Boolean? = null,
 )
 
 /**
@@ -87,6 +92,14 @@ internal class CameraPipelineHelper(
     @Volatile
     private var sharedRegistration: SharedFrameRegistration<Bitmap>? = null
 
+    /**
+     * Frame identity and input geometry recorded at submission (#986). Result callbacks read their own frame's
+     * snapshot through [takeSubmittedFrame] instead of [lastImageWidth]/[lastImageHeight], which may already describe a
+     * newer frame after a resolution or camera change.
+     */
+    private val frameTiming = FrameTimingSequencer()
+    private val submittedFrames = SubmittedFrameTimingStore(MAX_RECORDED_SUBMISSIONS)
+
     @Volatile
     internal var lastImageWidth: Int = 0
 
@@ -102,6 +115,8 @@ internal class CameraPipelineHelper(
         onSharedFrame: SharedFrameHandler,
         onImageProxy: (ImageProxy) -> Unit,
     ) {
+        submittedFrames.clear()
+        frameTiming.startSession()
         if (sharedCameraSession != null) {
             // A repeated start must not accumulate consumers on the shared session.
             sharedRegistration?.unregister()
@@ -154,7 +169,7 @@ internal class CameraPipelineHelper(
         lastImageWidth = bitmap.width
         lastImageHeight = bitmap.height
 
-        dispatchDetection(bitmap, SystemClock.elapsedRealtime(), callbacks)
+        dispatchDetection(bitmap, SystemClock.elapsedRealtime(), isFrontCamera, callbacks)
         imageProxy.close()
     }
 
@@ -185,11 +200,13 @@ internal class CameraPipelineHelper(
         lastImageWidth = width
         lastImageHeight = height
 
+        recordSubmission(timestampMs, width, height, context.mirrored)
         val mpImage = BitmapImageBuilder(bitmap).build()
         try {
             context.callbacks.detectAsync(mpImage, timestampMs)
         } catch (e: Exception) {
             FaceLinkLogger.w(tag, "detectAsync failed", e)
+            submittedFrames.take(timestampMs)
             registration?.fail(timestampMs)
         }
     }
@@ -231,6 +248,8 @@ internal class CameraPipelineHelper(
      * unmatched. Idempotent.
      */
     internal fun terminateOutstandingFrames() {
+        frameTiming.endSession()
+        submittedFrames.clear()
         sharedRegistration?.unregister()
         sharedRegistration = null
         independentLeases.terminateSession()
@@ -246,6 +265,14 @@ internal class CameraPipelineHelper(
         } else {
             independentLeases.isCurrentSession(timestampMs)
         }
+
+    /**
+     * Removes and returns the identity, submission time and input geometry recorded when the frame keyed by
+     * [timestampMs] was submitted, or null when that frame is unknown (never submitted, evicted, or from an ended
+     * session). Capture time is null on both paths: neither records a sensor timestamp yet, and the elapsed-realtime
+     * key is a submission time that must not be relabelled as capture time.
+     */
+    internal fun takeSubmittedFrame(timestampMs: Long): SubmittedFrameTiming? = submittedFrames.take(timestampMs)
 
     /** Aggregate ownership counters for the independent path (diagnostics and tests only). */
     internal fun independentFrameStats(): FrameLeaseStats = independentLeases.stats()
@@ -271,9 +298,11 @@ internal class CameraPipelineHelper(
     private fun dispatchDetection(
         bitmap: Bitmap,
         timestampMs: Long,
+        mirrored: Boolean,
         callbacks: DetectionCallbacks,
     ) {
         val lease = independentLeases.submit(bitmap, timestampMs) ?: return
+        recordSubmission(timestampMs, bitmap.width, bitmap.height, mirrored)
         val mpImage = BitmapImageBuilder(bitmap).build()
 
         try {
@@ -281,8 +310,20 @@ internal class CameraPipelineHelper(
             independentLeases.accepted(lease)
         } catch (e: Exception) {
             FaceLinkLogger.w(tag, "detectAsync failed", e)
+            submittedFrames.take(timestampMs)
             independentLeases.failed(lease)
         }
+    }
+
+    /** Snapshots this frame's submission time and geometry under its MediaPipe key before detectAsync. */
+    private fun recordSubmission(timestampMs: Long, width: Int, height: Int, mirrored: Boolean?) {
+        if (width <= 0 || height <= 0) return
+        val timing = frameTiming.submit(
+            capture = null,
+            submission = ClockInstant.fromMillis(ELAPSED_REALTIME_DOMAIN, timestampMs),
+            input = SubmittedInputGeometry(width = width, height = height, mirrored = mirrored),
+        ) ?: return
+        submittedFrames.record(timestampMs, timing)
     }
 
     private companion object {
@@ -291,5 +332,15 @@ internal class CameraPipelineHelper(
          * [BitmapPool] size so a full set of outstanding frames never forces more pooled bitmaps than the pool keeps.
          */
         const val MAX_OUTSTANDING_FRAMES = 4
+
+        /**
+         * Upper bound on recorded submission snapshots. Larger than [MAX_OUTSTANDING_FRAMES] because the shared path's
+         * per-consumer lease bound lives in the fanout; the oldest snapshot is evicted, so memory stays bounded even if
+         * MediaPipe drops callbacks.
+         */
+        const val MAX_RECORDED_SUBMISSIONS = 16
+
+        /** MediaPipe keys on both paths are `SystemClock.elapsedRealtime()` milliseconds. */
+        val ELAPSED_REALTIME_DOMAIN = TrackingClockDomain(TrackingClockKind.ANDROID_ELAPSED_REALTIME)
     }
 }

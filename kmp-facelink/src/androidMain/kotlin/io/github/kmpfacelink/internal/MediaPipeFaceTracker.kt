@@ -235,6 +235,7 @@ internal class MediaPipeFaceTracker(
             submittedFrameContexts.clear()
             currentEpoch = null
         }
+        resetLiveObservations()
     }
 
     /** Idempotent: a second call does nothing. A later start fails with a clear error. */

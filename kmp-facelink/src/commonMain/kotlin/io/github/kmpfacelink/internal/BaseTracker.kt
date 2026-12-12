@@ -7,10 +7,8 @@ import io.github.kmpfacelink.util.ThermalMonitor
 import io.github.kmpfacelink.util.withLock
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicInt
@@ -20,7 +18,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * Base class that holds the common infrastructure shared by all tracker implementations.
  *
  * Provides:
- * - Tracking data flow ([trackingData] / [mutableTrackingData])
+ * - Tracking data flow ([trackingData] / [mutableTrackingData]) with latest-observation live semantics
  * - State flow ([state] / [mutableState])
  * - Error message flow ([errorMessage] / [mutableErrorMessage])
  * - Thread-safety primitives ([pipelineLock] / [released])
@@ -37,11 +35,19 @@ internal abstract class BaseTracker<T>(
 
     // -- Flows --
 
-    protected val mutableTrackingData: MutableSharedFlow<T> = MutableSharedFlow(
-        replay = 1,
-        extraBufferCapacity = 1,
-    )
-    public open val trackingData: Flow<T> = mutableTrackingData.asSharedFlow()
+    /**
+     * Producer side of [trackingData]. `tryEmit` never suspends: a slow collector loses the oldest buffered
+     * observation instead of stalling inference. See [LatestObservationRelay] for the full live contract.
+     */
+    protected val mutableTrackingData: LatestObservationRelay<T> = LatestObservationRelay()
+
+    /**
+     * Live, bounded latest-observation stream. A new collector first receives the latest observation of the current
+     * session; the replayed value is cleared when a session starts ([guardStart]) and when subclasses stop
+     * ([resetLiveObservations]), so a previous session's observation is never replayed as if just observed. It is
+     * not a lossless capture stream.
+     */
+    public open val trackingData: Flow<T> = mutableTrackingData.observations
 
     protected val mutableState: MutableStateFlow<TrackingState> = MutableStateFlow(TrackingState.IDLE)
     public open val state: StateFlow<TrackingState> = mutableState.asStateFlow()
@@ -82,8 +88,21 @@ internal abstract class BaseTracker<T>(
             return false
         }
         mutableState.value = TrackingState.STARTING
+        // A new session must not replay the previous session's latest observation.
+        mutableTrackingData.resetReplayCache()
         return true
     }
+
+    /**
+     * Clears the replayed latest observation. Call at the end of stop, after late results of the stopped session
+     * can no longer be emitted, so a collector that subscribes while stopped does not receive stale data.
+     */
+    protected fun resetLiveObservations() {
+        mutableTrackingData.resetReplayCache()
+    }
+
+    /** Aggregate live-delivery counters (emitted, collector-side drops, replay resets); diagnostics and tests only. */
+    internal fun liveDeliveryStats(): LatestObservationStats = mutableTrackingData.stats()
 
     /**
      * Transitions to [TrackingState.TRACKING] if the tracker has not been released.

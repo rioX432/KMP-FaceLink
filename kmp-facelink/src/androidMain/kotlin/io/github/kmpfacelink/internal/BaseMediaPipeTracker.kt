@@ -157,6 +157,7 @@ internal abstract class BaseMediaPipeTracker<T>(
         }
         // The landmarker is closed: drop frames whose callbacks never arrived without reusing their bitmaps.
         cameraPipeline.terminateOutstandingFrames()
+        resetLiveObservations()
     }
 
     /** Releases the tracker. Idempotent: a second call does nothing. A later start fails with a clear error. */

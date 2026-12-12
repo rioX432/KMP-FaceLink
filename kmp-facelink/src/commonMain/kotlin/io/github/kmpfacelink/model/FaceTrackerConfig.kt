@@ -402,15 +402,20 @@ public sealed class SmoothingConfig {
     ) : SmoothingConfig()
 
     /**
-     * N-euro Predictor neural smoothing filter.
+     * N-euro Predictor smoothing filter with hand-constructed default weights.
      *
-     * Uses a pruned N-BEATS architecture (2 blocks: trend + seasonality) to simultaneously
-     * reduce jitter and lag. Unlike traditional filters, this approach learns to minimize
-     * both without the inherent jitter-lag tradeoff.
+     * The forward pass has the shape of a pruned N-BEATS network (2 blocks: trend +
+     * seasonality), but the weights it ships with are not learned. The trend block forecasts a
+     * normalized exponentially weighted average of the last `windowSize + 1` samples (each older
+     * sample weighted 0.6 times the next newer one) and the seasonality block is all zeros, so
+     * the filter behaves as a finite-window exponentially weighted average. It has the same
+     * jitter/lag tradeoff as other averaging filters; there is no measured evidence that it
+     * outperforms EMA or One Euro, and this configuration offers no way to load trained weights.
      *
-     * **Note**: Ships with placeholder (Xavier-initialized) weights. For production quality,
-     * train weights on blend shape time-series data.
-     * See docs/research/neuro-predictor-smoothing.md for details.
+     * The window counts samples, not time: frame timestamps are ignored, so the window spans a
+     * different duration at a different or irregular frame rate. Each channel passes through
+     * unsmoothed until its window has filled, and output is clamped to 0..1.
+     * See docs/research/neuro-predictor-smoothing.md for the research background.
      *
      * @param windowSize Number of past frames in the lookback buffer. Total input to the
      *        network is windowSize + 1 (including the current frame). Default: 8.

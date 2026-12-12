@@ -235,3 +235,26 @@ tasks.register<JavaExec>("experimentalReplay") {
         },
     )
 }
+
+// Synthetic causal smoothing benchmark (#1004): synthetic, not human qualification.
+// Usage: ./gradlew :kmp-facelink:smoothingBenchmark [-PsmoothingBenchmarkOutput=<report.md>]
+//        [-PsmoothingBenchmarkOverwrite=true] [-PsmoothingBenchmarkSourceSha=<40 hex>]
+// Relative output paths resolve against the repository root; an existing report is kept unless overwritten.
+tasks.register<JavaExec>("smoothingBenchmark") {
+    group = "verification"
+    description = "Write the synthetic causal smoothing benchmark report (synthetic, not human qualification)"
+    dependsOn("jvmTestClasses")
+    classpath = standardJvmTest.get().classpath + files(standardJvmTest.get().testClassesDirs)
+    mainClass.set("io.github.kmpfacelink.research.temporal.SmoothingBenchmarkMainKt")
+    val output = providers.gradleProperty("smoothingBenchmarkOutput").map { rootProject.file(it).path }
+        .orElse(layout.buildDirectory.file("smoothing-benchmark/report.md").map { it.asFile.path })
+    val overwrite = providers.gradleProperty("smoothingBenchmarkOverwrite").map { it == "true" }.orElse(false)
+    val sourceSha = providers.gradleProperty("smoothingBenchmarkSourceSha").orElse(
+        providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.map { it.trim() },
+    )
+    argumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(output.get(), sourceSha.get()) + if (overwrite.get()) listOf("--overwrite") else emptyList()
+        },
+    )
+}

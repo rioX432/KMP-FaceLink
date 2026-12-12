@@ -4,7 +4,7 @@
     "commit": "28575e947ab85809a1d12000942f9d5899f9b96e",
     "date": "2026-12-12"
   },
-  "status": "Owner approved the tracking-only scope on 2026-12-12 (#973). Candidates carry the removal-approved disposition until their removal PR (S03-S07) deletes them; removed modules move to removedModules with their historical references.",
+  "status": "Owner approved the tracking-only scope on 2026-12-12 (#973). All five candidates were removed by #973 S03-S07 and are listed in removedModules with their historical references; no out-of-scope candidate remains.",
   "classifications": {
     "core-tracking": "Tracking estimators, contracts and the replay/parity core.",
     "tracking-adjacent": "Retained optional consumers of tracking output: avatar mapping, protocol transports, bridges and wrappers.",
@@ -161,101 +161,6 @@
       "notes": "JVM-only VTube Studio Plugin API integration."
     },
     {
-      "path": ":kmp-facelink-interact",
-      "classification": "out-of-scope-candidate",
-      "disposition": "removal-approved",
-      "maven": true,
-      "bom": true,
-      "dokka": true,
-      "xcframework": "KMPFaceLinkInteract",
-      "xcframeworkPublished": true,
-      "swiftProduct": true,
-      "dependsOn": [
-        ":kmp-facelink"
-      ],
-      "packages": [
-        "io.github.kmpfacelink.interact"
-      ],
-      "protectedContracts": [],
-      "notes": "Twitch/YouTube stream interaction events (chat, gifts, raids).",
-      "removal": {
-        "removeAfter": [
-          ":kmp-facelink-actions"
-        ],
-        "extraPrerequisites": [],
-        "ownedSurfaces": [
-          "kmp-facelink-interact/ (sources, tests, klib API dump)",
-          "sampleShared/src/commonMain/kotlin/io/github/kmpfacelink/sample/ui/InteractDemoScreen.kt and the sampleShared api(project(\":kmp-facelink-interact\")) dependency"
-        ],
-        "inboundReferences": [
-          {
-            "path": ".github/workflows/publish-github-packages.yml",
-            "surface": "distribution"
-          },
-          {
-            "path": "AGENTS.md",
-            "surface": "docs"
-          },
-          {
-            "path": "ARCHITECTURE.md",
-            "surface": "docs"
-          },
-          {
-            "path": "Package.swift",
-            "surface": "distribution"
-          },
-          {
-            "path": "README.md",
-            "surface": "docs"
-          },
-          {
-            "path": "build.gradle.kts",
-            "surface": "build"
-          },
-          {
-            "path": "docs/publishing.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-android.md",
-            "surface": "docs"
-          },
-          {
-            "path": "docs/quick-start-ios.md",
-            "surface": "docs"
-          },
-          {
-            "path": "kmp-facelink-bom/build.gradle.kts",
-            "surface": "distribution"
-          },
-          {
-            "path": "llms-full.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "llms.txt",
-            "surface": "docs"
-          },
-          {
-            "path": "sampleShared/build.gradle.kts",
-            "surface": "sample"
-          },
-          {
-            "path": "sampleShared/src/commonMain/kotlin/io/github/kmpfacelink/sample/ui/InteractDemoScreen.kt",
-            "surface": "sample"
-          },
-          {
-            "path": "scripts/generate-package-swift.py",
-            "surface": "distribution"
-          },
-          {
-            "path": "settings.gradle.kts",
-            "surface": "build"
-          }
-        ]
-      }
-    },
-    {
       "path": ":kmp-facelink-capture",
       "classification": "internal-measurement",
       "disposition": "retain",
@@ -304,7 +209,6 @@
         ":kmp-facelink-avatar",
         ":kmp-facelink-compose",
         ":kmp-facelink-ifm",
-        ":kmp-facelink-interact",
         ":kmp-facelink-networking",
         ":kmp-facelink-recording",
         ":kmp-facelink-stream",
@@ -329,7 +233,6 @@
       "dependsOn": [
         ":kmp-facelink",
         ":kmp-facelink-ifm",
-        ":kmp-facelink-interact",
         ":kmp-facelink-vmc"
       ],
       "protectedContracts": [],
@@ -665,6 +568,28 @@
         {
           "path": "docs/extension-strategy.md",
           "reason": "Historical extension proposal, marked superseded at the top of the file; its module sketches are provenance, not the current SDK surface."
+        }
+      ]
+    },
+    {
+      "path": ":kmp-facelink-interact",
+      "removedBy": "#979 S07",
+      "mavenCoordinate": "com.anotherball:kmp-facelink-interact",
+      "xcframework": "KMPFaceLinkInteract",
+      "packages": [
+        "io.github.kmpfacelink.interact"
+      ],
+      "replacement": "None. Stream platform clients (Twitch EventSub, YouTube Live Chat), mock event sources and effect parameters belong in the application layer. VMC, iFacialMocap, VTube Studio, the stream transport, mDNS and the shared sockets stay. Pin the last release that shipped the module to keep using it.",
+      "deletedSurfaces": [
+        "kmp-facelink-interact/ (sources, tests, klib API dump)",
+        "sampleShared/src/commonMain/kotlin/io/github/kmpfacelink/sample/ui/InteractDemoScreen.kt and the sampleShared api(project(\":kmp-facelink-interact\")) dependency",
+        "sampleShared/src/iosMain/kotlin/io/github/kmpfacelink/sample/ui/InteractDemoViewController.kt, the INTERACT modes and home cards (Android, shared, iOS HomeView) and CMPInteractDemoView in iosApp/FaceLink/ContentView.swift",
+        "INTERACT sections of docs/quick-start-android.md and docs/quick-start-ios.md"
+      ],
+      "historicalReferences": [
+        {
+          "path": "Package.swift",
+          "reason": "Manifest of the last release (v0.3.202612120831), which still shipped KMPFaceLinkInteract; the next release regenerates it without the product."
         }
       ]
     }

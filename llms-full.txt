@@ -188,99 +188,6 @@ val session: TrackingSession = recorder.stop() // frames whose isTracking is fal
 session.play(speed = 1f, loop = false).collect { frame -> /* original timing between frames */ }
 ```
 
-## Interact Module: kmp-facelink-interact
-
-Streaming platform event sources for audience interaction. Connect to Twitch EventSub, YouTube Live Chat, or use MockStreamEventSource for demo/testing.
-
-### StreamEventSource Interface
-
-```kotlin
-interface StreamEventSource {
-    val events: Flow<StreamEvent>
-    val connectionState: StateFlow<ConnectionState>
-    val platform: StreamPlatform
-    suspend fun connect()
-    suspend fun disconnect()
-}
-```
-
-### StreamEvent Types
-
-```kotlin
-sealed class StreamEvent {
-    abstract val platform: StreamPlatform
-    abstract val timestampMs: Long
-    abstract val author: String
-}
-// Subtypes: ChatMessage, Gift, Follow, Raid, ChannelPointRedemption, SuperChat
-```
-
-### EffectParameter Types
-
-```kotlin
-sealed class EffectParameter {
-    abstract val durationMs: Long
-    abstract val intensity: Float
-    // ThrowEffect — throw object at avatar anchor
-    // ExpressionOverride — temporarily override blend shapes
-    // ScreenShake — shake screen/camera
-}
-```
-
-### MockStreamEventSource (for demo/testing)
-
-```kotlin
-val mockSource = MockStreamEventSource(
-    config = MockConfig(intervalMs = 2000),
-    platform = StreamPlatform.TWITCH,
-)
-mockSource.connect()
-mockSource.events.collect { event -> /* random fake events */ }
-```
-
-### TwitchEventSubSource
-
-```kotlin
-val twitchSource = TwitchEventSubSource(
-    config = TwitchConfig(
-        accessToken = "your-oauth-token",
-        clientId = "your-client-id",
-        broadcasterId = "your-broadcaster-user-id",
-    ),
-)
-twitchSource.connect()
-twitchSource.events.collect { event -> /* real Twitch events */ }
-```
-
-### YouTubeLiveChatSource
-
-```kotlin
-val youtubeSource = YouTubeLiveChatSource(
-    config = YouTubeConfig(
-        apiKey = "your-api-key",
-        accessToken = "your-oauth-token",
-    ),
-)
-youtubeSource.connect()
-youtubeSource.events.collect { event -> /* real YouTube events */ }
-```
-
-### StreamEventAggregator (multi-platform)
-
-```kotlin
-val aggregator = StreamEventAggregator()
-aggregator.addSource(twitchSource)
-aggregator.addSource(youtubeSource)
-aggregator.connectAll()
-aggregator.events.collect { event -> /* unified stream from all platforms */ }
-```
-
-### Sample App INTERACT Mode
-
-The sample app (Android and iOS) includes an INTERACT demo screen that:
-- Uses MockStreamEventSource to generate fake events every 2 seconds
-- Displays a scrolling event log
-
 ## VMC Module: kmp-facelink-vmc
 
 VMC Protocol (OSC over UDP) for VRM apps.
@@ -378,7 +285,6 @@ dependencies {
     implementation("com.anotherball:kmp-facelink:0.2.0")
     implementation("com.anotherball:kmp-facelink-avatar:0.2.0")   // optional
     implementation("com.anotherball:kmp-facelink-recording:<version>") // optional — recording/playback
-    implementation("com.anotherball:kmp-facelink-interact:0.2.0") // optional — stream event sources
 }
 ```
 
@@ -391,7 +297,7 @@ dependencies: [
 ]
 ```
 
-SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkInteract, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
+SPM products: KMPFaceLink, KMPFaceLinkAvatar, KMPFaceLinkNetworking, KMPFaceLinkVMC, KMPFaceLinkIFM.
 
 ## Android Requirements
 
@@ -448,7 +354,6 @@ Task {
 - `kmp-facelink-networking/` — Shared networking utilities
 - `kmp-facelink-vmc/` — VMC Protocol module
 - `kmp-facelink-ifm/` — iFacialMocap protocol module
-- `kmp-facelink-interact/` — Streaming platform event sources (Twitch, YouTube, Mock)
 - `kmp-facelink-stream/` — WebSocket streaming module
 - `kmp-facelink-vts/` — VTube Studio integration module
 - `gradle-plugin/` — Gradle plugin for automated MediaPipe model downloads

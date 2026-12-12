@@ -18,7 +18,6 @@ KMP-FaceLink is a Kotlin Multiplatform SDK for real-time face/hand/body tracking
 | `kmp-facelink-ifm` | iFacialMocap protocol output (MeowFace replacement) for VTube Studio | Stable |
 | `kmp-facelink-stream` | WebSocket streaming server for phone-as-tracker use case | Experimental |
 | `kmp-facelink-vts` | VTube Studio Plugin API direct integration via WebSocket | Stable |
-| `kmp-facelink-interact` | Stream interaction events for Twitch/YouTube and mock sources | Stable |
 | `kmp-facelink-compose` | Compose Multiplatform tracker lifecycle helpers | Stable |
 | `kmp-facelink-capture` | Internal guided-capture and evaluation harness; not published | Experimental |
 
@@ -36,7 +35,6 @@ kmp-facelink (core)
   ├── kmp-facelink-ifm          → depends on core, networking
   ├── kmp-facelink-stream       → depends on core (JVM only)
   ├── kmp-facelink-vts          → depends on core (JVM only)
-  ├── kmp-facelink-interact     → depends on core
   ├── kmp-facelink-compose      → depends on core
   └── kmp-facelink-capture      → depends on core (internal, not published)
 ```
@@ -56,7 +54,7 @@ Each library module follows this pattern:
 ```
 
 Modules with platform code: `kmp-facelink` (android/ios/jvm/wasmJs), `kmp-facelink-networking` (android/ios), `kmp-facelink-compose` (android/ios/jvm), `kmp-facelink-capture` (android/ios)
-Pure common modules: `kmp-facelink-vmc`, `kmp-facelink-ifm`, `kmp-facelink-interact`
+Pure common modules: `kmp-facelink-vmc`, `kmp-facelink-ifm`
 Wasm-enabled common modules: `kmp-facelink-avatar` (commonMain + wasmJsMain)
 JVM-only modules: `kmp-facelink-stream`, `kmp-facelink-vts` (JVM target only, no Android/iOS)
 Wasm modules: `kmp-facelink` and `kmp-facelink-avatar` include a `wasmJs` target (face/hand/body tracking is implemented via MediaPipe JS interop; holistic is a no-op stub; smoothing and depth estimation are not available on Wasm; avatar mapping is available)

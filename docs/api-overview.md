@@ -19,7 +19,6 @@ graph TD
         networking["networking<br/><small>UDP / time</small>"]
         avatar["avatar<br/><small>Live2D / VRM map</small>"]
         recording["recording<br/><small>Record / replay</small>"]
-        interact["interact<br/><small>Twitch / YouTube events</small>"]
         compose["compose<br/><small>Lifecycle helpers</small>"]
     end
 
@@ -33,7 +32,6 @@ graph TD
     end
 
     App --> avatar & recording & vmc & ifm & vts & stream & compose
-    interact --> trackers
     vmc --> networking & trackers
     ifm --> networking & trackers
     avatar --> trackers

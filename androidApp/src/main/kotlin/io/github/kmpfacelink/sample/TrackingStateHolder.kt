@@ -135,7 +135,7 @@ internal class TrackingStateHolder(
     }
 
     private fun isCurrentlyTracking(mode: TrackingMode): Boolean = when (mode) {
-        TrackingMode.HOME, TrackingMode.INTERACT -> false
+        TrackingMode.HOME -> false
         TrackingMode.FACE, TrackingMode.RECORDING -> faceTracker.state.value == TrackingState.TRACKING
         TrackingMode.FACE_EVIDENCE -> faceEvidenceTracker.state.value == TrackingState.TRACKING
         TrackingMode.HAND -> handTracker.state.value == TrackingState.TRACKING
@@ -146,7 +146,7 @@ internal class TrackingStateHolder(
     private suspend fun stopCurrentTracker(mode: TrackingMode) {
         try {
             when (mode) {
-                TrackingMode.HOME, TrackingMode.INTERACT -> { /* no tracker to stop */ }
+                TrackingMode.HOME -> { /* no tracker to stop */ }
                 TrackingMode.FACE -> stopFaceTracker()
                 TrackingMode.FACE_EVIDENCE -> stopFaceEvidenceTracker()
                 TrackingMode.HAND -> stopHandTracker()
@@ -183,7 +183,7 @@ internal class TrackingStateHolder(
 
     private suspend fun startTrackingForMode(mode: TrackingMode) {
         when (mode) {
-            TrackingMode.HOME, TrackingMode.INTERACT -> { /* no tracking needed */ }
+            TrackingMode.HOME -> { /* no tracking needed */ }
             TrackingMode.FACE -> startFaceTracking()
             TrackingMode.FACE_EVIDENCE -> startFaceEvidenceTracking()
             TrackingMode.HAND -> startHandTracking()

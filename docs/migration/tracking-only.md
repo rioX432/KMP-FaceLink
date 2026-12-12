@@ -1,13 +1,13 @@
 # Tracking-only scope: module inventory and migration plan
 
-**Status: removal in progress (#973 S02–S07).** This document and
+**Status: removal complete (#973 S02–S07).** This document and
 [`tracking-scope.json`](tracking-scope.json) classify every Gradle project and distribution entry,
 list what each removal touches, and record every completed step in the [migration log](#migration-log).
 
 **Owner decision (2026-12-12).** The owner approved the tracking-only scope: `kmp-facelink-pipeline`,
 `-llm`, `-voice`, `-actions` (after extracting recording/playback) and `-interact` are removed, and
-`CLAUDE.md` Core Values and Won't Do were updated to match. Modules still in the build carry the
-disposition `removal-approved` until their removal step lands.
+`CLAUDE.md` Core Values and Won't Do are to be updated to match. All five modules are now removed;
+no project carries the `removal-approved` disposition any more.
 
 Baseline: master `28575e947ab85809a1d12000942f9d5899f9b96e` (2026-12-12). PR #1014 drafted an
 earlier version of this inventory; its classifications are reused and extended here.
@@ -53,7 +53,6 @@ verifier itself), because those are history or this inventory.
 | `:kmp-facelink-ifm` | `tracking-adjacent` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkIFM` |
 | `:kmp-facelink-stream` | `tracking-adjacent` | Maven, BOM, Dokka (JVM only) |
 | `:kmp-facelink-vts` | `tracking-adjacent` | Maven, BOM, Dokka (JVM only) |
-| `:kmp-facelink-interact` | `out-of-scope-candidate` | Maven, BOM, Dokka, XCFramework + SwiftPM `KMPFaceLinkInteract` |
 | `:kmp-facelink-capture` | `internal-measurement` | None (declares `KMPFaceLinkCapture`, not published) |
 | `:kmp-facelink-compose` | `tracking-adjacent` | Maven, BOM, Dokka (declares `KMPFaceLinkCompose`, not published) |
 | `:kmp-facelink-bom` | `distribution` | Maven |
@@ -122,9 +121,8 @@ and `kmp-facelink-voice` after the pipeline; `kmp-facelink-actions` after the pi
 recording extraction (#974); `kmp-facelink-interact` after actions. Completed removals leave this
 table and are listed under [Removed modules](#removed-modules).
 
-| Candidate | Prerequisites | Surfaces it owns beyond its directory |
-| --- | --- | --- |
-| `kmp-facelink-interact` | Actions removed (actions has a public `api` dependency on it) | `sampleShared` `InteractDemoScreen.kt` and dependency |
+No candidate remains: all five were removed in this order (S03 pipeline, S04 llm, S05 voice, S06
+actions, S07 interact) and are listed under [Removed modules](#removed-modules).
 
 Each deletion PR also updates, in the same change: `settings.gradle.kts`, `publishableModules`,
 `pomDescriptions`, Dokka aggregation, `validateModuleDependencies` and the `AGENTS.md` dependency tree
@@ -142,6 +140,7 @@ generated `Package.swift` changes on the next release; validate it against that 
 | `kmp-facelink-llm` | #976 S04 | `com.anotherball:kmp-facelink-llm`, Swift `KMPFaceLinkLlm`, package `io.github.kmpfacelink.llm` | None |
 | `kmp-facelink-voice` | #977 S05 | `com.anotherball:kmp-facelink-voice`, Swift `KMPFaceLinkVoice`, package `io.github.kmpfacelink.voice` | None (static VRM visemes stay in `kmp-facelink-avatar`) |
 | `kmp-facelink-actions` | #978 S06 | `com.anotherball:kmp-facelink-actions`, Swift `KMPFaceLinkActions`, package `io.github.kmpfacelink.actions` | Recording/playback: `kmp-facelink-recording` (#974 S02); none for triggers and emotions |
+| `kmp-facelink-interact` | #979 S07 | `com.anotherball:kmp-facelink-interact`, Swift `KMPFaceLinkInteract`, package `io.github.kmpfacelink.interact` | None |
 
 The verifier fails when a removed module is still included, still has tracked files, or is named by
 a tracked file outside its `historicalReferences` in the JSON (each with a reason). The committed
@@ -242,6 +241,22 @@ historical proposal.
 
 Unchanged: core hand gesture classification (`HandGesture`, `TrackedHand.gesture`), blend shapes
 including `CHEEK_PUFF`, the avatar mappings and `kmp-facelink-interact`, which S07 removes.
+
+### #979 S07 — `kmp-facelink-interact` removed
+
+Deleted `kmp-facelink-interact/` (stream event model, mock source, Twitch EventSub and YouTube Live
+Chat clients, aggregator, effect parameters, tests and klib API dump), the shared INTERACT demo
+(`InteractDemoScreen.kt`, `InteractDemoViewController.kt`), the `INTERACT` modes of the Android and
+shared `TrackingMode` enums and the Swift `TrackingMode`, the Interact home cards (shared
+`HomeScreen.kt`, iOS `HomeView.swift`), `CMPInteractDemoView` in `ContentView.swift` and the INTERACT
+sections of the Android and iOS quick starts, plus the module's entries in settings, publication,
+POM, Dokka, detekt, the dependency allowlist and `AGENTS.md` tree, the BOM, the XCFramework matrix,
+`CANONICAL_ORDER`, the `sampleShared` dependency and the module tables and API guides. No Swift file
+was added or removed, so `project.pbxproj` is unchanged. The layer diagram in `ARCHITECTURE.md` was
+realigned.
+
+Unchanged: `kmp-facelink-vmc`, `-ifm`, `-vts`, `-stream` and `-networking` (UDP sockets, mDNS),
+which carry tracking output to other applications.
 
 ## Consumer search (2026-12-12)
 

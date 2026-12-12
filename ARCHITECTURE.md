@@ -8,11 +8,11 @@ KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tr
 ┌──────────────────────────────────────────────────────────────┐
 │                     Consumer Application                     │
 ├──────────────────────────────────────────────────────────────┤
-│  Interact  │   VMC    │   IFM    │  Stream  │      VTS       │
-│  (events)  │  (OSC)   │  (UDP)   │   (WS)   │    (Plugin)    │
+│      VMC      │      IFM      │     Stream    │     VTS      │
+│     (OSC)     │     (UDP)     │      (WS)     │   (Plugin)   │
 ├──────────────────────────────────────────────────────────────┤
-│      Avatar       │      Recording      │      Networking      │
-│  (Live2D, VRM)    │  (record, replay)   │     (UDP, mDNS)      │
+│       Avatar       │      Recording      │     Networking    │
+│   (Live2D, VRM)    │   (record, replay)  │    (UDP, mDNS)    │
 ├──────────────────────────────────────────────────────────────┤
 │              kmp-facelink (Core Tracking)                    │
 │   Face │ Hand │ Body │ Holistic │ BlendShape │ Smoothing    │
@@ -34,7 +34,6 @@ KMP-FaceLink/
 ├── kmp-facelink-ifm/              # iFacialMocap protocol output
 ├── kmp-facelink-stream/           # WebSocket streaming server
 ├── kmp-facelink-vts/              # VTube Studio Plugin API integration
-├── kmp-facelink-interact/         # Stream interaction (Twitch, YouTube chat events)
 ├── kmp-facelink-compose/          # Compose Multiplatform remember helpers for trackers
 ├── kmp-facelink-bom/              # Bill of Materials for version alignment
 ├── kmp-facelink-cbridge/          # C interop bridge for native bindings
@@ -82,7 +81,6 @@ graph TD
     ifm[kmp-facelink-ifm]
     stream[kmp-facelink-stream]
     vts[kmp-facelink-vts]
-    interact[kmp-facelink-interact]
     compose[kmp-facelink-compose]
 
     avatar --> core
@@ -93,7 +91,6 @@ graph TD
     ifm --> net
     stream --> core
     vts --> core
-    interact --> core
     compose --> core
 ```
 
@@ -109,7 +106,6 @@ graph TD
 | `kmp-facelink-ifm` | Common only | **Stable** | iFacialMocap protocol output for VTube Studio |
 | `kmp-facelink-stream` | JVM only | **Experimental** | WebSocket/WebRTC streaming server |
 | `kmp-facelink-vts` | JVM only | **Stable** | VTube Studio Plugin API via WebSocket |
-| `kmp-facelink-interact` | Common only | **Stable** | Stream event aggregation (Twitch EventSub, YouTube Live Chat) |
 | `kmp-facelink-compose` | Android, iOS, JVM | **Stable** | Compose Multiplatform `remember*` helpers for tracker lifecycle (incl. Compose Desktop) |
 | `kmp-facelink-bom` | — | **Stable** | Bill of Materials (dependency version alignment) |
 

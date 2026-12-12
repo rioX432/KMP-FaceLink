@@ -23,7 +23,6 @@ shared API does not imply equal estimator capability or measured quality on ever
 | `kmp-facelink-ifm` | iFacialMocap protocol output for VTube Studio | **Stable** |
 | `kmp-facelink-stream` | WebSocket streaming server for phone-as-tracker | **Experimental** |
 | `kmp-facelink-vts` | VTube Studio Plugin API direct integration | **Stable** |
-| `kmp-facelink-interact` | Stream interaction events (Twitch EventSub, YouTube Live Chat) | **Stable** |
 | `kmp-facelink-compose` | Compose Multiplatform `remember*` helpers for tracker lifecycle | **Stable** |
 
 Stability labels describe API intent. They do not claim device qualification, expression accuracy,

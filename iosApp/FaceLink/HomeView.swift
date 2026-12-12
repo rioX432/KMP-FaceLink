@@ -9,8 +9,6 @@ struct HomeView: View {
          "Named expression coefficients, head pose, and platform-specific tracking visualization."),
         (.hand, "✋", "Hand Tracking",
          "21-point hand landmarks with gesture recognition for both hands."),
-        (.interact, "💬", "Interact",
-         "Live stream event feed with mock chat, gifts, raids, and action triggers."),
     ]
 
     var body: some View {

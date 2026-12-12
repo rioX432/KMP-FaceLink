@@ -112,8 +112,6 @@ jobs:
             framework: KMPFaceLinkVMC
           - name: kmp-facelink-ifm
             framework: KMPFaceLinkIFM
-          - name: kmp-facelink-interact
-            framework: KMPFaceLinkInteract
     steps:
       - uses: actions/checkout@v6
 

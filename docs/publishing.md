@@ -24,7 +24,6 @@ Publishing is fully automated via GitHub Actions (`.github/workflows/publish-git
 | `kmp-facelink` | `com.anotherball:kmp-facelink` | `KMPFaceLink` |
 | `kmp-facelink-avatar` | `com.anotherball:kmp-facelink-avatar` | `KMPFaceLinkAvatar` |
 | `kmp-facelink-recording` | `com.anotherball:kmp-facelink-recording` | `KMPFaceLinkRecording` |
-| `kmp-facelink-interact` | `com.anotherball:kmp-facelink-interact` | `KMPFaceLinkInteract` |
 | `kmp-facelink-compose` | `com.anotherball:kmp-facelink-compose` | -- (not yet exposed via SPM) |
 | `kmp-facelink-networking` | `com.anotherball:kmp-facelink-networking` | `KMPFaceLinkNetworking` |
 | `kmp-facelink-vmc` | `com.anotherball:kmp-facelink-vmc` | `KMPFaceLinkVMC` |
@@ -127,9 +126,9 @@ repositories {
 
 Binary target URLs use the API asset form `https://api.github.com/repos/<repo>/releases/assets/<id>.zip` because the repo is **private** (SwiftPM authenticates via token / `.netrc`).
 
-**Frameworks covered** (7 XCFrameworks):
+**Frameworks covered** (6 XCFrameworks):
 
-`KMPFaceLink`, `KMPFaceLinkAvatar`, `KMPFaceLinkRecording`, `KMPFaceLinkNetworking`, `KMPFaceLinkVMC`, `KMPFaceLinkIFM`, `KMPFaceLinkInteract`
+`KMPFaceLink`, `KMPFaceLinkAvatar`, `KMPFaceLinkRecording`, `KMPFaceLinkNetworking`, `KMPFaceLinkVMC`, `KMPFaceLinkIFM`
 
 **If the commit / tag move fails:**
 

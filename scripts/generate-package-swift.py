@@ -29,7 +29,6 @@ CANONICAL_ORDER = [
     "KMPFaceLinkNetworking",
     "KMPFaceLinkVMC",
     "KMPFaceLinkIFM",
-    "KMPFaceLinkInteract",
 ]
 
 SUFFIX = ".xcframework.zip"

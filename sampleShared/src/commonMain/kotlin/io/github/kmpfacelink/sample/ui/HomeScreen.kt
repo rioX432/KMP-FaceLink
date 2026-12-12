@@ -187,10 +187,4 @@ private val featureCards = listOf(
         title = "Recording",
         description = "Record face tracking frames in memory and review the captured session.",
     ),
-    FeatureCardData(
-        mode = TrackingMode.INTERACT,
-        icon = "💬",
-        title = "Interact",
-        description = "Live stream event feed with mock chat, gifts, raids, and action triggers.",
-    ),
 )

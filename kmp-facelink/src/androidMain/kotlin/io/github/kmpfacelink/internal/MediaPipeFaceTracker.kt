@@ -154,6 +154,9 @@ internal class MediaPipeFaceTracker(
             if (!enterTrackingUnlessReleased()) return
             startQualityPolicyCollection()
         } catch (e: kotlinx.coroutines.CancellationException) {
+            // Undo a partial start (adopted landmarker, bound camera) so the tracker leaves STARTING and a later
+            // start() on this instance proceeds instead of returning early.
+            abandonCancelledStart { stop() }
             throw e
         } catch (e: Exception) {
             // MediaPipe model loading and CameraX binding can throw various RuntimeException

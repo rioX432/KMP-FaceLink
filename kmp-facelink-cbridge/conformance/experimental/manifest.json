@@ -1,0 +1,16 @@
+{
+  "files": {
+    "inputs/normalization_oracle.jsonl": "94098bf31615d186142a92ea6c79931e51873c8f988285ec45c660d9b1ef7309",
+    "inputs/sequence_edge_cases.jsonl": "7df736fb7884ec0e27b2f90453df33a400be66c7b35f390f63839f1d8ad35001",
+    "inputs/timestamp_oracle.jsonl": "95b7a931a6652caeed67ec1f7007ec74d9b9a046bc65bda827adf326fcd710c8",
+    "inputs/tongue_presence.jsonl": "32c4cdda8e10e5a2c20d7d5d45828455f37f4b14e63fc43434f44a0493e300a2",
+    "schema/observation_output.schema.json": "7deeb77a3fa4a762f83c2b10a269e7711da87a800cb03426dfccc8d30e65b469",
+    "schema/observation_replay.schema.json": "7771308795b770d56fee568de59766c2153c50d5730f8091d378a3373397d559"
+  },
+  "generated_at_source_sha": "a335f72715be9690b219ca575205b730cdbbf7a3",
+  "note": "Equation-built synthetic inputs and verbatim schema copies. No captured face data. Regenerate hashes only after a reviewed fixture change; goldens are never regenerated automatically.",
+  "schema_version": "facelink-conformance-manifest/1",
+  "source_pack": "impl-1212 design pack (read-only, not committed)",
+  "supported_subset": "COEFFICIENT_ESTIMATOR_CALIBRATION_TEMPORAL_V1",
+  "synthetic": true
+}

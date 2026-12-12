@@ -235,3 +235,22 @@ tasks.register<JavaExec>("experimentalReplay") {
         },
     )
 }
+
+// Writes the synthetic FaceTrackingData fixtures as facelink-face-tracking-snapshot/1 JSONL; relative paths resolve
+// against the repository root. scripts/kotlin_rust_parity.py runs it and has the Rust codec re-encode the result.
+// Usage: ./gradlew :kmp-facelink:exportFaceTrackingSnapshots -PsnapshotOutput=<out.jsonl> [-PsnapshotOverwrite=true]
+tasks.register<JavaExec>("exportFaceTrackingSnapshots") {
+    group = "verification"
+    description = "Write the synthetic FaceTrackingData snapshot fixtures for the Kotlin/Rust codec comparison"
+    dependsOn("jvmTestClasses")
+    classpath = standardJvmTest.get().classpath + files(standardJvmTest.get().testClassesDirs)
+    mainClass.set("io.github.kmpfacelink.FaceTrackingSnapshotExport")
+    val output = providers.gradleProperty("snapshotOutput")
+    val overwrite = providers.gradleProperty("snapshotOverwrite").map { it == "true" }.orElse(false)
+    argumentProviders.add(
+        CommandLineArgumentProvider {
+            val path = output.orNull ?: throw GradleException("Pass -PsnapshotOutput=<out.jsonl>")
+            listOf(rootProject.file(path).path) + if (overwrite.get()) listOf("--overwrite") else emptyList()
+        },
+    )
+}

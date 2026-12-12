@@ -84,6 +84,7 @@ jobs:
           tools.facelink_conformance.tests.test_event_metrics
           tools.facelink_conformance.tests.test_live_smoother_contract
           tools.facelink_conformance.tests.test_compare_live_smoother_outputs
+          tools.facelink_conformance.tests.test_compare_face_tracking_snapshots
 
       # Fresh Kotlin and Rust outputs from this commit, compared with each other and with the committed references.
       - name: Kotlin/Rust replay parity at this commit

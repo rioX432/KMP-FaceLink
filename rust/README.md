@@ -26,6 +26,13 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
+CI runs these three checks with the pinned toolchain in the `rust-core` job of `.github/workflows/ci.yml`.
+
+`python3 scripts/kotlin_rust_parity.py` (also run by that job) replays every parity fixture through the Kotlin
+`experimentalReplay` task and this crate at the current checkout, compares the two fresh outputs, and compares the
+committed Kotlin reference with the fresh Kotlin output, so a Kotlin change that was not regenerated here fails CI.
+It writes `build/kotlin-rust-parity/summary.json` with the source SHA, toolchain and one row per fixture.
+
 `crates/facelink-replay/tests/parity/*.kotlin.jsonl` are outputs of the Kotlin `experimentalReplay` task, not of this crate.
 Regenerate them only with Kotlin, and never widen the comparator tolerance (abs 2e-6, rel 1e-5).
 

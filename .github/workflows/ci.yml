@@ -37,6 +37,64 @@ jobs:
 
       - run: ./gradlew detekt
 
+  rust-core:
+    name: Rust core and Kotlin/Rust parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Set up local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      # The channel comes from rust/rust-toolchain.toml so CI and local runs cannot drift apart.
+      - name: Install pinned Rust toolchain
+        working-directory: rust
+        run: |
+          channel="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+          test -n "$channel"
+          rustup toolchain install "$channel" --profile minimal -c rustfmt -c clippy
+          rustc --version
+          cargo --version
+
+      - name: cargo fmt
+        working-directory: rust
+        run: cargo fmt --all -- --check
+
+      - name: cargo clippy
+        working-directory: rust
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: cargo test
+        working-directory: rust
+        run: cargo test --locked
+
+      - name: Replay conformance tooling tests
+        run: >-
+          python3 -m unittest
+          tools.facelink_conformance.tests.test_replay_contract
+          tools.facelink_conformance.tests.test_compare_core_outputs
+          tools.facelink_conformance.tests.test_event_metrics
+
+      # Fresh Kotlin and Rust outputs from this commit, compared with each other and with the committed references.
+      - name: Kotlin/Rust replay parity at this commit
+        run: python3 scripts/kotlin_rust_parity.py
+
+      - name: Upload parity report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-rust-parity
+          path: build/kotlin-rust-parity/
+          if-no-files-found: ignore
+
   api-check:
     name: API compatibility
     runs-on: macos-15

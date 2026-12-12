@@ -132,6 +132,46 @@ fn stress_inputs_match_kotlin() {
 }
 
 #[test]
+fn edge_path_inputs_match_kotlin() {
+    for name in [
+        "source_rejections",
+        "baseline_none",
+        "shadow_none_routes",
+        "calibration_window",
+        "legacy_one_euro_gaps",
+        "legacy_category_gaps",
+        "timestamp_short_gap",
+    ] {
+        assert_parity(
+            crate_dir().join(format!("tests/parity/{name}.input.jsonl")),
+            crate_dir().join(format!("tests/parity/{name}.kotlin.jsonl")),
+        );
+    }
+}
+
+#[test]
+fn edge_path_references_exercise_each_rejection_and_mode() {
+    let read = |name: &str| {
+        std::fs::read_to_string(crate_dir().join(format!("tests/parity/{name}.kotlin.jsonl")))
+            .unwrap()
+    };
+    let rejections = read("source_rejections");
+    for expected in [
+        "STALE_CONTEXT",
+        "CONTEXT_MISMATCH",
+        "SOURCE_SESSION_CHANGED",
+    ] {
+        assert!(rejections.contains(expected), "{expected} missing");
+    }
+    assert!(read("calibration_window").contains("calibration_time_outside_evaluation"));
+    let baseline =
+        std::fs::read_to_string(crate_dir().join("tests/parity/baseline_none.input.jsonl"))
+            .unwrap();
+    assert!(baseline.contains("\"mode\":\"BASELINE\""));
+    assert!(baseline.contains("\"algorithm\":\"NONE\""));
+}
+
+#[test]
 fn comparison_detects_a_perturbed_coefficient() {
     let input = crate_dir().join("tests/parity/timestamp_multi.input.jsonl");
     let produced = run_replay(&std::fs::read(input).unwrap(), SOURCE_SHA).unwrap();

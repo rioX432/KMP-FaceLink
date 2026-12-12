@@ -153,6 +153,33 @@ class ExperimentalReplayContractTest {
     }
 
     @Test
+    fun sameInputAndOutputPathIsRejectedAndTheInputSurvives() {
+        val dir = createTempDirectory()
+        val good = lines(header(), frame(1, 0, "{}"))
+        val same = File(dir, "same.jsonl").apply { writeBytes(good) }
+        assertEquals(1, replayMain(arrayOf(same.path, same.path, SOURCE_SHA, INPUT_SHA, "--overwrite")))
+        assertEquals(good.toList(), same.readBytes().toList())
+        val alias = File(File(dir, "."), "same.jsonl")
+        assertEquals(1, replayMain(arrayOf(same.path, alias.path, SOURCE_SHA, INPUT_SHA, "--overwrite")))
+        assertEquals(good.toList(), same.readBytes().toList())
+    }
+
+    @Test
+    fun existingOutputIsKeptUnlessOverwriteIsExplicitAndFailureNeverTruncatesIt() {
+        val dir = createTempDirectory()
+        val good = File(dir, "good.jsonl").apply { writeBytes(lines(header(), frame(1, 0, "{}"))) }
+        val bad = File(dir, "bad.jsonl").apply { writeBytes(lines(header(), "{not json")) }
+        val out = File(dir, "out.jsonl").apply { writeText("KEEP") }
+        assertEquals(1, replayMain(arrayOf(good.path, out.path, SOURCE_SHA, INPUT_SHA)))
+        assertEquals("KEEP", out.readText())
+        assertEquals(1, replayMain(arrayOf(bad.path, out.path, SOURCE_SHA, INPUT_SHA, "--overwrite")))
+        assertEquals("KEEP", out.readText())
+        assertEquals(0, replayMain(arrayOf(good.path, out.path, SOURCE_SHA, INPUT_SHA, "--overwrite")))
+        assertTrue(out.readText().startsWith("{"))
+        assertEquals(listOf("bad.jsonl", "good.jsonl", "out.jsonl"), dir.list().orEmpty().sorted())
+    }
+
+    @Test
     fun headerDeclaresTheSupportedSubsetAndImplementation() {
         val rows = runReplay(parseReplay(lines(header(), frame(1, 0, "{}"))), SOURCE_SHA, INPUT_SHA)
         val head = Json.parseToJsonElement(rows.first()).jsonObject

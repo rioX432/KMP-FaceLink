@@ -166,6 +166,7 @@ tasks.register<Test>("privateCheekPuffQualityCheck") {
 // original-bytes SHA-256 from the validator's receipt is stamped into the output header.
 val replayDir = layout.buildDirectory.dir("experimental-replay")
 val replayInput = providers.gradleProperty("replayInput")
+val replayOverwrite = providers.gradleProperty("replayOverwrite").map { it == "true" }.orElse(false)
 
 val validateReplayInput = tasks.register<Exec>("validateReplayInput") {
     group = "verification"
@@ -174,9 +175,22 @@ val validateReplayInput = tasks.register<Exec>("validateReplayInput") {
     val receipt = replayDir.map { it.file("receipt.json") }
     val output = providers.gradleProperty("replayOutput")
         .orElse(replayDir.map { it.file("output.jsonl").asFile.path })
+    val overwrite = replayOverwrite
     doFirst {
-        // Remove stale artifacts so an invalid input can never leave a previous run's output behind.
-        listOf(canonical.get().asFile, receipt.get().asFile, file(output.get())).forEach { it.delete() }
+        val inputFile = rootProject.file(replayInput.orNull ?: throw GradleException("Pass -PreplayInput=<input.jsonl>"))
+        val outputFile = file(output.get())
+        val intermediates = listOf(canonical.get().asFile, receipt.get().asFile)
+        // Refuse before deleting anything: the input, a previous report and the intermediates must stay intact.
+        if (inputFile.canonicalFile == outputFile.canonicalFile ||
+            intermediates.any { it.canonicalFile == outputFile.canonicalFile || it.canonicalFile == inputFile.canonicalFile }
+        ) {
+            throw GradleException("replayOutput must not resolve to the input or to a replay intermediate: $outputFile")
+        }
+        if (outputFile.exists() && !overwrite.get()) {
+            throw GradleException("$outputFile exists; pass -PreplayOverwrite=true to replace it")
+        }
+        // Only intermediates are cleared, so an invalid input can never leave a stale canonical snapshot behind.
+        intermediates.forEach { it.delete() }
         replayDir.get().asFile.mkdirs()
     }
     val validator = rootProject.layout.projectDirectory.file("tools/facelink_conformance/validate_replay_input.py")
@@ -217,7 +231,7 @@ tasks.register<JavaExec>("experimentalReplay") {
                 output.get(),
                 sourceSha.get(),
                 parsed.getValue("original_input_sha256") as String,
-            )
+            ) + if (replayOverwrite.get()) listOf("--overwrite") else emptyList()
         },
     )
 }

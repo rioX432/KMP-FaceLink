@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -94,8 +95,14 @@ class CoreParityFixtureTest {
         val outDir = File(System.getProperty("user.dir"), "build/experimental-replay").apply { mkdirs() }
         File(fixtureDir(), "inputs").listFiles { file -> file.extension == "jsonl" }.orEmpty().forEach { input ->
             val out = File(outDir, "${input.nameWithoutExtension}.kotlin.jsonl")
-            assertEquals(0, replayMain(arrayOf(input.path, out.path, SOURCE_SHA, INPUT_SHA)), input.name)
+            // The header must carry the real digest of the input bytes, not a placeholder, so the comparator accepts it.
+            val digest = MessageDigest.getInstance("SHA-256").digest(input.readBytes())
+                .joinToString("") { "%02x".format(it) }
+            val args = arrayOf(input.path, out.path, SOURCE_SHA, digest, "--overwrite")
+            assertEquals(0, replayMain(args), input.name)
             assertEquals(input.readLines().size, out.readLines().size, input.name)
+            val header = Json.parseToJsonElement(out.readLines().first()).jsonObject
+            assertEquals(digest, header.getValue("input_sha256").jsonPrimitive.content, input.name)
         }
     }
 

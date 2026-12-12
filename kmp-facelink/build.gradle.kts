@@ -158,3 +158,12 @@ tasks.register<Test>("privateCheekPuffQualityCheck") {
     filter.includeTestsMatching("*CheekPuffContourFrozenRuleTest*")
     shouldRunAfter(standardJvmTest)
 }
+
+// Arguments: <canonical-input> <output> <source-sha> <input-sha256>, passed with --args.
+tasks.register<JavaExec>("experimentalReplay") {
+    group = "verification"
+    description = "Replay a canonical coefficient input through the experimental processor and write observation rows"
+    dependsOn("jvmTestClasses")
+    classpath = standardJvmTest.get().classpath + files(standardJvmTest.get().testClassesDirs)
+    mainClass.set("io.github.kmpfacelink.ExperimentalReplayMainKt")
+}

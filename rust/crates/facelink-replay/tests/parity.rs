@@ -65,6 +65,22 @@ fn member<'a>(value: &'a Value, key: &str) -> &'a Value {
 }
 
 fn assert_parity(input: PathBuf, reference: PathBuf) {
+    assert_parity_with_header(
+        input,
+        reference,
+        &[
+            "fixture_id",
+            "run_id",
+            "input_sha256",
+            "supported_subset",
+            "schema_version",
+        ],
+    );
+}
+
+/// Every row except the header must match within tolerance; in the header only the implementation name and its
+/// source SHA may differ from the identity `keys`.
+fn assert_parity_with_header(input: PathBuf, reference: PathBuf, keys: &[&str]) {
     let bytes = std::fs::read(&input).unwrap();
     let produced = run_replay(&bytes, SOURCE_SHA).unwrap();
     let expected = std::fs::read_to_string(reference).unwrap();
@@ -73,14 +89,7 @@ fn assert_parity(input: PathBuf, reference: PathBuf) {
     let mut failures = Vec::new();
     for (index, (reference, candidate)) in reference_rows.iter().zip(&candidate_rows).enumerate() {
         if index == 0 {
-            // Only the implementation name and its source SHA may differ in the header.
-            for key in [
-                "fixture_id",
-                "run_id",
-                "input_sha256",
-                "supported_subset",
-                "schema_version",
-            ] {
+            for key in keys {
                 compare(
                     &format!("header.{key}"),
                     member(reference, key),
@@ -146,6 +155,53 @@ fn edge_path_inputs_match_kotlin() {
             crate_dir().join(format!("tests/parity/{name}.input.jsonl")),
             crate_dir().join(format!("tests/parity/{name}.kotlin.jsonl")),
         );
+    }
+}
+
+/// Live `SmoothingConfig` smoothers alone (`facelink-live-smoother-replay/1`).
+#[test]
+fn live_smoother_inputs_match_kotlin() {
+    for name in [
+        "live_ema",
+        "live_kalman",
+        "live_kalman_prediction",
+        "live_one_euro_prediction",
+        "live_category_aware",
+    ] {
+        assert_parity_with_header(
+            crate_dir().join(format!("tests/parity/{name}.input.jsonl")),
+            crate_dir().join(format!("tests/parity/{name}.kotlin.jsonl")),
+            &[
+                "fixture_id",
+                "run_id",
+                "input_sha256",
+                "smoother_id",
+                "schema_version",
+            ],
+        );
+    }
+}
+
+/// Each live reference really leaves the raw input: a mismatch in the smoother would show up as a value change.
+#[test]
+fn live_smoother_references_exercise_resets_and_filtering() {
+    for name in ["live_ema", "live_kalman_prediction", "live_category_aware"] {
+        let input =
+            std::fs::read_to_string(crate_dir().join(format!("tests/parity/{name}.input.jsonl")))
+                .unwrap();
+        let reference =
+            std::fs::read_to_string(crate_dir().join(format!("tests/parity/{name}.kotlin.jsonl")))
+                .unwrap();
+        assert!(
+            reference.contains("{\"kind\":\"reset\""),
+            "{name}: no reset row"
+        );
+        let (inputs, outputs) = (rows(&input), rows(&reference));
+        let changed = inputs.iter().zip(&outputs).skip(1).any(|(row, out)| {
+            member(row, "kind") == &Value::Str("frame".into())
+                && member(row, "blend_shapes") != member(out, "smoothed")
+        });
+        assert!(changed, "{name}: smoother never changed a value");
     }
 }
 

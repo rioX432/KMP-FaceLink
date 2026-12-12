@@ -37,11 +37,11 @@ pub fn render(header: &OutputHeader<'_>, outcomes: &[FrameOutcome]) -> String {
     out
 }
 
-fn string(out: &mut String, text: &str) {
+pub(crate) fn string(out: &mut String, text: &str) {
     write_string(out, text);
 }
 
-fn field(out: &mut String, key: &str, text: &str) {
+pub(crate) fn field(out: &mut String, key: &str, text: &str) {
     out.push(',');
     string(out, key);
     out.push(':');
@@ -60,7 +60,7 @@ fn optional_string(out: &mut String, text: Option<&str>) {
     }
 }
 
-fn shapes(out: &mut String, channels: &ObservedChannels) {
+pub(crate) fn shapes(out: &mut String, channels: &ObservedChannels) {
     let mut sorted: Vec<_> = channels
         .iter()
         .map(|(channel, value)| (channel.name(), *value))

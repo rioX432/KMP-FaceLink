@@ -91,6 +91,9 @@ public class EnrollmentController(
     private val neutral = ArrayList<CandidateObservationInput>()
     private val activation = LinkedHashMap<EnrollmentChannel, MutableList<CandidateObservationInput>>()
     private var currentTake: MutableList<CandidateObservationInput>? = null
+
+    /** Channels with a non-empty take, frozen when the observations are released after a fit. */
+    private var releasedTakenChannels: Set<EnrollmentChannel>? = null
     private var ready: Set<EnrollmentChannel> = emptySet()
     private var insufficient: Set<EnrollmentChannel> = emptySet()
     private var pending: PendingProfile? = null
@@ -103,7 +106,7 @@ public class EnrollmentController(
         state = state,
         capturing = capturing,
         bufferedCount = bufferedCount,
-        takenChannels = activation.filterValues { it.isNotEmpty() }.keys.toSet(),
+        takenChannels = releasedTakenChannels ?: activation.filterValues { it.isNotEmpty() }.keys.toSet(),
         readyChannels = ready,
         insufficientChannels = insufficient,
         failure = failure,
@@ -155,7 +158,12 @@ public class EnrollmentController(
         currentTake = null
     }
 
-    /** Fits the captured takes. Ends in READY (at least one ready channel) or INSUFFICIENT. */
+    /**
+     * Fits the captured takes. Ends in READY (at least one ready channel) or INSUFFICIENT. Whatever the outcome, the
+     * neutral and activation observations are released afterwards: the fitted profile keeps only scalar ranges, and
+     * the attempt cannot capture again without [beginNeutral], which starts a new attempt. The display metadata
+     * (sample count, state, taken, ready and insufficient channels, failure) is kept.
+     */
     public fun finishProfile() {
         if (state !is EnrollmentState.Activation && state != EnrollmentState.Neutral) return
         capturing = false
@@ -169,6 +177,19 @@ public class EnrollmentController(
             last > Long.MAX_VALUE - PROFILE_TTL_MS -> fail(EnrollmentFailure.EXPIRY_OVERFLOW)
             else -> fit(epoch, takes, last + PROFILE_TTL_MS)
         }
+        releaseObservations(takes.keys)
+    }
+
+    /** Observations still held in memory; zero once an attempt has been fitted, cancelled or discarded. */
+    internal val retainedObservationCount: Int get() = neutral.size + activation.values.sumOf { it.size }
+
+    private fun releaseObservations(taken: Set<EnrollmentChannel>) {
+        releasedTakenChannels = taken.toSet()
+        neutral.clear()
+        neutral.trimToSize()
+        activation.clear()
+        currentTake = null
+        capturing = false
     }
 
     private fun fit(
@@ -361,7 +382,9 @@ public class EnrollmentController(
         lastAcceptedMs = -1L
         neutralDone = false
         neutral.clear()
+        neutral.trimToSize()
         activation.clear()
+        releasedTakenChannels = null
         ready = emptySet()
         insufficient = emptySet()
         pending = null

@@ -257,6 +257,10 @@ public final class io/github/kmpfacelink/calibration/PersonalFaceCalibrationSour
 	public static fun values ()[Lio/github/kmpfacelink/calibration/PersonalFaceCalibrationSource;
 }
 
+public final class io/github/kmpfacelink/experimental/ExperimentalCalibrationInputKt {
+	public static final fun calibrationInputOrNull (Lio/github/kmpfacelink/experimental/ExperimentalFacePacket;)Lio/github/kmpfacelink/model/CandidateObservationInput;
+}
+
 public final class io/github/kmpfacelink/experimental/ExperimentalFaceFlowKt {
 	public static final fun experimentalFacePackets (Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
 }
@@ -361,6 +365,7 @@ public final class io/github/kmpfacelink/experimental/ExperimentalTemporalAlgori
 	public static final field LEGACY_CATEGORY_AWARE Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
 	public static final field LEGACY_ONE_EURO Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
 	public static final field NONE Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
+	public static final field TIMESTAMP_CATEGORY_V1 Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;
 	public static fun values ()[Lio/github/kmpfacelink/experimental/ExperimentalTemporalAlgorithm;

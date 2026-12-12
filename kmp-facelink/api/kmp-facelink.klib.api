@@ -102,6 +102,7 @@ final enum class io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorith
     enum entry LEGACY_CATEGORY_AWARE // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.LEGACY_CATEGORY_AWARE|null[0]
     enum entry LEGACY_ONE_EURO // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.LEGACY_ONE_EURO|null[0]
     enum entry NONE // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.NONE|null[0]
+    enum entry TIMESTAMP_CATEGORY_V1 // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.TIMESTAMP_CATEGORY_V1|null[0]
 
     final val entries // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.entries|#static{}entries[0]
         final fun <get-entries>(): kotlin.enums/EnumEntries<io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm> // io.github.kmpfacelink.experimental/ExperimentalTemporalAlgorithm.entries.<get-entries>|<get-entries>#static(){}[0]
@@ -3877,6 +3878,7 @@ final val io.github.kmpfacelink.model/ALL_BLEND_SHAPES // io.github.kmpfacelink.
     final fun <get-ALL_BLEND_SHAPES>(): kotlin.collections/Set<io.github.kmpfacelink.model/BlendShape> // io.github.kmpfacelink.model/ALL_BLEND_SHAPES.<get-ALL_BLEND_SHAPES>|<get-ALL_BLEND_SHAPES>(){}[0]
 
 final fun (io.github.kmpfacelink.api/Releasable?).io.github.kmpfacelink.util/releaseSafely(kotlin/String, kotlin/String) // io.github.kmpfacelink.util/releaseSafely|releaseSafely@io.github.kmpfacelink.api.Releasable?(kotlin.String;kotlin.String){}[0]
+final fun (io.github.kmpfacelink.experimental/ExperimentalFacePacket).io.github.kmpfacelink.experimental/calibrationInputOrNull(): io.github.kmpfacelink.model/CandidateObservationInput? // io.github.kmpfacelink.experimental/calibrationInputOrNull|calibrationInputOrNull@io.github.kmpfacelink.experimental.ExperimentalFacePacket(){}[0]
 final fun (io.github.kmpfacelink.experimental/ExperimentalFacePacket).io.github.kmpfacelink.experimental/toExperimentalTrackingData(): io.github.kmpfacelink.model/FaceTrackingData? // io.github.kmpfacelink.experimental/toExperimentalTrackingData|toExperimentalTrackingData@io.github.kmpfacelink.experimental.ExperimentalFacePacket(){}[0]
 final fun (io.github.kmpfacelink.model/Body3DConfig).io.github.kmpfacelink.util/createLiftingStrategy(): io.github.kmpfacelink.util/PoseLiftingStrategy? // io.github.kmpfacelink.util/createLiftingStrategy|createLiftingStrategy@io.github.kmpfacelink.model.Body3DConfig(){}[0]
 final fun (kotlin.collections/Map<io.github.kmpfacelink.model/BlendShape, kotlin/Float>).io.github.kmpfacelink.model/densify(kotlin/Float = ...): io.github.kmpfacelink.model/DensifiedBlendShapes // io.github.kmpfacelink.model/densify|densify@kotlin.collections.Map<io.github.kmpfacelink.model.BlendShape,kotlin.Float>(kotlin.Float){}[0]

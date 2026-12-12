@@ -30,12 +30,23 @@ public data class PersonalFaceCalibrationContext(
         input.identity.contextEpochId == epoch.epochId &&
             input.identity.processingStateRevision == processingRevision &&
             input.identity.faceIndex == 0 &&
+            geometryMatches(input)
+
+    // Coefficient-only input matches only an epoch that itself declares no image geometry; a known-size input never
+    // matches such an epoch, so known-image behavior stays strict.
+    private fun geometryMatches(input: CandidateObservationInput): Boolean =
+        if (epoch.inputWidth == DimensionValue.NotApplicable && epoch.inputHeight == DimensionValue.NotApplicable) {
+            input.imageGeometry == DimensionValue.NotApplicable
+        } else {
             epoch.inputWidth == DimensionValue.Known(input.sourceImageWidth) &&
-            epoch.inputHeight == DimensionValue.Known(input.sourceImageHeight)
+                epoch.inputHeight == DimensionValue.Known(input.sourceImageHeight) &&
+                input.imageGeometry is DimensionValue.Known
+        }
 
     internal fun supportsMediaPipeAperture(): Boolean =
         epoch.estimator.family == FaceTrackingBackend.MEDIAPIPE &&
-            epoch.mirroredBeforeInference == DimensionValue.Known(false)
+            epoch.mirroredBeforeInference == DimensionValue.Known(false) &&
+            epoch.inputWidth is DimensionValue.Known && epoch.inputHeight is DimensionValue.Known
 }
 
 /** Observation to normalize using explicit neutral and activation takes. */

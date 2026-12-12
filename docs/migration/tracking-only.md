@@ -6,7 +6,7 @@ list what each removal touches, and record every completed step in the [migratio
 
 **Owner decision (2026-12-12).** The owner approved the tracking-only scope: `kmp-facelink-pipeline`,
 `-llm`, `-voice`, `-actions` (after extracting recording/playback) and `-interact` are removed, and
-`CLAUDE.md` Core Values and Won't Do are to be updated to match. All five modules are now removed;
+`CLAUDE.md` Core Values and Won't Do are updated to match. All five modules are now removed;
 no project carries the `removal-approved` disposition any more.
 
 Baseline: master `28575e947ab85809a1d12000942f9d5899f9b96e` (2026-12-12). PR #1014 drafted an

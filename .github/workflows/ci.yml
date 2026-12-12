@@ -25,13 +25,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # Dependency-free tests for the coverage summary, release gate and release manifest.
+      # Dependency-free tests for the coverage summary, release gate, release manifest and
+      # release-tag version resolution.
       - name: Release and coverage tooling tests
         run: >-
           python3 -m unittest
           scripts/test_summarize_coverage.py
           scripts/test_release_gate.py
           scripts/test_release_manifest.py
+          scripts/test_release_tag.py
 
       - uses: actions/setup-java@v5
         with:

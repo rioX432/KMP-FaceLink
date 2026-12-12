@@ -1,0 +1,29 @@
+{
+  "_comment": "Trimmed GET /repos/{repo}/commits/{sha} response for an ordinary merge commit (files list cut to three entries).",
+  "commit": {
+    "message": "Merge pull request #1021 from rioX432/claude/facelink-tracker-starting-1212\n\nRoll back a cancelled MediaPipe face tracker start"
+  },
+  "files": [
+    {
+      "filename": "kmp-facelink/src/androidMain/kotlin/io/github/kmpfacelink/internal/MediaPipeFaceTracker.kt",
+      "status": "modified"
+    },
+    {
+      "filename": "kmp-facelink/src/commonMain/kotlin/io/github/kmpfacelink/internal/BaseTracker.kt",
+      "status": "modified"
+    },
+    {
+      "filename": "kmp-facelink/src/commonTest/kotlin/io/github/kmpfacelink/internal/CancelledStartRollbackTest.kt",
+      "status": "added"
+    }
+  ],
+  "parents": [
+    {
+      "sha": "0f66a34f9bf2698700dee5e0d2c8598f06201127"
+    },
+    {
+      "sha": "4689a35e887b942ac4930124cc400ee79b8d54e4"
+    }
+  ],
+  "sha": "c6c72e1b400a626b29295321b7670c9c7f1a5c8f"
+}

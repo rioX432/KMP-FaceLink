@@ -1,0 +1,21 @@
+{
+  "_comment": "Trimmed GET /repos/{repo}/commits/{sha} response for the publish workflow's Package.swift release-metadata commit (v0.3.202612120831).",
+  "commit": {
+    "message": "Update Package.swift for v0.3.202612120831 [skip ci]"
+  },
+  "files": [
+    {
+      "additions": 21,
+      "changes": 42,
+      "deletions": 21,
+      "filename": "Package.swift",
+      "status": "modified"
+    }
+  ],
+  "parents": [
+    {
+      "sha": "c6c72e1b400a626b29295321b7670c9c7f1a5c8f"
+    }
+  ],
+  "sha": "28575e947ab85809a1d12000942f9d5899f9b96e"
+}

@@ -1,36 +1,43 @@
 name: Publish to GitHub Packages
 
-# On every master merge this publishes all KMP modules to GitHub Packages with a
-# unique timestamp version (0.<minor>.<UTC YYYYMMDDHHMM>), builds the iOS
-# XCFrameworks, and creates a matching GitHub Release with updated Package.swift
-# checksums. GitHub Packages is the sole Maven channel; SPM (Package.swift) is the
-# sole iOS channel. Maven Central / Gradle Plugin Portal publishing was removed.
+# Publishes a release only when a release-request tag `release/v<MAJOR>.<MINOR>.<PATCH>` is pushed
+# on a commit of master (see docs/publishing.md#releasing). The version comes from the tag. The
+# workflow publishes all KMP modules to GitHub Packages with that version, builds the iOS
+# XCFrameworks, and creates the GitHub Release plus the SwiftPM version tag `v<version>` on a
+# release-metadata commit (the requested commit + regenerated Package.swift). GitHub Packages is
+# the sole Maven channel; SPM (Package.swift) is the sole iOS channel.
 #
-# Nothing is published until the release gate (scripts/release_gate.py) has seen
-# every CI job succeed for this exact commit and confirmed the commit is still the
-# master head. Every later job checks out that same SHA. See docs/publishing.md.
+# Nothing is published until the release gate (scripts/release_gate.py) has confirmed that the
+# tagged commit is on master, that the tag still points at it, and that every CI job of its
+# master push run succeeded. Every later job checks out that same SHA.
+#
+# The `v<version>` tag is pushed with GITHUB_TOKEN, which does not start new workflow runs, and
+# it does not match the `release/v...` filter either, so the release cannot re-trigger itself.
 
 on:
   push:
-    branches:
-      - master
+    tags:
+      - 'release/v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
     inputs:
       version:
-        description: "Explicit version to publish (e.g. 0.3.0). Leave empty to auto-resolve 0.<minor>.<UTC timestamp>."
+        description: "Optional. From a release/v<version> tag it must equal the tag's version. From master (dry run only) it is the rehearsal version; empty means VERSION_NAME."
         required: false
         default: ""
       dry_run:
-        description: "Gate and build the release candidate only: no Maven packages, tag, release or Package.swift commit."
+        description: "Gate and build the release candidate only: no Maven packages, tag, release or Package.swift commit. Publishing from a dispatch requires a release/v<version> tag ref."
         type: boolean
         required: false
-        default: false
+        default: true
 
 # Least privilege: every job declares the scopes it needs.
 permissions: {}
 
+# Releases are serialized so that two releases never race on the master Package.swift mirror.
+# Note: a group holds one running and one pending run; a newer queued run cancels the pending
+# one, so push one release tag at a time. Dry runs get their own group and never cancel a release.
 concurrency:
-  group: publish-github-packages-${{ github.ref }}
+  group: publish-github-packages-${{ inputs.dry_run && format('rehearsal-{0}', github.run_id) || 'release' }}
   cancel-in-progress: false
 
 env:
@@ -38,44 +45,10 @@ env:
   JAVA_DISTRIBUTION: 'zulu'
 
 jobs:
-  # Runs concurrently with the CI workflow for the same push, so it polls (bounded)
-  # until CI finishes. Fails closed on missing, failed, skipped, cancelled, neutral,
-  # timed-out or superseded checks, and when master has moved past this commit with
-  # anything other than a Package.swift metadata commit.
-  release-gate:
-    name: Release gate
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-    permissions:
-      actions: read
-      checks: read
-      contents: read
-    outputs:
-      sha: ${{ steps.gate.outputs.sha }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-
-      - name: Wait for successful CI checks on this exact commit
-        id: gate
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GATE_SHA: ${{ github.sha }}
-        run: >-
-          python3 scripts/release_gate.py
-          --sha "$GATE_SHA"
-          --ref "$GITHUB_REF"
-          --branch master
-          --workflow .github/workflows/ci.yml
-          --timeout-seconds 10200
-          --poll-seconds 60
-          --markdown-out "$GITHUB_STEP_SUMMARY"
-
+  # Runs first: it fails fast on refs that may not publish (anything but a release/v<version>
+  # tag, or master for a dry run) and on an existing v<version> tag, before the gate waits.
   resolve-version:
     name: Resolve version
-    needs: release-gate
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -85,41 +58,78 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.release-gate.outputs.sha }}
+          ref: ${{ github.ref }}
 
+      # The version comes from the release/v<version> tag (scripts/release_tag.py). master is
+      # accepted only for dry-run rehearsals. An existing v<version> tag is never reused or
+      # moved: the run fails instead.
       - name: Resolve publish version
         id: ver
-        # Priority: explicit workflow_dispatch input > auto timestamp version.
-        # The timestamp version takes MAJOR.MINOR from VERSION_NAME and replaces
-        # the patch with a UTC YYYYMMDDHHMM stamp, so every master merge yields a
-        # unique, immutable release version (no -SNAPSHOT, no 409 conflicts).
-        # An existing tag is never reused or moved: the run fails instead.
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          BASE_MM=$(grep '^VERSION_NAME=' gradle.properties | cut -d '=' -f2 | tr -d '[:space:]' | sed -E 's/\.[0-9]+$//')
-          if [ -n "$INPUT_VERSION" ]; then
-            VERSION="$INPUT_VERSION"
-          else
-            TS=$(date -u +"%Y%m%d%H%M")
-            VERSION="${BASE_MM}.${TS}"
-          fi
-          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::Version '$VERSION' is not MAJOR.MINOR.PATCH"
-            exit 1
-          fi
+          python3 scripts/release_tag.py resolve \
+            --ref "$GITHUB_REF" \
+            --dry-run "$INPUT_DRY_RUN" \
+            --version "$INPUT_VERSION" \
+            --github-output resolved.env
+          TAG=$(sed -n 's/^tag=//p' resolved.env)
           # --exit-code: 0 = tag exists, 2 = no such tag, anything else = error.
           set +e
-          git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null
+          git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null
           status=$?
           set -e
           if [ "$status" -ne 2 ]; then
-            echo "::error::Tag v$VERSION already exists or could not be checked (git ls-remote exit $status)"
+            echo "::error::Tag $TAG already exists or could not be checked (git ls-remote exit $status)"
             exit 1
           fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Resolved version: $VERSION (tag v$VERSION)"
+          cat resolved.env >> "$GITHUB_OUTPUT"
+
+  # The tag usually names a merged commit whose CI already finished; if CI is still running
+  # (tag pushed right after the merge) the gate polls (bounded) until it finishes. Fails closed
+  # on a commit that is not on master, a tag that no longer points at it, and missing, failed,
+  # skipped, cancelled, neutral, timed-out or superseded checks.
+  release-gate:
+    name: Release gate
+    needs: resolve-version
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+    steps:
+      # The checkout of the workflow ref resolves an annotated or lightweight tag to its commit;
+      # the gate then re-checks through the API that the tag still points at that commit.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Identify the commit to release
+        id: commit
+        run: |
+          SHA=$(git rev-parse 'HEAD^{commit}')
+          echo "Workflow ref $GITHUB_REF ($GITHUB_EVENT_NAME, github.sha $GITHUB_SHA) resolves to commit $SHA"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for successful CI checks on this exact commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_SHA: ${{ steps.commit.outputs.sha }}
+        run: >-
+          python3 scripts/release_gate.py
+          --sha "$GATE_SHA"
+          --ref "$GITHUB_REF"
+          --branch master
+          --workflow .github/workflows/ci.yml
+          --timeout-seconds 10200
+          --poll-seconds 60
+          --markdown-out "$GITHUB_STEP_SUMMARY"
 
   publish-packages:
     name: Publish Maven packages
@@ -423,6 +433,7 @@ jobs:
         env:
           RELEASE_ID: ${{ steps.draft.outputs.release_id }}
           METADATA_SHA: ${{ steps.metadata.outputs.sha }}
+          REQUEST_REF: ${{ github.ref }}
         run: |
           gh api -X PATCH "repos/$REPO/releases/$RELEASE_ID" -f tag_name="$TAG" -F draft=false > /dev/null
           gh api "repos/$REPO/releases/$RELEASE_ID" > published.json
@@ -438,19 +449,29 @@ jobs:
           {
             echo "## Release $TAG"
             echo ""
+            echo "- Requested by \`$REQUEST_REF\`"
             echo "- Binaries built from source commit \`$SOURCE_SHA\`"
             echo "- Tag points at release-metadata commit \`$METADATA_SHA\` (source + Package.swift only)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Default kept: master's Package.swift mirrors the latest release. If master has
-      # not moved, the tagged commit itself is fast-forwarded onto master; otherwise
-      # the same Package.swift is committed on top of the current master. The tag and
-      # release above do not depend on this step, and nothing is force-pushed.
+      # Default kept: master's Package.swift mirrors the newest release. Only a release newer than
+      # the version in master's Package.swift is mirrored, so a patch on an older line never
+      # regresses master. If master has not moved, the tagged commit itself is fast-forwarded onto
+      # master; otherwise the same Package.swift is committed on top of the current master. The
+      # tag and release above do not depend on this step, and nothing is force-pushed.
       - name: Mirror Package.swift to master
         env:
           METADATA_SHA: ${{ steps.metadata.outputs.sha }}
         run: |
           git fetch origin master
+          git show FETCH_HEAD:Package.swift > master-Package.swift
+          python3 scripts/release_tag.py should-mirror \
+            --version "$VERSION" \
+            --package-swift master-Package.swift \
+            --github-output mirror.env
+          if grep -qx 'mirror=false' mirror.env; then
+            exit 0
+          fi
           if [ "$(git rev-parse FETCH_HEAD)" = "$SOURCE_SHA" ]; then
             git push origin "$METADATA_SHA:refs/heads/master"
           else

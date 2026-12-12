@@ -283,3 +283,58 @@ fn staging_never_touches_unrelated_files() {
     );
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+fn landmark_header(estimator: &str) -> String {
+    header().replace(
+        r#""input_kind":"COEFFICIENT_ONLY_SYNTHETIC","#,
+        &format!(r#""input_kind":"LANDMARK_SYNTHETIC","estimator":{estimator},"#),
+    )
+}
+
+fn landmark_frame(seq: u32, extra: &str) -> String {
+    let landmarks =
+        r#","landmarks":[[0.5,0.5]],"source_image_width":"640","source_image_height":"480""#;
+    let base = frame(seq, "{}");
+    format!("{}{landmarks}{extra}}}", &base[..base.len() - 1])
+}
+
+const ESTIMATOR: &str = r#"{"family":"MEDIAPIPE","model_sha256":null,"mirrored_before_inference":null,"input_width":"640","input_height":"480"}"#;
+
+#[test]
+fn landmark_kind_requires_exactly_its_own_keys() {
+    assert!(accepts(&doc(&[
+        landmark_header(ESTIMATOR),
+        landmark_frame(1, "")
+    ])));
+    // Coefficient frames in a landmark replay, and landmark frames in a coefficient replay, are refused.
+    assert!(!accepts(&doc(&[
+        landmark_header(ESTIMATOR),
+        frame(1, "{}")
+    ])));
+    assert!(!accepts(&doc(&[header(), landmark_frame(1, "")])));
+    assert!(!accepts(&doc(&[
+        header_with(&temporal(""), &format!(r#","estimator":{ESTIMATOR}"#)),
+        frame(1, "{}"),
+    ])));
+    for bad in [
+        ESTIMATOR.replace("MEDIAPIPE", "ARKIT"),
+        ESTIMATOR.replace(r#""model_sha256":null"#, r#""model_sha256":"ABC""#),
+        ESTIMATOR.replace(r#""input_width":"640""#, r#""input_width":"0""#),
+        ESTIMATOR.replace(r#""input_height":"480""#, r#""input_height":"2147483648""#),
+        ESTIMATOR.replace(
+            r#""mirrored_before_inference":null"#,
+            r#""mirrored_before_inference":"no""#,
+        ),
+    ] {
+        assert!(
+            !accepts(&doc(&[landmark_header(&bad), landmark_frame(1, "")])),
+            "{bad}"
+        );
+    }
+    let unknown = landmark_frame(1, r#","depth":1"#);
+    assert!(!accepts(&doc(&[landmark_header(ESTIMATOR), unknown])));
+    let far = landmark_frame(1, "").replace("[[0.5,0.5]]", "[[1000.5,0.5]]");
+    assert!(!accepts(&doc(&[landmark_header(ESTIMATOR), far])));
+    let triple = landmark_frame(1, "").replace("[[0.5,0.5]]", "[[0.5,0.5,0.1]]");
+    assert!(!accepts(&doc(&[landmark_header(ESTIMATOR), triple])));
+}

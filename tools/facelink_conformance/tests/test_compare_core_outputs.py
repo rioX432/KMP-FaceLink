@@ -99,6 +99,16 @@ class ComparatorTest(unittest.TestCase):
         self.assertEqual(report.max_abs_coefficient_difference, 0.0)
         self.assertEqual((report.reference_implementation, report.candidate_implementation), ("kotlin", "rust"))
 
+    def test_landmark_subset_is_accepted_only_when_both_sides_declare_it(self):
+        landmark = "LANDMARK_APERTURE_CALIBRATION_TEMPORAL_V1"
+        ref = self.write("ref.jsonl", header(supported_subset=landmark), baseline_frames())
+        same = self.write("same.jsonl", header("rust", supported_subset=landmark), baseline_frames())
+        self.assertTrue(compare_outputs(ref, same).passed)
+        other = self.write("other.jsonl", header("rust"), baseline_frames())
+        report = compare_outputs(ref, other)
+        self.assertFalse(report.passed)
+        self.assertEqual(report.header_mismatches, ["supported_subset"])
+
     def test_tolerance_boundary_is_the_frozen_formula(self):
         self.assertTrue(within_tolerance(0.0, 2e-6))
         self.assertFalse(within_tolerance(0.0, 2.1e-6))

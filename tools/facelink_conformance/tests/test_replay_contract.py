@@ -272,3 +272,79 @@ class CommandLineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+ESTIMATOR = {
+    "family": "MEDIAPIPE", "model_sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+    "mirrored_before_inference": False, "input_width": "640", "input_height": "480",
+}
+
+
+def landmark_header(with_calibration=True):
+    head = header()
+    head["input_kind"] = "LANDMARK_SYNTHETIC"
+    head["estimator"] = dict(ESTIMATOR)
+    if with_calibration:
+        cal = calibration()
+        cal["source"] = "MEDIAPIPE_APERTURE"
+        for sample in [*cal["neutral_take"], *cal["activation_takes"]["eyeBlinkLeft"]]:
+            sample["landmarks"] = [[0.5, 0.5]]
+        head["processing"]["calibration"] = cal
+    return head
+
+
+def landmark_frame(sequence, **extra):
+    record = frame(sequence)
+    record.update({"landmarks": [[0.25, 0.75], [1.5, -0.5]], "source_image_width": "640", "source_image_height": "480"})
+    record.update(extra)
+    return record
+
+
+class LandmarkInputTest(unittest.TestCase):
+    def test_landmark_document_is_valid(self):
+        parsed = parse_replay_bytes(encode([landmark_header(), landmark_frame(1)]))
+        self.assertEqual(parsed.frames[0]["landmarks"], [[0.25, 0.75], [1.5, -0.5]])
+        unknown = landmark_header(with_calibration=False)
+        unknown["estimator"].update(model_sha256=None, mirrored_before_inference=None)
+        parse_replay_bytes(encode([unknown, landmark_frame(1)]))
+
+    def test_each_kind_requires_exactly_its_own_keys(self):
+        with self.assertRaises(ReplayContractError):
+            parse_replay_bytes(encode([landmark_header(), frame(1)]))
+        with self.assertRaises(ReplayContractError):
+            parse_replay_bytes(encode([header(), landmark_frame(1)]))
+        coefficient_with_estimator = header()
+        coefficient_with_estimator["estimator"] = dict(ESTIMATOR)
+        with self.assertRaises(ReplayContractError):
+            parse_replay_bytes(encode([coefficient_with_estimator, frame(1)]))
+        missing_source = landmark_header()
+        del missing_source["processing"]["calibration"]["source"]
+        with self.assertRaises(ReplayContractError):
+            parse_replay_bytes(encode([missing_source, landmark_frame(1)]))
+        missing_points = landmark_header()
+        del missing_points["processing"]["calibration"]["neutral_take"][0]["landmarks"]
+        with self.assertRaises(ReplayContractError):
+            parse_replay_bytes(encode([missing_points, landmark_frame(1)]))
+
+    def test_estimator_and_landmark_domains(self):
+        bad_estimators = [
+            {"family": "ARKIT"}, {"model_sha256": "ABC"}, {"model_sha256": "A" * 64}, {"mirrored_before_inference": 0},
+            {"input_width": "0"}, {"input_height": str(2**31)}, {"input_width": 640},
+        ]
+        for change in bad_estimators:
+            head = landmark_header()
+            head["estimator"].update(change)
+            with self.subTest(change), self.assertRaises(ReplayContractError):
+                parse_replay_bytes(encode([head, landmark_frame(1)]))
+        bad_frames = [
+            {"landmarks": [[0.5]]}, {"landmarks": [[0.5, 0.5, 0.5]]}, {"landmarks": [[1000.5, 0.0]]},
+            {"landmarks": [[0.5, 0.5]] * 1001}, {"landmarks": [["0.5", 0.5]]}, {"source_image_width": "0"},
+            {"source_image_height": "-1"},
+        ]
+        for change in bad_frames:
+            with self.subTest(change), self.assertRaises(ReplayContractError):
+                parse_replay_bytes(encode([landmark_header(), landmark_frame(1, **change)]))
+        bad_source = landmark_header()
+        bad_source["processing"]["calibration"]["source"] = "LANDMARKS"
+        with self.assertRaises(ReplayContractError):
+            parse_replay_bytes(encode([bad_source, landmark_frame(1)]))

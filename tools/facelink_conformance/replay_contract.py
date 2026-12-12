@@ -2,6 +2,13 @@
 
 Source-timestamp duplicates, regressions and context changes are well-formed input that the
 processor must see, so they are never rejected here. Only structurally invalid records are.
+
+Two input kinds exist. COEFFICIENT_ONLY_SYNTHETIC is the original subset and its key sets are
+unchanged. LANDMARK_SYNTHETIC adds, and requires, exactly these keys so the MediaPipe aperture
+calibration can be replayed: `header.estimator` (MediaPipe model hash, mirroring and input size),
+`header.processing.calibration.source`, `landmarks` on every fit sample, and `landmarks`,
+`source_image_width` and `source_image_height` on every frame. The JSON schema copy under
+kmp-facelink-cbridge/conformance/experimental/schema describes the coefficient-only kind only.
 """
 
 from __future__ import annotations
@@ -14,6 +21,15 @@ from typing import Any, Mapping
 
 SCHEMA_VERSION = "facelink-observation-replay/1"
 INPUT_KIND = "COEFFICIENT_ONLY_SYNTHETIC"
+LANDMARK_INPUT_KIND = "LANDMARK_SYNTHETIC"
+INPUT_KINDS = (INPUT_KIND, LANDMARK_INPUT_KIND)
+ESTIMATOR_FAMILIES = ("MEDIAPIPE",)
+CALIBRATION_SOURCES = ("ESTIMATOR", "MEDIAPIPE_APERTURE")
+INT32_MAX = 2**31 - 1
+MAX_LANDMARKS = 1000
+# Landmark coordinates are normalized image positions; values outside [0, 1] are legal input (the
+# aperture reader abstains on them), but anything outside this bound is not a plausible landmark.
+LANDMARK_COORDINATE_BOUND = 1000.0
 UINT64_MAX = 2**64 - 1
 INT64_MAX = 2**63 - 1
 MAX_DECIMAL_LENGTH = 20
@@ -38,6 +54,7 @@ ROUTE_MODES = ("REPLACE", "MAX_WITH_ESTIMATOR", "WEIGHTED_WITH_ESTIMATOR")
 CATEGORIES = ("mouth", "eye", "brow", "cheek", "jaw", "other")
 
 _DECIMAL = re.compile(r"^(0|[1-9][0-9]*)$")
+_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
 class ReplayContractError(ValueError):
@@ -182,36 +199,69 @@ def _temporal(value: Any, path: str) -> str:
     return algorithm
 
 
-def _fit_samples(value: Any, path: str) -> None:
+def _landmarks(value: Any, path: str) -> None:
+    if not isinstance(value, list) or len(value) > MAX_LANDMARKS:
+        raise ReplayContractError(f"{path}: expected an array of at most {MAX_LANDMARKS} points")
+    for index, point in enumerate(value):
+        if not isinstance(point, list) or len(point) != 2:
+            raise ReplayContractError(f"{path}[{index}]: expected an [x, y] pair")
+        for axis, coordinate in zip("xy", point):
+            _number(coordinate, f"{path}[{index}].{axis}", -LANDMARK_COORDINATE_BOUND, LANDMARK_COORDINATE_BOUND)
+
+
+def _image_side(value: Any, path: str) -> int:
+    side = _decimal(value, path, INT32_MAX)
+    if side <= 0:
+        raise ReplayContractError(f"{path}: must be positive")
+    return side
+
+
+def _fit_samples(value: Any, path: str, landmarks: bool) -> None:
     if not isinstance(value, list) or not value:
         raise ReplayContractError(f"{path}: expected a non-empty array")
+    keys = ("timestamp_ms", "values", "landmarks") if landmarks else ("timestamp_ms", "values")
     for index, sample in enumerate(value):
-        item = _object(sample, f"{path}[{index}]", ("timestamp_ms", "values"))
+        item = _object(sample, f"{path}[{index}]", keys)
         _decimal(item["timestamp_ms"], f"{path}[{index}].timestamp_ms", INT64_MAX)
         _shapes(item["values"], f"{path}[{index}].values")
+        if landmarks:
+            _landmarks(item["landmarks"], f"{path}[{index}].landmarks")
 
 
-def _calibration(value: Any, path: str) -> frozenset[str]:
+def _estimator(value: Any, path: str) -> None:
     obj = _object(
-        value,
-        path,
-        (
-            "profile_tag", "binding", "enrollment_binding", "preprocessing_id", "expires_at_ms",
-            "neutral_take", "activation_takes",
-        ),
+        value, path, ("family", "model_sha256", "mirrored_before_inference", "input_width", "input_height")
     )
+    _choice(obj["family"], f"{path}.family", ESTIMATOR_FAMILIES)
+    digest = obj["model_sha256"]
+    if digest is not None and (not isinstance(digest, str) or not _SHA256.match(digest)):
+        raise ReplayContractError(f"{path}.model_sha256: expected null or 64 lowercase hex digits")
+    if obj["mirrored_before_inference"] is not None and not isinstance(obj["mirrored_before_inference"], bool):
+        raise ReplayContractError(f"{path}.mirrored_before_inference: expected null or a boolean")
+    _image_side(obj["input_width"], f"{path}.input_width")
+    _image_side(obj["input_height"], f"{path}.input_height")
+
+
+def _calibration(value: Any, path: str, landmarks: bool) -> frozenset[str]:
+    keys = (
+        "profile_tag", "binding", "enrollment_binding", "preprocessing_id", "expires_at_ms",
+        "neutral_take", "activation_takes",
+    )
+    obj = _object(value, path, keys + ("source",) if landmarks else keys)
+    if landmarks:
+        _choice(obj["source"], f"{path}.source", CALIBRATION_SOURCES)
     for key in ("profile_tag", "enrollment_binding", "preprocessing_id"):
         _string(obj[key], f"{path}.{key}")
     _context(obj["binding"], f"{path}.binding")
     _decimal(obj["expires_at_ms"], f"{path}.expires_at_ms", INT64_MAX)
-    _fit_samples(obj["neutral_take"], f"{path}.neutral_take")
+    _fit_samples(obj["neutral_take"], f"{path}.neutral_take", landmarks)
     takes = obj["activation_takes"]
     if not isinstance(takes, dict) or not takes:
         raise ReplayContractError(f"{path}.activation_takes: expected a non-empty object")
     for name, samples in takes.items():
         if name not in CHANNEL_SET:
             raise ReplayContractError(f"{path}.activation_takes: unknown channel {name!r}")
-        _fit_samples(samples, f"{path}.activation_takes.{name}")
+        _fit_samples(samples, f"{path}.activation_takes.{name}", landmarks)
     return frozenset(takes)
 
 
@@ -228,7 +278,7 @@ def _routes(value: Any, path: str) -> frozenset[str]:
     return frozenset(value)
 
 
-def _processing(value: Any, path: str) -> None:
+def _processing(value: Any, path: str, landmarks: bool) -> None:
     obj = _object(value, path, ("configuration_id", "mode", "temporal", "selection_routes", "calibration"))
     _string(obj["configuration_id"], f"{path}.configuration_id")
     mode = _choice(obj["mode"], f"{path}.mode", MODES)
@@ -236,7 +286,7 @@ def _processing(value: Any, path: str) -> None:
     routed = _routes(obj["selection_routes"], f"{path}.selection_routes")
     calibrated: frozenset[str] | None = None
     if obj["calibration"] is not None:
-        calibrated = _calibration(obj["calibration"], f"{path}.calibration")
+        calibrated = _calibration(obj["calibration"], f"{path}.calibration", landmarks)
     if mode == "BASELINE" and (algorithm != "NONE" or calibrated is not None or routed):
         raise ReplayContractError(f"{path}: BASELINE requires temporal NONE, null calibration and no routes")
     if routed and calibrated is None:
@@ -247,29 +297,31 @@ def _processing(value: Any, path: str) -> None:
 
 
 def validate_header(value: Any) -> Mapping[str, Any]:
-    obj = _object(
-        value,
-        "header",
-        ("kind", "schema_version", "fixture_id", "run_id", "synthetic", "input_kind", "source_clock_id", "processing"),
-    )
+    keys = ("kind", "schema_version", "fixture_id", "run_id", "synthetic", "input_kind", "source_clock_id", "processing")
+    kind = value.get("input_kind") if isinstance(value, dict) else None
+    landmarks = kind == LANDMARK_INPUT_KIND
+    obj = _object(value, "header", keys + ("estimator",) if landmarks else keys)
     if obj["kind"] != "header":
         raise ReplayContractError("header.kind: the first record must be the header")
     if obj["schema_version"] != SCHEMA_VERSION:
         raise ReplayContractError(f"header.schema_version: unsupported {obj['schema_version']!r}")
     if obj["synthetic"] is not True:
         raise ReplayContractError("header.synthetic: must be true")
-    if obj["input_kind"] != INPUT_KIND:
-        raise ReplayContractError(f"header.input_kind: must be {INPUT_KIND}")
+    if obj["input_kind"] not in INPUT_KINDS:
+        raise ReplayContractError(f"header.input_kind: must be one of {list(INPUT_KINDS)}")
     for key in ("fixture_id", "run_id", "source_clock_id"):
         _string(obj[key], f"header.{key}")
-    _processing(obj["processing"], "header.processing")
+    if landmarks:
+        _estimator(obj["estimator"], "header.estimator")
+    _processing(obj["processing"], "header.processing", landmarks)
     return obj
 
 
-def validate_frame(value: Any, expected_sequence: int) -> Mapping[str, Any]:
-    obj = _object(
-        value, "frame", ("kind", "observation_sequence", "context", "timestamp_ms", "is_tracking", "blend_shapes")
-    )
+def validate_frame(value: Any, expected_sequence: int, landmarks: bool = False) -> Mapping[str, Any]:
+    keys = ("kind", "observation_sequence", "context", "timestamp_ms", "is_tracking", "blend_shapes")
+    if landmarks:
+        keys += ("landmarks", "source_image_width", "source_image_height")
+    obj = _object(value, "frame", keys)
     if obj["kind"] != "frame":
         raise ReplayContractError("frame.kind: every record after the header must be a frame")
     sequence = _decimal(obj["observation_sequence"], "frame.observation_sequence", UINT64_MAX)
@@ -282,6 +334,10 @@ def validate_frame(value: Any, expected_sequence: int) -> Mapping[str, Any]:
     if not isinstance(obj["is_tracking"], bool):
         raise ReplayContractError("frame.is_tracking: expected a boolean")
     _shapes(obj["blend_shapes"], "frame.blend_shapes")
+    if landmarks:
+        _landmarks(obj["landmarks"], "frame.landmarks")
+        _image_side(obj["source_image_width"], "frame.source_image_width")
+        _image_side(obj["source_image_height"], "frame.source_image_height")
     return obj
 
 
@@ -306,7 +362,9 @@ def parse_replay_bytes(data: bytes) -> ReplayInput:
             if header is None:
                 header = validate_header(record)
             else:
-                frames.append(validate_frame(record, len(frames) + 1))
+                frames.append(
+                    validate_frame(record, len(frames) + 1, header["input_kind"] == LANDMARK_INPUT_KIND)
+                )
         except ReplayContractError as error:
             if error.line is not None:
                 raise

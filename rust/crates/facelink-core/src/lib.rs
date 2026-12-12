@@ -10,6 +10,7 @@ pub mod aperture;
 pub mod calibration;
 pub mod channel;
 pub mod legacy_adapter;
+pub mod live_smoothing;
 pub mod one_euro_legacy;
 pub mod one_euro_timestamp;
 pub mod selection;

@@ -168,7 +168,11 @@ fn bad_input_exits_nonzero_and_writes_nothing() {
         .unwrap();
     assert_eq!(status.code(), Some(1));
     assert!(!output.exists());
-    assert!(!dir.join("out.jsonl.partial").exists());
+    assert_eq!(
+        std::fs::read_dir(&dir).unwrap().count(),
+        1,
+        "only the input remains"
+    );
 
     std::fs::write(&input, doc(&[header(), frame(1, r#"{"jawOpen":0.5}"#)])).unwrap();
     let status = Command::new(env!("CARGO_BIN_EXE_facelink-replay"))
@@ -186,5 +190,96 @@ fn bad_input_exits_nonzero_and_writes_nothing() {
         .status()
         .unwrap();
     assert_eq!(status.code(), Some(2));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+fn run_cli(args: &[&std::path::Path], flags: &[&str]) -> Option<i32> {
+    Command::new(env!("CARGO_BIN_EXE_facelink-replay"))
+        .args(flags)
+        .args(args)
+        .arg(SHA)
+        .status()
+        .unwrap()
+        .code()
+}
+
+fn scratch(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("facelink-replay-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn output_equal_to_input_is_refused_even_with_overwrite() {
+    let dir = scratch("same");
+    let input = dir.join("in.jsonl");
+    let original = doc(&[header(), frame(1, "{}")]);
+    std::fs::write(&input, &original).unwrap();
+    assert_eq!(run_cli(&[&input, &input], &[]), Some(1));
+    assert_eq!(run_cli(&[&input, &input], &["--overwrite"]), Some(1));
+    // Same file reached through a differently spelled path.
+    let alias = dir.join(".").join("in.jsonl");
+    assert_eq!(run_cli(&[&input, &alias], &["--overwrite"]), Some(1));
+    #[cfg(unix)]
+    {
+        let link = dir.join("link.jsonl");
+        std::os::unix::fs::symlink(&input, &link).unwrap();
+        assert_eq!(run_cli(&[&input, &link], &["--overwrite"]), Some(1));
+        let hard = dir.join("hard.jsonl");
+        std::fs::hard_link(&input, &hard).unwrap();
+        assert_eq!(run_cli(&[&input, &hard], &["--overwrite"]), Some(1));
+    }
+    assert_eq!(std::fs::read_to_string(&input).unwrap(), original);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn existing_output_needs_the_overwrite_flag() {
+    let dir = scratch("overwrite");
+    let (input, output) = (dir.join("in.jsonl"), dir.join("out.jsonl"));
+    std::fs::write(&input, doc(&[header(), frame(1, "{}")])).unwrap();
+    std::fs::write(&output, "KEEP").unwrap();
+    assert_eq!(run_cli(&[&input, &output], &[]), Some(1));
+    assert_eq!(std::fs::read_to_string(&output).unwrap(), "KEEP");
+    assert_eq!(run_cli(&[&input, &output], &["--overwrite"]), Some(0));
+    assert!(std::fs::read_to_string(&output)
+        .unwrap()
+        .starts_with("{\"kind\":\"header\""));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn failed_overwrite_keeps_the_existing_output() {
+    let dir = scratch("failed");
+    let (input, output) = (dir.join("in.jsonl"), dir.join("out.jsonl"));
+    std::fs::write(&input, doc(&[header(), frame(2, "{}")])).unwrap();
+    std::fs::write(&output, "KEEP").unwrap();
+    assert_eq!(run_cli(&[&input, &output], &["--overwrite"]), Some(1));
+    assert_eq!(std::fs::read_to_string(&output).unwrap(), "KEEP");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn staging_never_touches_unrelated_files() {
+    let dir = scratch("staging");
+    let (input, output) = (dir.join("in.jsonl"), dir.join("out.jsonl"));
+    std::fs::write(&input, doc(&[header(), frame(1, "{}")])).unwrap();
+    let unrelated = [
+        dir.join("out.jsonl.partial"),
+        dir.join(".out.jsonl.partial"),
+    ];
+    for path in &unrelated {
+        std::fs::write(path, "UNRELATED").unwrap();
+    }
+    assert_eq!(run_cli(&[&input, &output], &[]), Some(0));
+    for path in &unrelated {
+        assert_eq!(std::fs::read_to_string(path).unwrap(), "UNRELATED");
+    }
+    let leftovers = std::fs::read_dir(&dir).unwrap().count();
+    assert_eq!(
+        leftovers, 4,
+        "input, output and the two unrelated files only"
+    );
     std::fs::remove_dir_all(dir).unwrap();
 }

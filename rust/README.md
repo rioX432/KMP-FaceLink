@@ -11,10 +11,12 @@ Toolchain is pinned in `rust-toolchain.toml` (1.99.0); there are no third-party 
 ## CLI
 
 ```
-facelink-replay <input.jsonl> <output.jsonl> <40-hex-source-sha>
+facelink-replay [--overwrite] <input.jsonl> <output.jsonl> <40-hex-source-sha>
 ```
 
-Exit 0 on success, 1 for rejected input or configuration (nothing is written), 2 for a usage error.
+Exit 0 on success, 1 for rejected input, configuration or output path (nothing is written), 2 for a usage error.
+An output that is the same file as the input is always refused; an existing output is refused unless `--overwrite` is given.
+The result is written to an exclusively created sibling temporary file and then moved into place, so a failed run never truncates an existing report.
 
 ## Checks
 

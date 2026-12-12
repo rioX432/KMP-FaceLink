@@ -5,7 +5,6 @@ import io.github.kmpfacelink.model.BlendShape
 import io.github.kmpfacelink.model.CandidateObservationInput
 import io.github.kmpfacelink.model.DimensionValue
 import io.github.kmpfacelink.model.FaceLandmark
-import io.github.kmpfacelink.util.CheekPuffContourDetector
 import kotlin.math.sqrt
 
 @ExperimentalFaceLinkApi
@@ -22,11 +21,17 @@ internal object MediaPipeAperture {
     private val rightEye = Aperture(33 to 133, 160 to 144, 158 to 153, direction = -1f)
     private val lips = Aperture(61 to 291, 13 to 14)
 
-    fun read(input: CandidateObservationInput, shape: BlendShape): Float? {
-        // Pixel distances need real geometry and the pinned MediaPipe mesh; coefficient-only input abstains.
-        if (input.imageGeometry !is DimensionValue.Known ||
-            input.landmarks.size != CheekPuffContourDetector.LANDMARK_COUNT
-        ) {
+    /**
+     * Reads one aperture from [input], which must come from the [model] verified for the calibration context. Pixel
+     * distances need real geometry, and the landmark count must match that model's verified topology; coefficient-only
+     * input and any other layout abstain.
+     */
+    fun read(
+        input: CandidateObservationInput,
+        shape: BlendShape,
+        model: MediaPipeFaceMeshContract.VerifiedModel,
+    ): Float? {
+        if (input.imageGeometry !is DimensionValue.Known || input.landmarks.size != model.landmarkCount) {
             return null
         }
         val aperture = when (shape) {

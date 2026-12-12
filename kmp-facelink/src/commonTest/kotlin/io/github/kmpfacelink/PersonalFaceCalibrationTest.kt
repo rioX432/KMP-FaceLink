@@ -16,6 +16,7 @@ import io.github.kmpfacelink.model.CandidateReadiness
 import io.github.kmpfacelink.model.CandidateSelectionPolicy
 import io.github.kmpfacelink.model.CandidateSelectionRoute
 import io.github.kmpfacelink.model.CandidateSelectionSource
+import io.github.kmpfacelink.model.DimensionValue
 import io.github.kmpfacelink.model.DimensionValue.Known
 import io.github.kmpfacelink.model.EstimatorArtifact
 import io.github.kmpfacelink.model.FaceLandmark
@@ -30,6 +31,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+
+/** SHA-256 of the inspected Face Landmarker bundle; see MediaPipeFaceMeshContract for its provenance. */
+private const val VERIFIED_FACE_LANDMARKER_SHA256 = "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
 
 private class ReplayHarness(
     factories: List<CandidateObservationProducerFactory>,
@@ -49,7 +53,11 @@ class PersonalFaceCalibrationTest {
         epoch = TrackingContextEpoch(
             epochId = 1u,
             sessionInstanceId = SessionInstanceId("synthetic-session"),
-            estimator = EstimatorArtifact(FaceTrackingBackend.MEDIAPIPE, Known("test"), Known("a".repeat(64))),
+            estimator = EstimatorArtifact(
+                FaceTrackingBackend.MEDIAPIPE,
+                Known("test"),
+                Known(VERIFIED_FACE_LANDMARKER_SHA256),
+            ),
             platform = PlatformIdentity("synthetic", Known("test"), Known("test"), Known("face")),
             runningMode = Known(InferenceRunningMode.VIDEO),
             resolvedDelegate = Known("CPU"),
@@ -193,8 +201,9 @@ class PersonalFaceCalibrationTest {
             1280,
             480,
         )
-        val aperture = assertNotNull(MediaPipeAperture.read(apertureSample, left))
-        assertEquals(aperture, assertNotNull(MediaPipeAperture.read(widerImage, left)), 0.0001f)
+        val model = assertNotNull(context.verifiedApertureModel())
+        val aperture = assertNotNull(MediaPipeAperture.read(apertureSample, left, model))
+        assertEquals(aperture, assertNotNull(MediaPipeAperture.read(widerImage, left, model)), 0.0001f)
         val mirrored = context.copy(epoch = context.epoch.copy(mirroredBeforeInference = Known(true)))
         assertNull(
             PersonalFaceCalibration.fit(
@@ -205,6 +214,92 @@ class PersonalFaceCalibrationTest {
                 100,
             ),
         )
+    }
+
+    @Test
+    fun apertureFailsClosedOutsideTheVerifiedModelContract() {
+        val neutral = List(5) { apertureFrame(it.toLong(), leftGap = 10f, rightGap = 8f, lipGap = 2f) }
+        val wink = List(5) { apertureFrame(10L + it, leftGap = 2f, rightGap = 8f, lipGap = 2f) }
+        fun fitIn(runtime: PersonalFaceCalibrationContext) = PersonalFaceCalibration.fit(
+            runtime,
+            PersonalFaceCalibrationSource.MEDIAPIPE_APERTURE,
+            neutral,
+            mapOf(left to wink),
+            100,
+        )
+        fun withHash(hash: DimensionValue<String>) = context.copy(
+            epoch = context.epoch.copy(estimator = context.epoch.estimator.copy(modelSha256 = hash)),
+        )
+        assertNotNull(fitIn(context), "the verified model with an unmirrored, known-size input is the positive case")
+        assertNotNull(fitIn(withHash(Known(VERIFIED_FACE_LANDMARKER_SHA256.uppercase()))), "hex case is not identity")
+
+        // Unknown or unreported models: a 478-point layout alone must not enable the readout.
+        assertNull(fitIn(withHash(Known("a".repeat(64)))), "unknown model hash")
+        assertNull(fitIn(withHash(DimensionValue.Unknown)), "unreported model hash")
+        assertNull(fitIn(withHash(DimensionValue.NotApplicable)), "model hash not applicable")
+
+        // Preprocessing contract: unmirrored input with known geometry.
+        for (mirroring in listOf(Known(true), DimensionValue.Unknown)) {
+            val mirrored = context.copy(epoch = context.epoch.copy(mirroredBeforeInference = mirroring))
+            assertNull(fitIn(mirrored), "mirroring $mirroring")
+        }
+        val unknownGeometry = context.copy(
+            epoch = context.epoch.copy(inputWidth = DimensionValue.Unknown, inputHeight = DimensionValue.Unknown),
+        )
+        assertNull(fitIn(unknownGeometry), "unknown input geometry")
+        assertNull(context.copy(epoch = context.epoch.copy(mirroredBeforeInference = Known(true))).verifiedApertureModel())
+    }
+
+    @Test
+    fun apertureAbstainsForCoefficientOnlyInputEvenOnTheVerifiedModel() {
+        val coefficientOnly = context.copy(
+            epoch = context.epoch.copy(
+                inputWidth = DimensionValue.NotApplicable,
+                inputHeight = DimensionValue.NotApplicable,
+            ),
+        )
+        fun coefficients(time: Long, value: Float) =
+            CandidateObservationInput(CandidateInputIdentity(1u, 0u, 0, time), mapOf(left to value))
+        assertNull(
+            PersonalFaceCalibration.fit(
+                coefficientOnly,
+                PersonalFaceCalibrationSource.MEDIAPIPE_APERTURE,
+                List(5) { coefficients(it.toLong(), 0.1f) },
+                mapOf(left to List(5) { coefficients(10L + it, 0.9f) }),
+                100,
+            ),
+        )
+        val model = assertNotNull(context.verifiedApertureModel())
+        assertNull(MediaPipeAperture.read(coefficients(1, 0.5f), left, model))
+    }
+
+    @Test
+    fun apertureRequiresTheVerifiedLandmarkCountAtFitAndAtReplay() {
+        val neutral = List(5) { apertureFrame(it.toLong(), leftGap = 10f, rightGap = 8f, lipGap = 2f) }
+        val wink = List(5) { apertureFrame(10L + it, leftGap = 2f, rightGap = 8f, lipGap = 2f) }
+        val model = assertNotNull(context.verifiedApertureModel())
+        val sample = apertureFrame(30, leftGap = 6f, rightGap = 8f, lipGap = 10f)
+        // 468 is the legacy Face Mesh layout without iris points; 479 is any other count. Both abstain.
+        for (count in listOf(468, 479)) {
+            val resized = frame(30, landmarks = sample.landmarks.take(count) + List(maxOf(0, count - 478)) {
+                FaceLandmark(0.5f, 0.5f, null)
+            })
+            assertEquals(count, resized.landmarks.size)
+            assertNull(MediaPipeAperture.read(resized, left, model), "$count landmarks")
+        }
+        val profile = assertNotNull(
+            PersonalFaceCalibration.fit(
+                context,
+                PersonalFaceCalibrationSource.MEDIAPIPE_APERTURE,
+                neutral,
+                mapOf(left to wink),
+                100,
+            ),
+        )
+        val replayed = replay(profile).observe(frame(31, landmarks = sample.landmarks.take(468)))
+        val observation = replayed.alternatives.first { it.proposedTarget == left }
+        assertEquals(CandidateReadiness.MISSING_INPUT, observation.readiness)
+        assertNull(replayed.selected[left])
     }
 
     private fun estimatorProfile(): PersonalFaceCalibration? {

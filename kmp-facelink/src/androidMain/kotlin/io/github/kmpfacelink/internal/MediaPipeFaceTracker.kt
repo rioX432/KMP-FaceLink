@@ -162,6 +162,8 @@ internal class MediaPipeFaceTracker(
             // MediaPipe model loading and CameraX binding can throw various RuntimeException
             // subclasses; catch broadly to set error state before rethrowing
             FaceLinkLogger.e(TAG, "Failed to start face tracking", e)
+            // Do not leave a shared-session consumer registered for a tracker that failed to start.
+            cameraPipeline.terminateOutstandingFrames()
             setError(e.message ?: e.toString())
             throw e
         }

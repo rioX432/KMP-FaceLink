@@ -119,6 +119,8 @@ internal abstract class BaseMediaPipeTracker<T>(
             throw e
         } catch (e: Exception) {
             FaceLinkLogger.e(tag, "Failed to start tracking", e)
+            // Do not leave a shared-session consumer registered for a tracker that failed to start.
+            cameraPipeline.terminateOutstandingFrames()
             setError(e.message ?: e.toString())
             throw e
         }

@@ -123,10 +123,12 @@ private fun DiagnosticReadout(frame: DiagnosticFrame) {
     if (packet.status != ExperimentalPacketStatus.ACCEPTED) return
     frame.rows.forEach { row ->
         Label(
-            "${row.channel}  raw ${fmt(row.raw)}  trial ${fmt(row.trial)} (${row.trialReadiness ?: "no candidate"})  " +
-                "published ${fmt(row.published)}",
+            "${row.channel}  raw ${fmt(row.raw)}  trial ${fmt(row.trial)}  published ${fmt(row.published)}",
         )
-        row.trialProducerId?.let { Label("  $it") }
+        Label(
+            "  candidate ${fmt(row.candidate)} (${row.candidateReadiness ?: "no candidate"})" +
+                (row.candidateProducerId?.let { " · $it" } ?: ""),
+        )
     }
 }
 

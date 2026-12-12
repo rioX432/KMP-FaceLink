@@ -30,13 +30,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** One channel's values from a single packet. Every field comes from the same packet. */
+/**
+ * One channel's values from a single packet. Every field comes from the same packet.
+ *
+ * - [raw]: the estimator value the candidate stage saw.
+ * - [trial]: the final processed value (`packet.processedBlendShapes`), i.e. after candidate selection and the
+ *   temporal stage. In SHADOW mode this is the value that would be published in SELECTED mode, so a temporal
+ *   algorithm can be inspected without a calibration profile.
+ * - [candidate], [candidateReadiness], [candidateProducerId]: the personal-calibration alternative proposed for this
+ *   channel, if any. These describe the candidate stage only and are never the final trial value.
+ * - [published]: what the packet actually publishes in the current mode.
+ */
 public data class DiagnosticChannelRow(
     val channel: EnrollmentChannel,
     val raw: Float?,
     val trial: Float?,
-    val trialReadiness: CandidateReadiness?,
-    val trialProducerId: String?,
+    val candidate: Float?,
+    val candidateReadiness: CandidateReadiness?,
+    val candidateProducerId: String?,
     val published: Float?,
 )
 
@@ -305,18 +316,22 @@ public class ExperimentalSampleSession(
     )
 }
 
-/** Raw, trial and published values for the three diagnostic channels, all read from one packet. */
+/**
+ * Raw, trial (final processed), candidate and published values for the three diagnostic channels, all read from one
+ * packet. Values are shown only for accepted packets.
+ */
 public fun diagnosticRows(packet: ExperimentalFacePacket): List<DiagnosticChannelRow> {
     val accepted = packet.status == ExperimentalPacketStatus.ACCEPTED
     val receipt = packet.candidateReceipt
     return EnrollmentChannel.entries.map { channel ->
-        val trial = receipt?.alternatives?.firstOrNull { it.proposedTarget == channel.shape }
+        val candidate = receipt?.alternatives?.firstOrNull { it.proposedTarget == channel.shape }
         DiagnosticChannelRow(
             channel = channel,
             raw = if (accepted) receipt?.estimator?.get(channel.shape) else null,
-            trial = trial?.value,
-            trialReadiness = trial?.readiness,
-            trialProducerId = trial?.producerId,
+            trial = if (accepted) packet.processedBlendShapes?.get(channel.shape) else null,
+            candidate = candidate?.value,
+            candidateReadiness = candidate?.readiness,
+            candidateProducerId = candidate?.producerId,
             published = if (accepted) packet.publishedBlendShapes?.get(channel.shape) else null,
         )
     }

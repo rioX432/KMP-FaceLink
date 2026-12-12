@@ -9,6 +9,7 @@ import io.github.kmpfacelink.experimental.ExperimentalPacketStatus
 import io.github.kmpfacelink.experimental.ExperimentalProcessingMode
 import io.github.kmpfacelink.experimental.ExperimentalTemporalAlgorithm
 import io.github.kmpfacelink.experimental.experimentalFacePackets
+import io.github.kmpfacelink.model.BlendShape
 import io.github.kmpfacelink.model.FaceTrackingData
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -81,6 +82,74 @@ class ExperimentalSampleSessionTest {
         assertTrue(frame.sourceSummary.isNotBlank())
         assertEquals(frame.packet.processing.temporalAlgorithmId, frame.algorithmId)
         session.release()
+    }
+
+    @Test
+    fun shadowTrialShowsTheTimestampSmoothedValueWithoutCalibration() = runTest(StandardTestDispatcher()) {
+        val sources = Sources()
+        val session = session(this, sources)
+        session.configure(SessionSettings(temporal = ExperimentalTemporalAlgorithm.TIMESTAMP_CATEGORY_V1))
+        session.start()
+        advanceUntilIdle()
+        sources.latest.emit(syntheticFrame(1_000, jaw = 0.0f))
+        advanceUntilIdle()
+        sources.latest.emit(syntheticFrame(1_100, jaw = 1.0f))
+        advanceUntilIdle()
+        val frame = assertNotNull(session.frame.value)
+        assertEquals(ExperimentalProcessingMode.SHADOW, frame.packet.processing.mode)
+        val jaw = frame.rows.first { it.channel == EnrollmentChannel.JAW_OPEN }
+        val processed = assertNotNull(frame.packet.processedBlendShapes)[BlendShape.JAW_OPEN]
+        assertEquals(processed, jaw.trial, "trial must be the packet's final processed value")
+        val trial = assertNotNull(jaw.trial)
+        assertTrue(trial > 0f && trial < 1f, "timestamp smoothing should move the trial between 0 and 1, was $trial")
+        assertEquals(1.0f, jaw.raw)
+        assertEquals(1.0f, jaw.published, "SHADOW publishes raw")
+        assertNull(jaw.candidate, "no calibration profile means no candidate")
+        assertNull(jaw.candidateReadiness)
+        assertNull(jaw.candidateProducerId)
+        session.release()
+    }
+
+    @Test
+    fun trialAndCandidateStayDistinctAfterAProfileIsApplied() = runTest(StandardTestDispatcher()) {
+        val sources = Sources()
+        val session = session(this, sources)
+        session.configure(SessionSettings(temporal = ExperimentalTemporalAlgorithm.TIMESTAMP_CATEGORY_V1))
+        session.start()
+        advanceUntilIdle()
+        enrollAndApply(session, sources)
+        assertEquals(EnrollmentState.Applied, session.enrollmentSnapshot.state)
+        sources.latest.emit(syntheticFrame(100, left = 0.1f))
+        advanceUntilIdle()
+        sources.latest.emit(syntheticFrame(200, left = 0.9f))
+        advanceUntilIdle()
+        val frame = assertNotNull(session.frame.value)
+        val blink = frame.rows.first { it.channel == EnrollmentChannel.BLINK_LEFT }
+        val alternative = assertNotNull(
+            frame.packet.candidateReceipt?.alternatives?.firstOrNull { it.proposedTarget == BlendShape.EYE_BLINK_LEFT },
+        )
+        assertEquals(alternative.value, blink.candidate)
+        assertEquals(alternative.readiness, blink.candidateReadiness)
+        assertEquals(alternative.producerId, blink.candidateProducerId)
+        assertEquals(frame.packet.processedBlendShapes?.get(BlendShape.EYE_BLINK_LEFT), blink.trial)
+        assertEquals(0.9f, blink.published, "SHADOW publishes raw even with a profile")
+        session.release()
+    }
+
+    @Test
+    fun rowsAreEmptyForPacketsThatWereNotAccepted() {
+        val processor = ExperimentalFaceProcessor(
+            ExperimentalFaceProcessingConfig("rows", ExperimentalProcessingMode.SHADOW),
+        )
+        processor.process(syntheticFrame(10))
+        val duplicate = processor.process(syntheticFrame(10))
+        assertEquals(ExperimentalPacketStatus.REJECTED_INPUT, duplicate.status)
+        diagnosticRows(duplicate).forEach { row ->
+            assertNull(row.raw)
+            assertNull(row.trial)
+            assertNull(row.candidate)
+            assertNull(row.published)
+        }
     }
 
     @Test

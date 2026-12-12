@@ -17,6 +17,37 @@ pub struct SourceContext {
     pub source_configuration_id: String,
 }
 
+/// One normalized landmark position; `x` and `y` are fractions of the source image.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Landmark {
+    pub x: f32,
+    pub y: f32,
+}
+
+/// Landmarks and the source image size an image-based estimator reported with one observation.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImageObservation {
+    pub landmarks: Vec<Landmark>,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// The image-based estimator every frame of a session comes from. `None` fields are unknown.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImageEstimator {
+    pub model_sha256: Option<String>,
+    pub mirrored_before_inference: Option<bool>,
+    pub input_width: u32,
+    pub input_height: u32,
+}
+
+impl ImageEstimator {
+    /// Whether `image` carries exactly the input size this estimator declares.
+    pub fn geometry_matches(&self, image: &ImageObservation) -> bool {
+        image.width == self.input_width && image.height == self.input_height
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct ObservationFrame {
     pub observation_sequence: u64,
@@ -24,6 +55,8 @@ pub struct ObservationFrame {
     pub timestamp_ms: i64,
     pub is_tracking: bool,
     pub channels: ObservedChannels,
+    /// `None` for coefficient-only input, which carries no landmarks and no image size.
+    pub image: Option<ImageObservation>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -125,6 +158,8 @@ pub struct ProfileBinding {
 #[derive(Clone, Debug)]
 pub struct CoreConfig {
     pub configuration_id: String,
+    /// `None` for a coefficient-only session; otherwise every tracked frame must match its input size.
+    pub image_estimator: Option<ImageEstimator>,
     pub mode: ProcessingMode,
     pub temporal: TemporalConfig,
     pub routes: BTreeMap<Channel, Route>,
@@ -148,7 +183,7 @@ impl Status {
     }
 }
 
-/// Rejections reachable from the coefficient-only subset, named as in the Kotlin processor.
+/// Rejections reachable from the coefficient-only and landmark subsets, named as in the Kotlin processor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rejection {
     InvalidTimestamp,
@@ -161,6 +196,7 @@ pub enum Rejection {
     DuplicateInput,
     OutOfOrderInput,
     ProfileContextMismatch,
+    InvalidGeometry,
 }
 
 impl Rejection {
@@ -176,6 +212,7 @@ impl Rejection {
             Rejection::DuplicateInput => "DUPLICATE_INPUT",
             Rejection::OutOfOrderInput => "OUT_OF_ORDER_INPUT",
             Rejection::ProfileContextMismatch => "PROFILE_CONTEXT_MISMATCH",
+            Rejection::InvalidGeometry => "INVALID_GEOMETRY",
         }
     }
 }

@@ -8,6 +8,7 @@ use crate::json::write_string;
 
 pub const OUTPUT_SCHEMA: &str = "facelink-observation-output/1";
 pub const SUPPORTED_SUBSET: &str = "COEFFICIENT_ESTIMATOR_CALIBRATION_TEMPORAL_V1";
+pub const LANDMARK_SUPPORTED_SUBSET: &str = "LANDMARK_APERTURE_CALIBRATION_TEMPORAL_V1";
 const SEMANTIC_INTENT: &str = "CANONICAL_ALTERNATIVE_CANDIDATE";
 
 pub struct OutputHeader<'a> {
@@ -15,6 +16,7 @@ pub struct OutputHeader<'a> {
     pub run_id: &'a str,
     pub source_sha: &'a str,
     pub input_sha256: &'a str,
+    pub supported_subset: &'a str,
 }
 
 pub fn render(header: &OutputHeader<'_>, outcomes: &[FrameOutcome]) -> String {
@@ -26,7 +28,7 @@ pub fn render(header: &OutputHeader<'_>, outcomes: &[FrameOutcome]) -> String {
     field(&mut out, "implementation", "rust");
     field(&mut out, "implementation_source_sha", header.source_sha);
     field(&mut out, "input_sha256", header.input_sha256);
-    field(&mut out, "supported_subset", SUPPORTED_SUBSET);
+    field(&mut out, "supported_subset", header.supported_subset);
     out.push_str("}\n");
     for outcome in outcomes {
         frame(&mut out, outcome);

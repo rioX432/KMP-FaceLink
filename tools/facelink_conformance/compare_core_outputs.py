@@ -22,6 +22,8 @@ else:  # Executed as a script by the replay task.
 
 OUTPUT_SCHEMA = "facelink-observation-output/1"
 SUPPORTED_SUBSET = "COEFFICIENT_ESTIMATOR_CALIBRATION_TEMPORAL_V1"
+LANDMARK_SUPPORTED_SUBSET = "LANDMARK_APERTURE_CALIBRATION_TEMPORAL_V1"
+SUPPORTED_SUBSETS = (SUPPORTED_SUBSET, LANDMARK_SUPPORTED_SUBSET)
 ABSOLUTE_TOLERANCE = 2e-6
 RELATIVE_TOLERANCE = 1e-5
 MAX_REPORTED_RECORDS = 20
@@ -201,7 +203,7 @@ def _validate_header(value: Any) -> Mapping[str, Any]:
         raise OutputFormatError("header.implementation_source_sha: expected 40 lowercase hex digits")
     if not isinstance(header["input_sha256"], str) or not _SHA256.match(header["input_sha256"]):
         raise OutputFormatError("header.input_sha256: expected 64 lowercase hex digits")
-    if header["supported_subset"] != SUPPORTED_SUBSET:
+    if header["supported_subset"] not in SUPPORTED_SUBSETS:
         raise OutputFormatError("header.supported_subset: unsupported subset")
     return header
 

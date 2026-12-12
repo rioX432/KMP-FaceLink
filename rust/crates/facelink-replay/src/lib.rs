@@ -29,6 +29,11 @@ impl std::error::Error for ReplayError {}
 pub fn run_replay(input: &[u8], source_sha: &str) -> Result<String, ReplayError> {
     let replay = input::parse_replay(input).map_err(ReplayError::Input)?;
     let input_sha256 = sha256::hex_digest(input);
+    let supported_subset = if replay.header.is_landmark_input() {
+        output::LANDMARK_SUPPORTED_SUBSET
+    } else {
+        output::SUPPORTED_SUBSET
+    };
     let mut session = TrackingSession::new(replay.header.config).map_err(ReplayError::Config)?;
     let outcomes: Vec<_> = replay
         .frames
@@ -41,6 +46,7 @@ pub fn run_replay(input: &[u8], source_sha: &str) -> Result<String, ReplayError>
             run_id: &replay.header.run_id,
             source_sha,
             input_sha256: &input_sha256,
+            supported_subset,
         },
         &outcomes,
     ))

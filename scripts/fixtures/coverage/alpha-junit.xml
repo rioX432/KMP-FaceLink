@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.example.alpha.GaugeTest" tests="5" skipped="1" failures="0" errors="0" timestamp="2026-12-12T00:00:00" hostname="ci" time="0.12">
+  <properties/>
+  <testcase name="readsValue" classname="io.example.alpha.GaugeTest" time="0.01"/>
+  <testcase name="resets" classname="io.example.alpha.GaugeTest" time="0.01"/>
+  <testcase name="clamps" classname="io.example.alpha.GaugeTest" time="0.01"/>
+  <testcase name="rounds" classname="io.example.alpha.GaugeTest" time="0.01"/>
+  <testcase name="needsDevice" classname="io.example.alpha.GaugeTest" time="0.0">
+    <skipped/>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

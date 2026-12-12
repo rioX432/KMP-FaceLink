@@ -25,6 +25,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Dependency-free tests for the coverage summary, release gate and release manifest.
+      - name: Release and coverage tooling tests
+        run: >-
+          python3 -m unittest
+          scripts/test_summarize_coverage.py
+          scripts/test_release_gate.py
+          scripts/test_release_manifest.py
+
       - uses: actions/setup-java@v5
         with:
           distribution: ${{ env.JAVA_DISTRIBUTION }}
@@ -195,6 +203,14 @@ jobs:
     name: Coverage
     runs-on: macos-15
     timeout-minutes: 60
+    env:
+      # Single source for the modules whose coverage is measured and expected in the summary.
+      COVERAGE_MODULES: >-
+        kmp-facelink
+        kmp-facelink-avatar
+        kmp-facelink-actions
+        kmp-facelink-voice
+        kmp-facelink-llm
     steps:
       - uses: actions/checkout@v6
 
@@ -221,13 +237,12 @@ jobs:
         run: ./scripts/setup-openseeface-models.sh
 
       - name: Run tests with coverage
-        run: >-
-          ./gradlew
-          :kmp-facelink:koverXmlReport
-          :kmp-facelink-avatar:koverXmlReport
-          :kmp-facelink-actions:koverXmlReport
-          :kmp-facelink-voice:koverXmlReport
-          :kmp-facelink-llm:koverXmlReport
+        run: |
+          tasks=()
+          for module in $COVERAGE_MODULES; do
+            tasks+=(":${module}:koverXmlReport")
+          done
+          ./gradlew "${tasks[@]}"
 
       - name: Upload coverage reports
         uses: actions/upload-artifact@v4
@@ -235,24 +250,31 @@ jobs:
           name: coverage-reports
           path: "**/build/reports/kover/report.xml"
 
+      # Structural parse of the report-level LINE/BRANCH counters plus JUnit executed/skipped/failed
+      # counts. Missing, empty or malformed reports fail this step (scripts/summarize_coverage.py).
       - name: Add coverage to summary
         run: |
-          echo "## Coverage Report" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| Module | Coverage |" >> $GITHUB_STEP_SUMMARY
-          echo "|--------|----------|" >> $GITHUB_STEP_SUMMARY
-          for module in kmp-facelink kmp-facelink-avatar kmp-facelink-actions kmp-facelink-voice kmp-facelink-llm; do
-            report="${module}/build/reports/kover/report.xml"
-            if [ -f "$report" ]; then
-              covered=$(grep -o 'covered="[0-9]*"' "$report" | grep -o '[0-9]*' | paste -sd+ | bc)
-              missed=$(grep -o 'missed="[0-9]*"' "$report" | grep -o '[0-9]*' | paste -sd+ | bc)
-              total=$((covered + missed))
-              if [ "$total" -gt 0 ]; then
-                pct=$((covered * 100 / total))
-                echo "| \`${module}\` | ${pct}% |" >> $GITHUB_STEP_SUMMARY
-              fi
-            fi
+          expect_args=()
+          for module in $COVERAGE_MODULES; do
+            expect_args+=(--expect-module "$module")
           done
+          python3 scripts/summarize_coverage.py \
+            --root . \
+            "${expect_args[@]}" \
+            --metric LINE \
+            --metric BRANCH \
+            --junit-glob '**/build/test-results/**/TEST-*.xml' \
+            --scope "koverXmlReport in ${COVERAGE_MODULES// /, }. Kover instruments JVM bytecode only, so these figures come from host-side JVM/Android unit tests; they do not cover iOS, device or instrumentation test execution." \
+            --markdown-out "$GITHUB_STEP_SUMMARY" \
+            --json-out build/coverage-summary/coverage-summary.json
+
+      - name: Upload coverage summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-summary
+          path: build/coverage-summary/coverage-summary.json
+          if-no-files-found: ignore
 
   build:
     name: Build

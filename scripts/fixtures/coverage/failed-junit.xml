@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="io.example.FailingTest" tests="4" skipped="0" failures="1" errors="1">
+    <testcase name="a" classname="io.example.FailingTest"><failure message="boom"/></testcase>
+    <testcase name="b" classname="io.example.FailingTest"><error message="crash"/></testcase>
+    <testcase name="c" classname="io.example.FailingTest"/>
+    <testcase name="d" classname="io.example.FailingTest"/>
+  </testsuite>
+</testsuites>

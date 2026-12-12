@@ -5,6 +5,10 @@ name: Publish to GitHub Packages
 # XCFrameworks, and creates a matching GitHub Release with updated Package.swift
 # checksums. GitHub Packages is the sole Maven channel; SPM (Package.swift) is the
 # sole iOS channel. Maven Central / Gradle Plugin Portal publishing was removed.
+#
+# Nothing is published until the release gate (scripts/release_gate.py) has seen
+# every CI job succeed for this exact commit and confirmed the commit is still the
+# master head. Every later job checks out that same SHA. See docs/publishing.md.
 
 on:
   push:
@@ -16,10 +20,14 @@ on:
         description: "Explicit version to publish (e.g. 0.3.0). Leave empty to auto-resolve 0.<minor>.<UTC timestamp>."
         required: false
         default: ""
+      dry_run:
+        description: "Gate and build the release candidate only: no Maven packages, tag, release or Package.swift commit."
+        type: boolean
+        required: false
+        default: false
 
-permissions:
-  contents: write
-  packages: write
+# Least privilege: every job declares the scopes it needs.
+permissions: {}
 
 concurrency:
   group: publish-github-packages-${{ github.ref }}
@@ -30,14 +38,54 @@ env:
   JAVA_DISTRIBUTION: 'zulu'
 
 jobs:
+  # Runs concurrently with the CI workflow for the same push, so it polls (bounded)
+  # until CI finishes. Fails closed on missing, failed, skipped, cancelled, neutral,
+  # timed-out or superseded checks, and when master has moved past this commit with
+  # anything other than a Package.swift metadata commit.
+  release-gate:
+    name: Release gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Wait for successful CI checks on this exact commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_SHA: ${{ github.sha }}
+        run: >-
+          python3 scripts/release_gate.py
+          --sha "$GATE_SHA"
+          --ref "$GITHUB_REF"
+          --branch master
+          --workflow .github/workflows/ci.yml
+          --timeout-seconds 10200
+          --poll-seconds 60
+          --markdown-out "$GITHUB_STEP_SUMMARY"
+
   resolve-version:
     name: Resolve version
+    needs: release-gate
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.ver.outputs.version }}
       tag: ${{ steps.ver.outputs.tag }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-gate.outputs.sha }}
 
       - name: Resolve publish version
         id: ver
@@ -45,14 +93,29 @@ jobs:
         # The timestamp version takes MAJOR.MINOR from VERSION_NAME and replaces
         # the patch with a UTC YYYYMMDDHHMM stamp, so every master merge yields a
         # unique, immutable release version (no -SNAPSHOT, no 409 conflicts).
+        # An existing tag is never reused or moved: the run fails instead.
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           BASE_MM=$(grep '^VERSION_NAME=' gradle.properties | cut -d '=' -f2 | tr -d '[:space:]' | sed -E 's/\.[0-9]+$//')
-          INPUT="${{ inputs.version }}"
-          if [ -n "$INPUT" ]; then
-            VERSION="$INPUT"
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
           else
             TS=$(date -u +"%Y%m%d%H%M")
             VERSION="${BASE_MM}.${TS}"
+          fi
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version '$VERSION' is not MAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          # --exit-code: 0 = tag exists, 2 = no such tag, anything else = error.
+          set +e
+          git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null
+          status=$?
+          set -e
+          if [ "$status" -ne 2 ]; then
+            echo "::error::Tag v$VERSION already exists or could not be checked (git ls-remote exit $status)"
+            exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
@@ -60,14 +123,24 @@ jobs:
 
   publish-packages:
     name: Publish Maven packages
-    needs: resolve-version
+    # Publication starts only after the gate passed and the release candidate (every
+    # XCFramework plus its manifest) was assembled and verified, so a failed candidate
+    # build cannot leave packages without a matching release.
+    needs: [release-gate, resolve-version, assemble]
+    if: ${{ !inputs.dry_run }}
     # macOS is required: kmp-facelink-voice has iOS whisper.cpp cinterop, so
     # publishing the iOS klib publications needs macOS + the whisper setup script
     # and the Kotlin/Native toolchain.
     runs-on: macos-15
     timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-gate.outputs.sha }}
+          persist-credentials: false
 
       - uses: actions/setup-java@v5
         with:
@@ -98,9 +171,11 @@ jobs:
 
   build-xcframeworks:
     name: Build XCFrameworks
-    needs: resolve-version
+    needs: [release-gate, resolve-version]
     runs-on: macos-15
     timeout-minutes: 60
+    permissions:
+      contents: read
     strategy:
       matrix:
         module:
@@ -126,6 +201,9 @@ jobs:
             framework: KMPFaceLinkInteract
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-gate.outputs.sha }}
+          persist-credentials: false
 
       - uses: actions/setup-java@v5
         with:
@@ -156,24 +234,23 @@ jobs:
           name: ${{ matrix.module.framework }}-xcframework
           path: ${{ matrix.module.name }}/build/XCFrameworks/release/${{ matrix.module.framework }}.xcframework.zip
 
-  create-release:
-    name: Create GitHub Release
-    needs: [resolve-version, publish-packages, build-xcframeworks]
+  # Staging: bind the exact XCFramework bytes to the gated SHA before anything is
+  # published. Also runs in dry runs, which stop here.
+  assemble:
+    name: Assemble release candidate
+    needs: [release-gate, resolve-version, build-xcframeworks]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    permissions:
+      contents: read
     env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      REPO: ${{ github.repository }}
-      TAG: ${{ needs.resolve-version.outputs.tag }}
+      SOURCE_SHA: ${{ needs.release-gate.outputs.sha }}
       VERSION: ${{ needs.resolve-version.outputs.version }}
     steps:
-      # Check out master with full history so we can commit Package.swift and move
-      # the tag. Runs of this workflow are serialized, but a merge that lands while
-      # a run is in progress can still move master past the built commit.
       - uses: actions/checkout@v6
         with:
-          ref: master
-          fetch-depth: 0
+          ref: ${{ needs.release-gate.outputs.sha }}
+          persist-credentials: false
 
       - uses: actions/download-artifact@v4
         with:
@@ -182,35 +259,207 @@ jobs:
 
       - name: Collect XCFramework zips
         run: |
-          mkdir -p release-assets
-          find artifacts -name '*.xcframework.zip' -exec cp {} release-assets/ \;
-          ls -la release-assets
+          shopt -s globstar nullglob
+          mkdir -p candidate/release-assets
+          for zip in artifacts/**/*.xcframework.zip; do
+            target="candidate/release-assets/$(basename "$zip")"
+            if [ -e "$target" ]; then
+              echo "::error::Duplicate XCFramework artifact $(basename "$zip")"
+              exit 1
+            fi
+            cp "$zip" "$target"
+          done
+          ls -la candidate/release-assets
 
-      - name: Create release
+      # The manifest binds source SHA, version, Maven module inventory and the SHA-256
+      # of every zip; the zip set must match the build matrix exactly.
+      - name: Create and verify release manifest
+        run: |
+          python3 scripts/release_manifest.py create \
+            --source-sha "$SOURCE_SHA" \
+            --version "$VERSION" \
+            --zips-dir candidate/release-assets \
+            --out candidate/release-manifest.json
+          python3 scripts/release_manifest.py verify \
+            --manifest candidate/release-manifest.json \
+            --zips-dir candidate/release-assets \
+            --source-sha "$SOURCE_SHA" \
+            --version "$VERSION"
+          {
+            echo "## Release candidate"
+            echo ""
+            echo '```json'
+            cat candidate/release-manifest.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate
+          path: candidate/
+          if-no-files-found: error
+
+  # Immutable assembly: the release is prepared as a draft, its uploaded assets are
+  # checked against the manifest, Package.swift is committed on top of the exact
+  # source SHA, and the tag is created once on that commit. Nothing is force-pushed
+  # and no existing tag or published release is reused.
+  create-release:
+    name: Create GitHub Release
+    needs: [release-gate, resolve-version, assemble, publish-packages]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      SOURCE_SHA: ${{ needs.release-gate.outputs.sha }}
+      TAG: ${{ needs.resolve-version.outputs.tag }}
+      VERSION: ${{ needs.resolve-version.outputs.version }}
+    steps:
+      # The gated SHA with full history; the release-metadata commit is its child.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-gate.outputs.sha }}
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-candidate
+          path: candidate
+
+      - name: Verify candidate bytes
+        run: >-
+          python3 scripts/release_manifest.py verify
+          --manifest candidate/release-manifest.json
+          --zips-dir candidate/release-assets
+          --source-sha "$SOURCE_SHA"
+          --version "$VERSION"
+
+      # A draft left by an interrupted attempt of this version was never published,
+      # so it is replaced. An existing tag or published release fails the run.
+      - name: Refuse existing tag or release
+        run: |
+          # --exit-code: 0 = tag exists, 2 = no such tag, anything else = error.
+          set +e
+          git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null
+          status=$?
+          set -e
+          if [ "$status" -ne 2 ]; then
+            echo "::error::Tag $TAG already exists or could not be checked (git ls-remote exit $status)"
+            exit 1
+          fi
+          gh api --paginate "repos/$REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == env.TAG) | "\(.id) \(.draft)"' > existing-releases.txt
+          while read -r id draft; do
+            if [ "$draft" != "true" ]; then
+              echo "::error::Published release $id already uses $TAG"
+              exit 1
+            fi
+            echo "Deleting unpublished draft release $id left by an earlier attempt"
+            gh api -X DELETE "repos/$REPO/releases/$id"
+          done < existing-releases.txt
+
+      - name: Create draft release with candidate assets
+        id: draft
         run: |
           gh release create "$TAG" \
-            --target master \
+            --draft \
+            --target "$SOURCE_SHA" \
             --title "$TAG" \
             --generate-notes \
-            release-assets/*.xcframework.zip
+            candidate/release-assets/*.xcframework.zip \
+            candidate/release-manifest.json
+          gh api --paginate "repos/$REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == env.TAG and .draft) | .id' > draft-ids.txt
+          if [ "$(wc -l < draft-ids.txt)" -ne 1 ]; then
+            echo "::error::Expected exactly one draft release for $TAG"
+            cat draft-ids.txt
+            exit 1
+          fi
+          echo "release_id=$(cat draft-ids.txt)" >> "$GITHUB_OUTPUT"
 
-      # KMP-FaceLink is a PRIVATE repo, so SwiftPM binary targets must use the
-      # GitHub REST API asset URLs (not public download URLs). Regenerate
-      # Package.swift from the release assets just created.
-      - name: Generate Package.swift from release assets
+      - name: Verify uploaded assets
+        env:
+          RELEASE_ID: ${{ steps.draft.outputs.release_id }}
         run: |
-          gh api "/repos/$REPO/releases/tags/$TAG" > release.json
-          python3 scripts/generate-package-swift.py Package.swift "$VERSION" release.json release-assets
+          gh api "repos/$REPO/releases/$RELEASE_ID" > release.json
+          python3 scripts/release_manifest.py verify-release \
+            --manifest candidate/release-manifest.json \
+            --release-json release.json \
+            --expect-draft
 
-      # Commit the manifest to master ([skip ci] so it does not re-trigger this
-      # workflow), then force-move the tag onto that commit so SwiftPM consumers
-      # resolving the tag read the regenerated Package.swift.
-      - name: Commit Package.swift and move tag
+      # Package.swift points at this release's REST API asset URLs (see
+      # generate-package-swift.py). The commit is a direct child of the source SHA
+      # and may change nothing but Package.swift.
+      - name: Commit release metadata on top of the source commit
+        id: metadata
         run: |
+          python3 scripts/generate-package-swift.py Package.swift "$VERSION" release.json candidate/release-assets
+          python3 scripts/release_manifest.py verify-package-swift \
+            --manifest candidate/release-manifest.json \
+            --package-swift Package.swift \
+            --release-json release.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Package.swift
           git commit -m "Update Package.swift for $TAG [skip ci]"
-          git push origin HEAD:master
-          git tag -f "$TAG"
-          git push -f origin "refs/tags/$TAG"
+          METADATA_SHA=$(git rev-parse HEAD)
+          python3 scripts/release_manifest.py verify-metadata-commit \
+            --manifest candidate/release-manifest.json \
+            --metadata-sha "$METADATA_SHA"
+          echo "sha=$METADATA_SHA" >> "$GITHUB_OUTPUT"
+
+      # Created exactly once; a plain push is rejected if the tag appeared meanwhile.
+      - name: Create tag
+        env:
+          METADATA_SHA: ${{ steps.metadata.outputs.sha }}
+        run: |
+          git tag "$TAG" "$METADATA_SHA"
+          git push origin "refs/tags/$TAG"
+
+      - name: Publish release
+        env:
+          RELEASE_ID: ${{ steps.draft.outputs.release_id }}
+          METADATA_SHA: ${{ steps.metadata.outputs.sha }}
+        run: |
+          gh api -X PATCH "repos/$REPO/releases/$RELEASE_ID" -f tag_name="$TAG" -F draft=false > /dev/null
+          gh api "repos/$REPO/releases/$RELEASE_ID" > published.json
+          python3 scripts/release_manifest.py verify-release \
+            --manifest candidate/release-manifest.json \
+            --release-json published.json \
+            --expect-published
+          remote=$(git ls-remote --tags origin "refs/tags/$TAG" | cut -f1)
+          if [ "$remote" != "$METADATA_SHA" ]; then
+            echo "::error::Tag $TAG points at $remote, expected $METADATA_SHA"
+            exit 1
+          fi
+          {
+            echo "## Release $TAG"
+            echo ""
+            echo "- Binaries built from source commit \`$SOURCE_SHA\`"
+            echo "- Tag points at release-metadata commit \`$METADATA_SHA\` (source + Package.swift only)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Default kept: master's Package.swift mirrors the latest release. If master has
+      # not moved, the tagged commit itself is fast-forwarded onto master; otherwise
+      # the same Package.swift is committed on top of the current master. The tag and
+      # release above do not depend on this step, and nothing is force-pushed.
+      - name: Mirror Package.swift to master
+        env:
+          METADATA_SHA: ${{ steps.metadata.outputs.sha }}
+        run: |
+          git fetch origin master
+          if [ "$(git rev-parse FETCH_HEAD)" = "$SOURCE_SHA" ]; then
+            git push origin "$METADATA_SHA:refs/heads/master"
+          else
+            git checkout --detach FETCH_HEAD
+            git checkout "$METADATA_SHA" -- Package.swift
+            if git diff --cached --quiet; then
+              echo "master already has this Package.swift"
+            else
+              git commit -m "Update Package.swift for $TAG [skip ci]"
+              git push origin HEAD:refs/heads/master
+            fi
+          fi

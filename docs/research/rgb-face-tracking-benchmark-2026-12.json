@@ -1,0 +1,926 @@
+{
+  "schema_version": "facelink-research-proposal/1.1",
+  "source_protocol": "RGB face tracking benchmark v1.1 (2026-12-12), adapted for existing FaceLink #990/#998",
+  "status": "proposed_not_executed_not_frozen",
+  "scope": "Specification input, not a second runtime schema or a qualified evaluator. Integrate with existing Tier 1/2/3 gates and authorization; freeze thresholds and artifact/config versions before held-out scoring.",
+  "owner_issues": [
+    990,
+    1016,
+    982,
+    999,
+    1004,
+    960,
+    991,
+    1009
+  ],
+  "primary_input": "One ordinary RGB camera, no depth, IR, audio or reference sensor given to estimator. Optional RGB+audio scored separately.",
+  "tracks": [
+    {
+      "id": "same_rgb",
+      "purpose": "Compare actual estimators and postprocessing on identical decoded frames/timestamps; supported recorded-input estimators only.",
+      "fixed": [
+        "decoded_frames_hash",
+        "timestamps_hash",
+        "camera_metadata",
+        "initial_state",
+        "calibration_budget",
+        "preprocessing_variant",
+        "mapping_variant"
+      ],
+      "candidates": [
+        "MediaPipe Face Landmarker",
+        "OpenSeeFace variants",
+        "QLOT adapter",
+        "proposed A",
+        "proposed B",
+        "proposed C"
+      ],
+      "causality": "No future frame access; noncausal offline output is diagnostic only."
+    },
+    {
+      "id": "same_observation",
+      "purpose": "Kotlin/Rust parity and isolated postprocessing comparison; does not evaluate the image estimator.",
+      "fixed": [
+        "observation_digest",
+        "timestamp_digest",
+        "context_epoch",
+        "model_digest",
+        "calibration_digest",
+        "algorithm_config",
+        "initial_state",
+        "device_and_workload"
+      ],
+      "candidates": [
+        "current_Kotlin",
+        "Rust_parity",
+        "separately_versioned_algorithm_candidates"
+      ]
+    },
+    {
+      "id": "native_live",
+      "purpose": "Physical end-to-end comparison including native camera/ISP, inference, shared state, renderer and optional encoder. Native products may observe different pixels/sensor paths.",
+      "fixed": [
+        "performance_script",
+        "lighting",
+        "reference_measurement",
+        "allowed_calibration_time",
+        "rig_tuning_time",
+        "ambient_temperature",
+        "display_settings"
+      ],
+      "candidates": [
+        "ARKit supported devices",
+        "VTube Studio with each backend",
+        "Warudo with each backend",
+        "proposed engine",
+        "optional Maxine desktop"
+      ],
+      "require_actual_sensor_and_backend": true
+    },
+    {
+      "id": "retarget_only",
+      "purpose": "Same known semantic motion, permitted rigs, fixed tuning budget. Score rig fidelity separately from tracking and appeal.",
+      "rigs": [
+        "anime rig A",
+        "anime rig B",
+        "realistic rig",
+        "optional 2D rig"
+      ],
+      "conditions": [
+        "common mapping on shared supported channels",
+        "product-native mapping with equal tuning budget"
+      ],
+      "disabled_in_faithfulness_score": [
+        "automatic blinking",
+        "idle motion",
+        "unsourced gaze",
+        "audio-generated expression"
+      ]
+    }
+  ],
+  "tiers": {
+    "tier1": "Public source/API/conformance and synthetic mechanics, no real biometric payloads",
+    "tier2": "Explicitly authorized same-recording parity, not independent qualification",
+    "tier3": "Independent held-out participant/session and named-device live qualification, exact artifact, human authorization"
+  },
+  "arms": [
+    {
+      "id": "A",
+      "design": [
+        "select one landmark frontend",
+        "specialized eye/mouth observation where useful",
+        "fixed personal neutral shape",
+        "robust head pose",
+        "jaw/lip constraints",
+        "confidence-aware causal temporal model"
+      ]
+    },
+    {
+      "id": "B",
+      "design": [
+        "shared small backbone",
+        "region features",
+        "causal recurrent state",
+        "pose/AU/gaze/mouth heads",
+        "visibility and uncertainty"
+      ],
+      "gate": "Separate authorization for training, independent reference labels and model/data/teacher rights; characterize residual need before training."
+    },
+    {
+      "id": "C",
+      "design": [
+        "calibration shape fit",
+        "fixed identity version",
+        "small adapter or regression",
+        "fast streaming encoder"
+      ],
+      "variants": [
+        "identity fixed during test",
+        "explicitly declared online update"
+      ],
+      "gate": "No future held-out frames or unauthorized use of test performances in adaptation."
+    },
+    {
+      "id": "D",
+      "design": [
+        "visual base",
+        "own-speaker/VAD/SNR/visibility gating",
+        "audio-video clock alignment",
+        "mouth-only residual"
+      ],
+      "gate": "Separate optional audio track; verify all right-context and buffering, speaker ownership, A/V synchronization and causal input."
+    }
+  ],
+  "calibration": {
+    "capture_seconds": [
+      0,
+      1,
+      90,
+      180
+    ],
+    "primary_comparison_seconds": [
+      0,
+      90
+    ],
+    "notes": "1s neutral initialization and 180s extended calibration are separate arms. Unperformed ranges remain unobserved. Keep enrollment separate from held-out evaluation.",
+    "cost_fields": [
+      "capture_duration_ms",
+      "fit_wall_time_ms",
+      "fit_device",
+      "energy_joule_if_measurable",
+      "user_action_count",
+      "retry_count",
+      "calibration_data_hash"
+    ]
+  },
+  "temporal_candidates": [
+    "none",
+    "EMA",
+    "One Euro",
+    "current Neuro/EWA",
+    "category-aware settings",
+    "confidence-aware causal state estimator",
+    "elapsed-time GRU",
+    "small causal SSM"
+  ],
+  "numeric_modes": [
+    "fp32_reference",
+    "fp16",
+    "int8_or_mixed_precision"
+  ],
+  "ablations": [
+    {
+      "id": "H01",
+      "name": "geometric_state_plus_local_neural_residual",
+      "variants": [
+        "geometry_only",
+        "local_patch_direct_regression",
+        "geometry_plus_bounded_local_residual"
+      ],
+      "controls": [
+        "shared_identity_calibration",
+        "same_frontend",
+        "same_training_split",
+        "same_latency_power_budget"
+      ],
+      "metrics": [
+        "pose_expression_cross_talk",
+        "weak_expression_amplitude",
+        "lip_seal_F1",
+        "unseen_subject_error",
+        "runtime_and_energy"
+      ],
+      "constraint": "Residuals are defined only for shared observable channels; separate oral heads keep visibility and provenance. Geometry does not guarantee zero failures."
+    },
+    {
+      "id": "H02",
+      "name": "rotation_head_representation",
+      "variants": [
+        "quaternion_regression",
+        "continuous_6d_to_SO3"
+      ],
+      "controls": [
+        "same_backbone",
+        "same_data",
+        "SO3_geodesic_loss",
+        "same_pose_reference"
+      ],
+      "metrics": [
+        "angular_error",
+        "temporal_continuity",
+        "extreme_pose_failure",
+        "optimization_stability"
+      ],
+      "constraint": "Keep quaternion output compatibility; compare head representations with the same backbone/data/loss and record quaternion sign continuity."
+    },
+    {
+      "id": "H03",
+      "name": "causal_temporal_model",
+      "variants": [
+        "none",
+        "One_Euro",
+        "confidence_state_estimator",
+        "GRU",
+        "small_SSM_or_Mamba_based"
+      ],
+      "controls": [
+        "identical_timestamped_observations",
+        "no_future_input",
+        "matched_amplitude_and_phase_budget"
+      ],
+      "metrics": [
+        "event_F1",
+        "amplitude",
+        "phase",
+        "overshoot",
+        "service_time",
+        "sustained_power"
+      ],
+      "constraint": "Verify CPU execution and each backend export for selected causal graph. The claimed Mamba-FaceTrack artifact is unverified; compare EMA, existing Neuro/EWA and One Euro as well."
+    },
+    {
+      "id": "H04",
+      "name": "calibration_time_and_update_policy",
+      "variants": [
+        "none",
+        "neutral_1s",
+        "calibration_90s",
+        "optional_180s"
+      ],
+      "online_variants": [
+        "frozen",
+        "bounded_neutral_or_scale_update",
+        "small_adapter_optional"
+      ],
+      "metrics": [
+        "initial_bias",
+        "unobserved_range_error",
+        "different_day_error",
+        "calibration_total_wait",
+        "drift_after_occlusion",
+        "rollback_success"
+      ],
+      "constraint": "A one-second neutral sample cannot measure unperformed maximum opening, smile or tongue range. Measure startup separately. Freeze calibration before evaluation; online updates have explicit limits and rollback."
+    },
+    {
+      "id": "H05",
+      "name": "camera_to_tensor_path",
+      "variants": [
+        "CPU_preprocess",
+        "native_buffer_sharing"
+      ],
+      "controls": [
+        "same_image_semantics",
+        "same_model",
+        "same_render_encoder_scene"
+      ],
+      "metrics": [
+        "copy_count",
+        "bytes_read_written_or_transferred",
+        "format_conversion_time",
+        "fence_wait",
+        "inference_start_delay",
+        "event_to_display",
+        "total_power"
+      ],
+      "constraint": "Camera-surface sharing is not direct tensor access. Report format conversion and fence waits; mark internal copies unknown if unobservable."
+    },
+    {
+      "id": "H06",
+      "name": "display_time_prediction",
+      "variants_horizon_ms": [
+        0,
+        8,
+        16,
+        33
+      ],
+      "controls": [
+        "same_observed_state",
+        "causal_input_only"
+      ],
+      "metrics": [
+        "event_delay",
+        "abrupt_stop_overshoot",
+        "direction_reversal_error",
+        "false_blink_or_closure",
+        "source_age",
+        "uncertainty"
+      ],
+      "constraint": "Separate camera, fresh inference and render rates. Future-frame interpolation is offline-only diagnostic. Never label prediction as a new observation."
+    },
+    {
+      "id": "H07",
+      "name": "output_adapter_and_styling",
+      "variants": [
+        "canonical_semantic_only",
+        "ARKit_52_compatibility",
+        "versioned_additional_channels",
+        "optional_styling_layer"
+      ],
+      "metrics": [
+        "supported_channel_inventory",
+        "independent_channel_accuracy",
+        "rig_faithfulness",
+        "appeal_separate"
+      ],
+      "constraint": "Do not derive ground truth for new channels from ARKit's 52 outputs. Disable generated gaze/idle/emotion effects in tracking fidelity evaluation."
+    }
+  ],
+  "participants": {
+    "pilot_range": [
+      12,
+      20
+    ],
+    "initial_evaluation_count_candidate": 60,
+    "sample_size_status": "adjust using pilot uncertainty and required negative exposure; do not promise coverage from sample count",
+    "split_units": [
+      "subject",
+      "session_day",
+      "device",
+      "lighting"
+    ],
+    "holdouts": [
+      "unseen_subjects_for_general_model",
+      "unseen_expressions_after_personal_calibration",
+      "different_day",
+      "changed_lighting",
+      "glasses_on_off"
+    ],
+    "design": "Separate participant/session/day/device splits, calibration, train, validation, held-out test; randomized within-person and thermal order; equal participant weight; no frame-random split. Explicit permission required."
+  },
+  "performance_scripts": [
+    {
+      "id": "neutral",
+      "actions": [
+        "neutral stillness",
+        "sustained slight smile"
+      ],
+      "purpose": "Neutral bias, jitter and absorption of sustained smiles"
+    },
+    {
+      "id": "intensity",
+      "actions": [
+        "weak expression",
+        "medium expression",
+        "strong expression"
+      ],
+      "purpose": "Amplitude retention and weak-motion detection"
+    },
+    {
+      "id": "asymmetry",
+      "actions": [
+        "left wink",
+        "right wink",
+        "unilateral smile",
+        "unilateral brow"
+      ],
+      "purpose": "Independent left/right control"
+    },
+    {
+      "id": "decoupling",
+      "actions": [
+        "head turns with stable expression",
+        "jaw movement with fixed head",
+        "gaze-only movement",
+        "closed-lip jaw movement"
+      ],
+      "purpose": "Pose-expression, gaze-head and jaw-lip cross-talk"
+    },
+    {
+      "id": "speech",
+      "actions": [
+        "Japanese speech",
+        "English speech",
+        "vowel transitions",
+        "bilabial closures",
+        "fast speech",
+        "singing",
+        "whispering",
+        "silent mouthing"
+      ],
+      "purpose": "Lip closure, coarticulation and audio controls"
+    },
+    {
+      "id": "compound",
+      "actions": [
+        "laughing speech",
+        "smile with eye narrowing",
+        "blink during gaze shift"
+      ],
+      "purpose": "Natural compound facial motion"
+    },
+    {
+      "id": "oral",
+      "actions": [
+        "visible tongue tip",
+        "visible teeth",
+        "lip seal"
+      ],
+      "purpose": "Visible oral evidence only"
+    },
+    {
+      "id": "loss_recovery",
+      "actions": [
+        "hand occlusion",
+        "microphone occlusion",
+        "hair occlusion",
+        "leave field of view",
+        "profile and return"
+      ],
+      "purpose": "Coverage, freeze and recovery"
+    }
+  ],
+  "conditions": {
+    "yaw_degrees": [
+      0,
+      -30,
+      30,
+      -60,
+      60,
+      -75,
+      75
+    ],
+    "pitch_roll": "Freeze achievable independent and combined conditions after pilot.",
+    "illuminance_lux": [
+      5,
+      20,
+      100,
+      500
+    ],
+    "additional_lighting": [
+      "backlight",
+      "different_color_temperature"
+    ],
+    "acquisition": [
+      "actual_30fps",
+      "actual_60fps",
+      "low_light_fps_drop_separate"
+    ],
+    "nuisances": [
+      "motion_blur",
+      "rolling_shutter",
+      "compression",
+      "frame_drop",
+      "different_face_pixel_size",
+      "glasses_reflection"
+    ],
+    "camera_conditions": [
+      "native_auto_exposure_for_product_track",
+      "controlled_exposure_for_diagnostics"
+    ],
+    "audio_optional": [
+      "own_speech_quiet",
+      "noise",
+      "other_speaker",
+      "music",
+      "silent_expression",
+      "clock_offset"
+    ],
+    "factorial_design": "Choose main effects and interactions after pilot rather than requiring full Cartesian product; freeze before test."
+  },
+  "device_profiles": [
+    "Android 4 GB class and multiple SoC families",
+    "iOS older/newer supported real devices and an independent RGB route",
+    "Windows CPU/integrated GPU and discrete GPU",
+    "macOS Apple Silicon; optional Intel compatibility profile",
+    "Optional retained browser profile"
+  ],
+  "device_rule": "Pin actual named device, OS, camera, runtime, model and backend before runs. No pooled platform ranking. Physical devices and permissions may be unavailable.",
+  "reference_methods": {
+    "landmarks": "Independent synchronized multi-view RGB or multiple annotators; visible vs inferred vs unannotated",
+    "pose": "Calibrated reference and independent fit, adjudication, reference error",
+    "gaze": "Independent angle reference when available; screen-target following separately",
+    "action_units": "Trained annotators, continuous ratings and agreement; not identical to rig weights",
+    "oral": "Visible tongue/teeth/lip contact only, unknown hidden anatomy",
+    "synthetic": "Known geometry diagnostics only; do not use same rig/fitter as sole training and evaluation source",
+    "arkit": "Comparator, not physical ground truth. Record actual device/sensor path; 52 values do not label new channels."
+  },
+  "metrics": {
+    "landmarks": [
+      "common_semantic_subset_NME",
+      "AUC",
+      "failure_rate",
+      "region_stratified_error",
+      "visibility_stratified_error"
+    ],
+    "pose": [
+      "quaternion_angular_error_p50_p95",
+      "angular_velocity_error",
+      "metric_translation_error_only_if_scale_known",
+      "reacquisition_time"
+    ],
+    "expression": [
+      "AU_continuous_error",
+      "weak_expression_recall",
+      "left_right_asymmetry_error",
+      "neutral_bias"
+    ],
+    "cross_talk": [
+      "expression_variation_during_pose_only_task",
+      "pose_variation_during_expression_only_task",
+      "gaze_head_cross_talk",
+      "jaw_lip_cross_talk"
+    ],
+    "eyes": [
+      "blink_event_F1",
+      "blink_onset_apex_offset_error_ms",
+      "wink_F1",
+      "complete_closure_failure_rate",
+      "double_blink_miss_rate"
+    ],
+    "gaze": [
+      "calibrated_gaze_angle_error_when_valid_reference",
+      "target_following_error_when_only_target_reference",
+      "fixation_drift",
+      "saccade_event_latency",
+      "head_motion_condition_error"
+    ],
+    "mouth": [
+      "opening_width_protrusion_error",
+      "lip_seal_F1",
+      "bilabial_closure_miss_rate",
+      "speech_transition_trajectory_error"
+    ],
+    "oral": [
+      "visible_tongue_mask_IoU",
+      "visible_tongue_tip_error",
+      "visible_teeth_area_error",
+      "false_confident_hidden_output_rate"
+    ],
+    "uncertainty": [
+      "risk_coverage_curve",
+      "confidence_error_calibration",
+      "valid_output_fraction",
+      "false_high_confidence_fraction",
+      "untracked_time",
+      "frozen_expression_time"
+    ],
+    "temporal": {
+      "principal": "unshifted error at defined timestamps",
+      "residual_measures": [
+        "Allan deviation of reference residual",
+        "error spectrum"
+      ],
+      "dynamic_measures": [
+        "amplitude retention",
+        "phase delay",
+        "event miss rate",
+        "prediction overshoot"
+      ],
+      "candidate_frequency_hz_min": 0.5,
+      "candidate_frequency_hz_max": 10,
+      "frequency_caveat": "Proposed diagnostic range; restrict to supported sampling and executable performance scripts. Respect Nyquist; no synthetic upsampling to fabricate observations.",
+      "aligned_error": "best-lag alignment is diagnostic only, not the main score"
+    },
+    "latency": [
+      "photon_to_avatar_ms_p50_p95_p99",
+      "semantic_event_delay_ms",
+      "inference_service_time_ms",
+      "source_frame_age_ms",
+      "actual_fresh_output_fps",
+      "input_drop_rate",
+      "repeated_result_display_rate",
+      "queue_depth"
+    ],
+    "power": [
+      "total_power_watt",
+      "total_energy_joule",
+      "energy_per_fresh_output_frame_joule",
+      "matched_tracking_off_delta_with_DVFS_caveat"
+    ],
+    "memory": [
+      "process_RSS_or_PSS",
+      "native_heap",
+      "GPU_NPU_buffers_if_measurable",
+      "temporary_tensors",
+      "recurrent_state",
+      "model_cache",
+      "peak",
+      "artifact_bytes_separate"
+    ],
+    "perceptual": [
+      "blind_source_faithfulness",
+      "expression_readability",
+      "naturalness",
+      "appeal_separate_from_faithfulness"
+    ],
+    "pupil_optional": [
+      "pupil_visibility",
+      "pupil_mask_IoU",
+      "diameter_pixel_error",
+      "false_high_confidence_under_reflection"
+    ]
+  },
+  "operational_definitions": {
+    "status": "provisional_preregistered_defaults; change after pilot only before unblinding test and increment protocol_version",
+    "landmarks": {
+      "common_subset": [
+        "left_eye_inner_corner",
+        "left_eye_outer_corner",
+        "right_eye_inner_corner",
+        "right_eye_outer_corner",
+        "nose_tip",
+        "left_mouth_corner",
+        "right_mouth_corner"
+      ],
+      "coordinates": "unmirrored input-image pixels after undoing preprocessing transforms",
+      "nme": "mean Euclidean distance on eligible common points divided by sqrt(GT_face_box_width^2 + GT_face_box_height^2)",
+      "normalizer_source": "independent per-frame reference face box; not detector's predicted box",
+      "reporting": "Report fraction and percent explicitly. Equal participant weighting. Dense model-specific sets are secondary, not pooled with common-subset scores.",
+      "primary_eligibility": "directly visible, independently annotated GT points; inferred/occluded points reported separately",
+      "failure_threshold_nme": 0.05,
+      "auc_upper_threshold_nme": 0.05,
+      "tracking_failure": "no valid prediction on a GT-visible face counts as tracking failure and lowers coverage; never omit without accounting"
+    },
+    "eye_events": {
+      "gt": "Two annotators identify closing onset, maximum closure, reopening end for each eye from reference RGB. Disagreement is adjudicated; uncertain boundaries retained as intervals.",
+      "predicted_aperture": "eyelid aperture normalized by independent personal reference-open aperture; reference calibration is not supplied to a none-calibration tracker",
+      "closed_threshold_fraction": 0.2,
+      "onset_reopen_threshold_fraction": 0.8,
+      "event_rule": "complete blink crosses from open through closed and returns to open; incomplete closure and prolonged closure are separately labeled",
+      "prolonged_closure_threshold_ms": 500,
+      "matching": "one-to-one same-eye event pairing minimizing absolute apex timestamp difference within tolerance; unmatched predicted=FP, unmatched GT=FN",
+      "primary_matching_tolerance_ms": 50,
+      "sensitivity_tolerance_ms": [
+        20,
+        100
+      ],
+      "timing": "onset/apex/offset signed and absolute errors at original timestamps; no best-lag shift",
+      "missing_or_unobservable": "prediction abstention on GT-visible eye is FN; GT-unobservable intervals excluded from event accuracy and reported in visibility coverage/hallucination diagnostics"
+    },
+    "lip_seal_events": {
+      "gt": "Visible physical upper/lower lip contact, independently annotated; teeth/lip contact and uncertain subpixel gaps have separate labels",
+      "predictor_probability_threshold": 0.5,
+      "threshold_rule": "Calibrate probability mapping only on train/validation; freeze before test. A deterministic semantic signal may use a predeclared validation-only conversion.",
+      "matching": "one-to-one onset pairing within tolerance, then report onset/offset and duration error; unmatched outputs counted as FP/FN",
+      "primary_matching_tolerance_ms": 50,
+      "sensitivity_tolerance_ms": [
+        20,
+        100
+      ],
+      "no_temporal_debounce_in_scorer": true,
+      "unknown": "unannotatable contact is unknown, not automatically open"
+    },
+    "uncertainty": {
+      "coverage_denominator": "all scheduled GT-evaluable samples for that channel, including dropped frames and unavailable outputs",
+      "coverage_numerator": "samples with an emitted valid output at or above the confidence threshold",
+      "thresholds": [
+        0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1
+      ],
+      "risk": "channel-specific error among accepted samples; plot with coverage rather than giving accepted-only accuracy",
+      "high_confidence_threshold": 0.9,
+      "illustrative_bad_error_thresholds": {
+        "pose_degrees": 5,
+        "landmark_nme_fraction": 0.03,
+        "gaze_degrees_when_independent_angle_reference": 5
+      },
+      "threshold_status": "pilot settings, not universal perceptual criteria",
+      "unknown_gt": "when GT marks a component unobservable, report confident claimed observation separately from temporal/audio inference"
+    },
+    "temporal": {
+      "allan": "apply Allan deviation to reference residuals on uniformly sampled valid contiguous intervals; disclose missing-interval treatment and coverage",
+      "candidate_tau_ms": [
+        33,
+        67,
+        133,
+        267,
+        533,
+        1000
+      ],
+      "sampling_caveat": "only tau values supported by actual timestamp spacing and sequence duration; do not create artificial data to satisfy tau",
+      "phase_amplitude": "estimate response from prescribed reference motion at each supported excitation frequency; report gain ratio and phase delay jointly",
+      "unshifted_primary": true
+    },
+    "thermal_steady_state": {
+      "minimum_duration_minutes": 60,
+      "rolling_window_minutes": 5,
+      "required_comparison": "two adjacent complete rolling windows",
+      "temperature_slope_abs_c_per_min_max": 0.1,
+      "fresh_output_rate_median_change_fraction_max": 0.05,
+      "total_power_median_change_fraction_max": 0.05,
+      "required_conditions": "Retain full 60-minute qualification workload; evaluate two adjacent complete rolling windows and report when all measurable criteria are satisfied. These are experimental definitions, not device safety limits.",
+      "extension_cap_minutes": null,
+      "no_equilibrium_by_cap": "Not applicable; at 60 minutes report nonstationary/partially observed if criteria are unmet. Extend only when authorized and safe; never claim steady state from incomplete sensors.",
+      "missing_temperature_or_power": "mark equilibrium unconfirmed or partially observed; use available proxies with exact missing fields",
+      "restart_temperature_tolerance_c": 1,
+      "limits": "proposed operating definition for the experiment, not a device safety limit"
+    },
+    "pupil_optional": {
+      "enabled_only_for_candidate_with_pupil_output": true,
+      "metrics": [
+        "reference-visible sample fraction",
+        "pupil mask IoU",
+        "equivalent diameter error in pixels",
+        "diameter relative error",
+        "false high-confidence output under low resolution/reflection"
+      ],
+      "gt_eligibility": "independent annotation judges discernible pupil boundary; do not select GT eligibility using predictor confidence",
+      "metric_diameter_mm": "only in an additional test with sufficient scale and optical calibration; default image-space units",
+      "conditions": [
+        "low_eye_pixel_count",
+        "corneal_reflection",
+        "eyeglasses",
+        "illumination_change"
+      ]
+    },
+    "statistics": {
+      "bootstrap_unit": "participant cluster; preserve paired conditions and all sessions within participant",
+      "repetitions": 10000,
+      "seed": 20261211,
+      "confidence_level": 0.95,
+      "participant_weighting": "equal participant weights for principal population means; frame-weighted diagnostic reported separately",
+      "pilot_changes": "record change log and freeze metric code/config before test is unblinded"
+    }
+  },
+  "timing": {
+    "stages": [
+      "exposure_timestamp_or_best_available",
+      "host_receive",
+      "preprocess_start_end",
+      "inference_start_end_with_device_sync",
+      "semantic_emit",
+      "retarget_end",
+      "render_submit",
+      "actual_display"
+    ],
+    "timebase": "Record clock domains, mapping offsets, drift and uncertainty; unknown capture time remains unknown.",
+    "optical": "Authorized high-speed reference observes actual face event and displayed avatar event. Distinguish event-to-display and exposure-midpoint-to-display from software service time.",
+    "rules": [
+      "No post-hoc best-lag shift in main score",
+      "Per-stage p95 values cannot be summed into end-to-end p95",
+      "Include device synchronization, queue wait, overlap, rolling shutter and scanout where measurable",
+      "Count drops, stale results, repeated display and freeze; fresh 30 fps is not 60 fps observation",
+      "Separate capture-time estimate and optional display-time prediction"
+    ]
+  },
+  "sustained_load": {
+    "minimum_qualification_duration_minutes": 60,
+    "thermal_definition": {
+      "minimum_duration_minutes": 60,
+      "rolling_window_minutes": 5,
+      "required_comparison": "two adjacent complete rolling windows",
+      "temperature_slope_abs_c_per_min_max": 0.1,
+      "fresh_output_rate_median_change_fraction_max": 0.05,
+      "total_power_median_change_fraction_max": 0.05,
+      "required_conditions": "Retain full 60-minute qualification workload; evaluate two adjacent complete rolling windows and report when all measurable criteria are satisfied. These are experimental definitions, not device safety limits.",
+      "extension_cap_minutes": null,
+      "no_equilibrium_by_cap": "Not applicable; at 60 minutes report nonstationary/partially observed if criteria are unmet. Extend only when authorized and safe; never claim steady state from incomplete sensors.",
+      "missing_temperature_or_power": "mark equilibrium unconfirmed or partially observed; use available proxies with exact missing fields",
+      "restart_temperature_tolerance_c": 1,
+      "limits": "proposed operating definition for the experiment, not a device safety limit"
+    },
+    "workloads": [
+      "engine_only",
+      "camera_plus_avatar_render_plus_stream_encode"
+    ],
+    "baselines": [
+      "same_app_tracking_disabled",
+      "camera_only_for_component_diagnostics"
+    ],
+    "controls": [
+      "ambient_temperature",
+      "initial_device_temperature",
+      "screen_brightness",
+      "charging_state",
+      "camera_settings",
+      "encoder_settings",
+      "render_scene"
+    ],
+    "phases": [
+      "cold_start",
+      "model_compile",
+      "warm_start",
+      "steady_state",
+      "resume_from_background"
+    ],
+    "notes": "Measure 60 minutes under declared workload; shorter runs exploratory only. Report nonstationarity, missing sensors, safe aborts and optional authorized extension. DVFS and contention limit delta-power attribution; do not double-count shared memory."
+  },
+  "provisional_targets": {
+    "status": "planning_only_not_acceptance_thresholds_or_results",
+    "local_display_p95_ms_60fps": 80,
+    "local_display_p95_ms_30fps": 120,
+    "stretch_qualified_fast_profile_ms": 38,
+    "incremental_tracker_memory_mib": 150,
+    "relative_jitter_reduction_candidate": 0.25,
+    "max_weak_expression_amplitude_loss_candidate": 0.05,
+    "max_added_latency_input_frames_candidate": 1,
+    "relative_cross_talk_reduction_candidate": 0.3,
+    "power_limit": "derive from named-device pilot with quality/latency",
+    "event_threshold_note": "Existing #990 provisional event targets retain their original scope; freeze event costs, denominators, exposure and uncertainty before held-out testing.",
+    "notes": "Not universal gates. Real cadence and latency boundary required. Changes to pilot targets documented before unblinding. Preserve pre-existing workstream qualification conditions."
+  },
+  "manifest_fields": [
+    "run_id",
+    "protocol_version",
+    "source_commit",
+    "model_hash",
+    "code_weights_data_teacher_license_manifest",
+    "preprocess_version",
+    "calibration_hash",
+    "subject_split_hash",
+    "input_video_hash",
+    "camera_id_and_intrinsics",
+    "OS_build",
+    "device_model",
+    "driver_version",
+    "runtime_version",
+    "execution_provider",
+    "precision",
+    "thread_count",
+    "rig_hash",
+    "mapping_version",
+    "timebase_definition",
+    "raw_timing_log",
+    "thermal_power_log",
+    "scoring_version",
+    "annotation_version",
+    "confidence_interval_method",
+    "failure_video_references",
+    "sensor_path",
+    "candidate_id",
+    "observation_contract_version",
+    "capture_permission_reference",
+    "clock_mapping",
+    "configuration_hash",
+    "candidate_binary_hash",
+    "evaluator_hash",
+    "authorization_status",
+    "consent_scope_and_retention"
+  ],
+  "channel_inventory_fields": [
+    "model_hash",
+    "model_output_tensor",
+    "API_label",
+    "API_version",
+    "runtime_model_variant",
+    "consumer_exposed_channel",
+    "meaning",
+    "coordinate_frame",
+    "range",
+    "visibility_support",
+    "provenance_support"
+  ],
+  "runtime_diagnostics": [
+    "camera_surface_format",
+    "tensor_layout",
+    "buffer_owner",
+    "buffer_lifetime",
+    "copy_count_observed",
+    "transfer_bytes_observed",
+    "unobservable_internal_copy_flag",
+    "fence_wait_ns",
+    "prediction_horizon_ns",
+    "prediction_generated_flag",
+    "styling_layer_enabled",
+    "online_adapter_version",
+    "online_update_rollback_id"
+  ],
+  "output_semantics": "Extend existing observation and qualification contracts; retain raw, derived, selected, predicted/held, audio prior and unavailable separately. No fixed extended channel count. Atomic pose/expression snapshot with explicit freshness, units, validity, context and provenance.",
+  "reporting": {
+    "types": [
+      "per_device",
+      "per_subject",
+      "per_condition",
+      "per_region",
+      "runtime_parity",
+      "native_product",
+      "rig_only",
+      "audio_optional"
+    ],
+    "decision": "Report paired quality/latency/power/memory and supported coverage by profile; preserve failed and skipped arms, confidence intervals and exact evidence. No world-rank headline from one device or synthetic demo.",
+    "privacy": "Public results aggregate-only. Never store private raw timing traces with biometric payloads, per-frame signals, participant IDs, face media or identifying filenames in Git or hosted CI. Evidence videos only under existing authorization and asset rights.",
+    "adoption": "Same-SHA package/consumer checks and independent evidence before default change, external migration or publication. Negative/no-go result is valid."
+  },
+  "source_catalog": "rgb-face-tracking-sources-2026-12.json",
+  "research_exclusions": "Four disputed citations are catalogued separately and must not be acquired as verified models."
+}

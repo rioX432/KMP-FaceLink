@@ -18,8 +18,8 @@ import io.github.kmpfacelink.model.FaceTrackingData
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
-import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
 
 /**
  * One channel's values from a single packet. Every field comes from the same packet.
@@ -93,6 +95,13 @@ public fun FaceTracker.asDiagnosticSource(): DiagnosticSource = DiagnosticSource
  * and joined, then a new processor and run ID are created. Every command runs under one mutex, so commands from
  * separate UI coroutines cannot interleave and leave two collectors behind. `close()` does not take that mutex, so
  * use a single-threaded [scope] (Main on Android).
+ *
+ * Lifecycle guarantees, including races with a Start that is still suspended in the source's `start()`:
+ * - every source is released exactly once, whichever of Stop, release, close or a failed or cancelled Start ends it;
+ * - a source that finishes starting after `close()` is stopped and released at once, so it cannot keep running;
+ * - a cancelled Start stops and releases its source and leaves the session not running;
+ * - any collector failure, including an [Error], stops the source and requires an explicit Start;
+ * - after [release] or [close], Start creates no new source.
  */
 public class ExperimentalSampleSession(
     private val scope: CoroutineScope,
@@ -105,7 +114,7 @@ public class ExperimentalSampleSession(
     private val runningState = MutableStateFlow(false)
     private val errorState = MutableStateFlow<String?>(null)
     private val trackerState = MutableStateFlow<FaceTracker?>(null)
-    private var source: DiagnosticSource? = null
+    private var source: OwnedSource? = null
     private var collector: Job? = null
     private var released = false
 
@@ -128,19 +137,25 @@ public class ExperimentalSampleSession(
         lock.withLock {
             if (released || runningState.value) return
             errorState.value = null
-            val created = createSource()
+            val created = OwnedSource(createSource())
             source = created
-            trackerState.value = created.tracker
+            trackerState.value = created.source.tracker
             runningState.value = true
             restartCollector()
             try {
-                created.start()
+                created.source.start()
             } catch (failure: CancellationException) {
+                // N2: a cancelled Start must not leave a half-started source or `running` behind.
+                withContext(NonCancellable) { abandonStart(created) }
                 throw failure
             } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
                 errorState.value = failure.message ?: failure::class.simpleName
-                stopLocked()
+                abandonStart(created)
+                return
             }
+            // N1: close() may have released this source while start() was suspended. Whatever the source did after
+            // that, stop it now so a camera that came up late cannot keep running.
+            if (source !== created) withContext(NonCancellable) { shutDown(created) }
         }
     }
 
@@ -215,7 +230,7 @@ public class ExperimentalSampleSession(
         runningState.value = false
         enrollment.discardAll()
         frameState.value = null
-        closing?.let { it.release() }
+        closing?.let(::releaseOnce)
     }
 
     private suspend fun stopLocked() {
@@ -228,21 +243,40 @@ public class ExperimentalSampleSession(
         enrollment.discardAll()
         consumedThroughMs = Long.MIN_VALUE
         frameState.value = null
-        if (stopping == null) return
+        if (stopping != null) shutDown(stopping)
+    }
+
+    /** Ends a Start that failed or was cancelled, whether or not close() already detached its source. */
+    private suspend fun abandonStart(created: OwnedSource) {
+        if (source === created) stopLocked() else shutDown(created)
+    }
+
+    /** Stops then releases [owned]; the release runs even if stop fails or is cancelled, and only once. */
+    private suspend fun shutDown(owned: OwnedSource) {
         try {
-            stopping.stop()
+            owned.source.stop()
         } catch (failure: CancellationException) {
-            stopping.release()
             throw failure
         } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
             errorState.value = errorState.value ?: failure.message ?: failure::class.simpleName
+        } finally {
+            releaseOnce(owned)
         }
-        stopping.release()
+    }
+
+    private fun releaseOnce(owned: OwnedSource) {
+        if (owned.released) return
+        owned.released = true
+        try {
+            owned.source.release()
+        } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
+            errorState.value = errorState.value ?: failure.message ?: failure::class.simpleName
+        }
     }
 
     private suspend fun restartCollector() {
         collector?.cancelAndJoin()
-        val active = source ?: return
+        val active = source?.source ?: return
         runCounter++
         val config = buildConfig()
         val run = runCounter
@@ -256,13 +290,20 @@ public class ExperimentalSampleSession(
                     .collect { packet -> handle(packet, run) }
             } catch (failure: CancellationException) {
                 throw failure
-            } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
-                // Contract C5: report the error, stop the source, and require an explicit Start.
+            } catch (@Suppress("TooGenericExceptionCaught") failure: Throwable) {
+                // Contract C5: report the error, stop the source, and require an explicit Start. N3: an Error (for
+                // example NotImplementedError from a stub producer) takes the same path, so it can neither escape to
+                // the host scope nor leave `running` set.
                 errorState.value = failure.message ?: failure::class.simpleName
                 val failed = coroutineContext[Job]
                 scope.launch { stopAfterFailure(failed) }
             }
         }
+    }
+
+    /** A source and whether this session already released it; touched only under the session's single thread. */
+    private class OwnedSource(val source: DiagnosticSource) {
+        var released: Boolean = false
     }
 
     private suspend fun stopAfterFailure(failed: Job?) {

@@ -210,6 +210,10 @@
             "surface": "tooling"
           },
           {
+            "path": "scripts/test_verify_sdk_documentation.py",
+            "surface": "tooling"
+          },
+          {
             "path": "scripts/verify-sdk-documentation.py",
             "surface": "tooling"
           },

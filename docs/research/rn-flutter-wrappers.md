@@ -1,5 +1,7 @@
 # React Native and Flutter Wrapper Packages Research
 
+> **Research status: historical** — classified 2026-12-12 (owner: rioX432, #963). Kept as provenance for the decisions it informed; it is not current SDK guidance, and its version, performance, support and readiness statements are not product claims. Current guidance: [README](../../README.md), [API overview](../api-overview.md), [quality gates](../quality-gates.md).
+
 **Issue:** #602
 **Status:** Research complete
 **Date:** 2026-04-06 (updated from initial #477 research on 2026-04-02)

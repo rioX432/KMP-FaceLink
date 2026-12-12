@@ -1,6 +1,6 @@
 # Tracking-only scope: module inventory and migration plan
 
-**Status: inventory only (#973 S01).** This document and
+**Status: inventory only (#973 S01, #963).** This document and
 [`tracking-scope.json`](tracking-scope.json) classify every Gradle project and distribution entry
 and list what a removal would have to touch. They do not remove, deprecate or change any module,
 artifact or default.
@@ -167,3 +167,39 @@ any removal.
    release that carried it.
 4. Verify packaged consumers (C bridge, Unity, React Native) and every protected contract above
    after each step.
+
+## Research document classification (#963)
+
+Every file in `docs/research/` now opens with a status line directly under its title:
+
+```
+> **Research status: historical** — classified 2026-12-12 (owner: rioX432, #963). ...
+```
+
+`scripts/verify-sdk-documentation.py` fails when a research file lacks that line, when its status is
+not `current` or `historical`, when a file is classified `current` without being listed in
+`CURRENT_RESEARCH_DOCUMENTS` (promotion is a reviewed code change), and when a current file uses a
+phrase from `GUARANTEE_LANGUAGE` (for example "guaranteed", "production-ready", "always accurate",
+"first-ever", "ARKit-quality").
+
+- **Current (1):** `kotlin-wasm-web-target.md`. Its statements were re-checked against source at
+  the baseline and corrected: `kmp-facelink-actions` has no `wasmJs` target, the Wasm trackers return
+  `UNSUPPORTED` for smoothing, and the unverified browser-version and maturity table was replaced by
+  a pointer to the Kotlin/Wasm documentation.
+- **Historical (21):** all other files. They keep their original content as provenance; several
+  contain dated readiness, performance or "first" statements that are not product claims.
+
+### Proposed deletions (not performed; owner decision)
+
+#963 allows deleting research with no reproducible value, while #973 and the 2026-12-12 roadmap
+note ask to preserve research provenance. The conservative default is to keep every file as
+historical. If the owner approves the module removals above, these files describe only removed or
+Won't Do features and are deletion candidates:
+
+| File | Reason |
+| --- | --- |
+| `litert-lm.md` | On-device LLM backend for `kmp-facelink-llm` |
+| `gemini-nano-expression-enhancement.md` | LLM-driven expression changes (LLM module scope) |
+| `neural-lip-sync.md` | Audio-driven lip sync for `kmp-facelink-voice` |
+| `refel-emotion-recognition.md` | Emotion classification in `kmp-facelink-actions` |
+| `beauty-filters-plugin-architecture.md` | Effect rendering, listed under Won't Do in `CLAUDE.md` |

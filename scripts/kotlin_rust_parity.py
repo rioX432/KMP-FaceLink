@@ -17,6 +17,12 @@ their outputs are compared with `compare_live_smoother_outputs.py` under the sam
 Every `tests/parity/*.reject.input.jsonl` must instead be refused by both implementations: each run fails, writes no
 output, and reports that calibration produced no usable channel (these fixtures are aperture model-contract refusals).
 
+The `facelink-face-tracking-snapshot/1` codec fixture (`tests/snapshot/face_tracking_snapshots.kotlin.jsonl`) is
+checked the same way: the Kotlin `exportFaceTrackingSnapshots` task (in the same Gradle project as the replay task
+unless `--snapshot-task` names another) writes the synthetic `FaceTrackingData` cases fresh, the Rust binary
+decodes and re-encodes that file, and `compare_face_tracking_snapshots.py` compares Kotlin with Rust and the
+committed reference with the fresh Kotlin output, exactly (numbers as `f32` bit patterns).
+
 A JSON summary with both implementations' source SHA, the toolchains and one row per fixture is written to
 `<out>/summary.json`. Exit status: 0 all fixtures match, 1 any mismatch or failed run, 2 setup error.
 """
@@ -38,6 +44,9 @@ RUST_DIR = ROOT / "rust"
 COMPARATOR = ROOT / "tools/facelink_conformance/compare_core_outputs.py"
 LIVE_SMOOTHER_COMPARATOR = ROOT / "tools/facelink_conformance/compare_live_smoother_outputs.py"
 LIVE_SMOOTHER_OUTPUT_SCHEMA = "facelink-live-smoother-output/1"
+SNAPSHOT_REFERENCE = ROOT / "rust/crates/facelink-replay/tests/snapshot/face_tracking_snapshots.kotlin.jsonl"
+SNAPSHOT_COMPARATOR = ROOT / "tools/facelink_conformance/compare_face_tracking_snapshots.py"
+SNAPSHOT_TASK_NAME = "exportFaceTrackingSnapshots"
 REFERENCE_SUFFIX = ".kotlin.jsonl"
 REJECT_SUFFIX = ".reject.input.jsonl"
 REJECT_REASON = "calibration produced no usable channel"
@@ -112,11 +121,58 @@ def compare(reference: Path, candidate: Path, report: Path) -> tuple[int, str]:
     return result.returncode, (result.stdout + result.stderr).strip()
 
 
+def snapshot_task_for(replay_task: str) -> str:
+    """The snapshot export task in the same Gradle project as `replay_task` (`:p:experimentalReplay` -> `:p:...`)."""
+    project = replay_task.rsplit(":", 1)[0] if ":" in replay_task else ""
+    return f"{project}:{SNAPSHOT_TASK_NAME}"
+
+
+def compare_snapshots(reference: Path, candidate: Path, report: Path) -> tuple[int, str]:
+    command = [sys.executable, str(SNAPSHOT_COMPARATOR), str(reference), str(candidate), "--report-out", str(report)]
+    result = run(command, ROOT)
+    return result.returncode, (result.stdout + result.stderr).strip()
+
+
+def snapshot_row(gradlew: str, gradle_dir: Path, task: str, binary: Path, sha: str, out: Path) -> dict[str, object]:
+    """Fresh Kotlin snapshot export, re-encoded by Rust, compared with Kotlin and with the committed reference."""
+    name = "face_tracking_snapshots"
+    kotlin_out, rust_out = out / f"{name}.kotlin.jsonl", out / f"{name}.rust.jsonl"
+    row: dict[str, object] = {
+        "fixture": f"{name} (codec round trip)",
+        "input": str(SNAPSHOT_REFERENCE.relative_to(ROOT)),
+    }
+    kotlin = run(
+        [gradlew, "--quiet", task, f"-PsnapshotOutput={kotlin_out}", "-PsnapshotOverwrite=true"], gradle_dir
+    )
+    if kotlin.returncode != 0:
+        row["status"] = "RUN_FAILED"
+        row["detail"] = kotlin.stderr.strip()[-2000:]
+        return row
+    rust = run([str(binary), "--overwrite", str(kotlin_out), str(rust_out), sha], ROOT)
+    if rust.returncode != 0:
+        row["status"] = "RUN_FAILED"
+        row["detail"] = rust.stderr.strip()[-2000:]
+        return row
+    parity_code, parity_text = compare_snapshots(kotlin_out, rust_out, out / f"{name}.kotlin-vs-rust.json")
+    drift_code, drift_text = compare_snapshots(SNAPSHOT_REFERENCE, kotlin_out, out / f"{name}.committed-vs-kotlin.json")
+    row["kotlin_vs_rust"] = "MATCH" if parity_code == 0 else f"MISMATCH({parity_code})"
+    row["committed_vs_kotlin"] = "MATCH" if drift_code == 0 else f"MISMATCH({drift_code})"
+    row["status"] = "PASS" if parity_code == 0 and drift_code == 0 else "FAIL"
+    if row["status"] != "PASS":
+        failing = [(parity_code, f"kotlin vs rust: {parity_text}"), (drift_code, f"committed vs kotlin: {drift_text}")]
+        row["detail"] = "\n".join(text for code, text in failing if code != 0)[-2000:]
+    return row
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--gradlew", default=str(ROOT / "gradlew"), help="Gradle wrapper to run")
     parser.add_argument("--gradle-project-dir", type=Path, default=ROOT, help="Gradle build to run it in")
     parser.add_argument("--replay-task", default=":kmp-facelink:experimentalReplay", help="Kotlin replay task path")
+    parser.add_argument(
+        "--snapshot-task",
+        help=f"Kotlin snapshot export task (default: {SNAPSHOT_TASK_NAME} in the replay task's project)",
+    )
     parser.add_argument("--out", type=Path, default=ROOT / "build/kotlin-rust-parity", help="output directory")
     args = parser.parse_args(argv)
 
@@ -179,6 +235,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if problems:
             row["detail"] = "\n".join(problems)[-2000:]
         rows.append(row)
+
+    snapshot_task = args.snapshot_task or snapshot_task_for(args.replay_task)
+    rows.append(snapshot_row(args.gradlew, args.gradle_project_dir, snapshot_task, binary, sha, out))
 
     summary = {
         "source_sha": sha,

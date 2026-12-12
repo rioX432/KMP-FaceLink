@@ -5,10 +5,16 @@
 //! returns ordered, receipt-carrying outcomes. Landmark detection itself, native cameras and FFI
 //! bindings are intentionally out of scope; the only landmark use is the verified MediaPipe aperture
 //! readout for personal calibration.
+//!
+//! `face_tracking` holds plain data types that mirror the Kotlin `FaceTrackingData` frame snapshot
+//! field for field; their only behaviour is the Kotlin constructor checks and small Kotlin helpers
+//! (Live Link lowering, the six-float pose, combined gaze), and their JSON
+//! codec lives in `facelink-replay`.
 
 pub mod aperture;
 pub mod calibration;
 pub mod channel;
+pub mod face_tracking;
 pub mod legacy_adapter;
 pub mod live_smoothing;
 pub mod one_euro_legacy;

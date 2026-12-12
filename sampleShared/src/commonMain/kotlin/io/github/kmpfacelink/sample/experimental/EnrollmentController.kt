@@ -186,7 +186,6 @@ public class EnrollmentController(
     private fun releaseObservations(taken: Set<EnrollmentChannel>) {
         releasedTakenChannels = taken.toSet()
         neutral.clear()
-        neutral.trimToSize()
         activation.clear()
         currentTake = null
         capturing = false
@@ -382,7 +381,6 @@ public class EnrollmentController(
         lastAcceptedMs = -1L
         neutralDone = false
         neutral.clear()
-        neutral.trimToSize()
         activation.clear()
         releasedTakenChannels = null
         ready = emptySet()

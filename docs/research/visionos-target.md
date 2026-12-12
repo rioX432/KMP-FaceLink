@@ -1,5 +1,7 @@
 # visionOS Spatial Computing Platform Target
 
+> **Research status: historical** — classified 2026-12-12 (owner: rioX432, #963). Kept as provenance for the decisions it informed; it is not current SDK guidance, and its version, performance, support and readiness statements are not product claims. Current guidance: [README](../../README.md), [API overview](../api-overview.md), [quality gates](../quality-gates.md).
+
 ## Status
 
 **Research only** — No code changes. Kotlin/Native does not have a visionOS target as of Kotlin 2.2.0.

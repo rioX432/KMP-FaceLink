@@ -1,5 +1,7 @@
 # LiteRT-LM Research: Optional Android LLM Backend for Gemma Models
 
+> **Research status: historical** — classified 2026-12-12 (owner: rioX432, #963). Kept as provenance for the decisions it informed; it is not current SDK guidance, and its version, performance, support and readiness statements are not product claims. Current guidance: [README](../../README.md), [API overview](../api-overview.md), [quality gates](../quality-gates.md).
+
 **Issue:** #248, #654
 **Status:** Research complete — updated with Gemma 4 findings
 **Date:** 2026-03-24 (updated 2026-04-06)

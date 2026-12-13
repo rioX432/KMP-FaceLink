@@ -731,6 +731,10 @@
             "surface": "distribution"
           },
           {
+            "path": "scripts/test_release_manifest.py",
+            "surface": "distribution"
+          },
+          {
             "path": "settings.gradle.kts",
             "surface": "build"
           }

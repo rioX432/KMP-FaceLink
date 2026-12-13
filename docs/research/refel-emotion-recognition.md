@@ -1,5 +1,7 @@
 # Landmark-Based Emotion Recognition (REFEL Approach)
 
+> **Research status: historical** — classified 2026-12-12 (owner: rioX432, #963). Kept as provenance for the decisions it informed; it is not current SDK guidance, and its version, performance, support and readiness statements are not product claims. Current guidance: [README](../../README.md), [API overview](../api-overview.md), [quality gates](../quality-gates.md).
+
 > Research summary for issue #698
 
 ## Status

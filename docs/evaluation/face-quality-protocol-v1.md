@@ -189,3 +189,5 @@ python3 -m unittest tools.facelink_evaluation.tests.test_protocol \
   authorization). Capture-app export into the take payload format is not implemented.
 - Sample size, thresholds, the puff tolerance and named device profiles must come from a pilot.
 - Sustained-load and latency measurement (#998) and conformance regressions (#996) are separate.
+- Continuous signals against an independent reference, paired candidate-vs-baseline decisions and
+  held-out partitions are the v2 extension: see [face-quality-protocol-v2.md](face-quality-protocol-v2.md) (#1037).

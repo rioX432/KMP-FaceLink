@@ -1,0 +1,16 @@
+{
+  "approved_on": "2026-12-02",
+  "approver": "synthetic-fixture",
+  "approver_role": "synthetic_fixture",
+  "decision": "QUALIFIED",
+  "evidence_sha256": [
+    "8b1988332e49206f0a55d393df6b864ae26657e15b5790be9c503c3902c8504e"
+  ],
+  "expires_on": "2027-03-02",
+  "profile_id": "ios-cheek-puff-detection",
+  "profile_sha256": "312c5d9487b9b57da7a3bf30eee4776e4f5b8cde20765ba8cdc0275f1f5d9ad7",
+  "rationale": "Synthetic fixture approval for tests; not an owner decision.",
+  "release_manifest_sha256": "713c049ad21cf0d97cc966fdcbd8523b703d1049cb443dd9942f04a065e5b2e3",
+  "schema": "kmp-facelink.qualification-approval",
+  "schema_version": 1
+}

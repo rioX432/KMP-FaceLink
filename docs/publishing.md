@@ -105,6 +105,17 @@ Run the manifest tests with `python3 -m unittest scripts/test_release_manifest.p
 
 **Owner decisions kept as-is:** the bot commit that mirrors `Package.swift` onto `master` remains. Binary target URLs remain REST API asset URLs; the GitHub API reported the repository as public on 2026-12-12, so whether to switch to public download URLs is an open owner decision.
 
+## Qualification reports and release claims
+
+Publication does not make a qualification claim: every release produced by this workflow is an
+**unqualified** channel. `scripts/qualification_report.py` is the only path to a certified claim and
+is not wired into the publish workflow (owner decision pending). It is described in
+[Quality Gates — Qualification reports](quality-gates.md#qualification-reports). A certified claim is
+accepted only when `check-release --channel certified --profile <id>` regenerates the stored report
+byte-for-byte from its inputs, the report is bound to this release's `release-manifest.json` digest,
+and every claimed profile is still qualified on the release date. Reports assembled from the
+synthetic fixtures are refused for every channel.
+
 ## CI Details
 
 - **Triggers**: push of a `release/v<MAJOR>.<MINOR>.<PATCH>` tag, or manual `workflow_dispatch` (`dry_run` defaults to `true`; publishing requires a release-tag ref; optional `version` must match the tag, or names the rehearsal version on `master`). Both go through version resolution and the release gate. Releases share one concurrency group; dry runs do not.

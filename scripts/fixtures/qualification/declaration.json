@@ -1,0 +1,185 @@
+{
+  "evidence_origin": "synthetic_fixture",
+  "profiles": [
+    {
+      "acceptance": [
+        {
+          "comparator": ">=",
+          "metric": "event_recall",
+          "score": "deliberate_cheek_puff_recall",
+          "value": 0.95
+        },
+        {
+          "comparator": "<=",
+          "metric": "false_activations_per_hour",
+          "score": "deliberate_cheek_puff_false_activations_per_hour",
+          "value": 0.1
+        }
+      ],
+      "api_checks": [
+        {
+          "lane": "ci",
+          "name": "API compatibility",
+          "scope": "source"
+        }
+      ],
+      "api_stability": "stable",
+      "artifact": {
+        "kind": "xcframework",
+        "name": "KMPFaceLink"
+      },
+      "capability": "cheekPuff",
+      "claim": "candidate_detection",
+      "device": {
+        "model": "Synthetic Device A",
+        "os": "SyntheticOS 1.0",
+        "platform": "ios",
+        "profile_id": "synthetic-ios-device-a"
+      },
+      "evidence_sha256": [
+        "8b1988332e49206f0a55d393df6b864ae26657e15b5790be9c503c3902c8504e"
+      ],
+      "id": "ios-cheek-puff-detection",
+      "identity": {
+        "candidate_id": "synthetic-fixture-candidate",
+        "configuration_sha256": "1d88760fe0acb53210230ca7ae9a89d38cc0b65a500f5b16155cbd3dbabd7b95",
+        "evaluator_sha256": "64e8c6f85b06785f88d3562af5cc9bf11db4db125fb1ac6240c3c55a19f93251",
+        "model_sha256": "cf867f3f37f28235d9427417b6db66b494c29277c8018cfae0a64489458aafc4",
+        "preprocessing_id": "synthetic-fixture-preprocessing-v1",
+        "protocol_approval_sha256": "d0479ada4de29e6826141e83b3432c59923d5caa2b9175ebbbdecff2b95091cd",
+        "protocol_sha256": "612a75ed9cbf535d4d6f4d8f3c6600b0e3acbabf6a01d96b8cf578ebbf823436"
+      },
+      "implementation": "available",
+      "implementation_checks": [
+        {
+          "lane": "ci",
+          "name": "Build",
+          "scope": "source"
+        },
+        {
+          "lane": "macos",
+          "name": "SwiftPM consumer smoke",
+          "scope": "candidate"
+        }
+      ],
+      "known_limitations": [
+        "Deliberate puffs only; speech-coupled cheek motion is a named negative, not a positive."
+      ],
+      "minimum_independent_participants": 12
+    },
+    {
+      "acceptance": [],
+      "api_checks": [
+        {
+          "lane": "ci",
+          "name": "API compatibility",
+          "scope": "source"
+        }
+      ],
+      "api_stability": "stable",
+      "artifact": {
+        "kind": "xcframework",
+        "name": "KMPFaceLink"
+      },
+      "capability": "cheekPuff",
+      "claim": "certified_intensity",
+      "device": {
+        "model": "Synthetic Device A",
+        "os": "SyntheticOS 1.0",
+        "platform": "ios",
+        "profile_id": "synthetic-ios-device-a"
+      },
+      "evidence_sha256": [],
+      "id": "ios-cheek-puff-intensity",
+      "identity": {
+        "candidate_id": "synthetic-fixture-candidate",
+        "configuration_sha256": "1d88760fe0acb53210230ca7ae9a89d38cc0b65a500f5b16155cbd3dbabd7b95",
+        "evaluator_sha256": "64e8c6f85b06785f88d3562af5cc9bf11db4db125fb1ac6240c3c55a19f93251",
+        "model_sha256": "cf867f3f37f28235d9427417b6db66b494c29277c8018cfae0a64489458aafc4",
+        "preprocessing_id": "synthetic-fixture-preprocessing-v1",
+        "protocol_approval_sha256": "d0479ada4de29e6826141e83b3432c59923d5caa2b9175ebbbdecff2b95091cd",
+        "protocol_sha256": "612a75ed9cbf535d4d6f4d8f3c6600b0e3acbabf6a01d96b8cf578ebbf823436"
+      },
+      "implementation": "available",
+      "implementation_checks": [
+        {
+          "lane": "ci",
+          "name": "Build",
+          "scope": "source"
+        },
+        {
+          "lane": "macos",
+          "name": "SwiftPM consumer smoke",
+          "scope": "candidate"
+        }
+      ],
+      "known_limitations": [],
+      "minimum_independent_participants": 12
+    },
+    {
+      "acceptance": [
+        {
+          "comparator": ">=",
+          "metric": "event_recall",
+          "score": "deliberate_cheek_puff_recall",
+          "value": 0.95
+        },
+        {
+          "comparator": "<=",
+          "metric": "false_activations_per_hour",
+          "score": "deliberate_cheek_puff_false_activations_per_hour",
+          "value": 0.1
+        }
+      ],
+      "api_checks": [
+        {
+          "lane": "ci",
+          "name": "API compatibility",
+          "scope": "source"
+        }
+      ],
+      "api_stability": "stable",
+      "artifact": {
+        "kind": "maven_module",
+        "name": "kmp-facelink"
+      },
+      "capability": "cheekPuff",
+      "claim": "candidate_detection",
+      "device": {
+        "model": "Synthetic Device B",
+        "os": "SyntheticOS 2.0",
+        "platform": "android",
+        "profile_id": "synthetic-android-device-b"
+      },
+      "evidence_sha256": [],
+      "id": "android-cheek-puff-detection",
+      "identity": {
+        "candidate_id": "synthetic-fixture-candidate",
+        "configuration_sha256": "1d88760fe0acb53210230ca7ae9a89d38cc0b65a500f5b16155cbd3dbabd7b95",
+        "evaluator_sha256": "64e8c6f85b06785f88d3562af5cc9bf11db4db125fb1ac6240c3c55a19f93251",
+        "model_sha256": "cf867f3f37f28235d9427417b6db66b494c29277c8018cfae0a64489458aafc4",
+        "preprocessing_id": "synthetic-fixture-preprocessing-v1",
+        "protocol_approval_sha256": "d0479ada4de29e6826141e83b3432c59923d5caa2b9175ebbbdecff2b95091cd",
+        "protocol_sha256": "612a75ed9cbf535d4d6f4d8f3c6600b0e3acbabf6a01d96b8cf578ebbf823436"
+      },
+      "implementation": "available",
+      "implementation_checks": [
+        {
+          "lane": "ci",
+          "name": "Build",
+          "scope": "source"
+        },
+        {
+          "lane": "linux",
+          "name": "Maven consumer smoke",
+          "scope": "candidate"
+        }
+      ],
+      "known_limitations": [],
+      "minimum_independent_participants": 12
+    }
+  ],
+  "release_manifest_sha256": "713c049ad21cf0d97cc966fdcbd8523b703d1049cb443dd9942f04a065e5b2e3",
+  "schema": "kmp-facelink.qualification-declaration",
+  "schema_version": 1
+}

@@ -19,6 +19,7 @@ CURRENT_DOCUMENTS = (
     "docs/quick-start-android.md",
     "docs/quick-start-integration.md",
     "docs/quick-start-ios.md",
+    "docs/research/kotlin-wasm-web-target.md",
     "docs/troubleshooting.md",
     "kmp-facelink/src/commonMain/kotlin/io/github/kmpfacelink/model/FaceLandmark.kt",
     "kmp-facelink/src/commonMain/kotlin/io/github/kmpfacelink/model/FaceTrackingData.kt",
@@ -27,6 +28,35 @@ CURRENT_DOCUMENTS = (
     "scripts/setup-openseeface-models.sh",
     "tools/calibration/README.md",
     "tools/calibration/CAPTURE_RUNBOOK.md",
+)
+
+RESEARCH_DIRECTORY = "docs/research"
+
+# Research documents promoted to current guidance. Promotion is deliberately a code change here, so a
+# reviewer sees it: every other research document must stay historical (#963).
+CURRENT_RESEARCH_DOCUMENTS = ("docs/research/kotlin-wasm-web-target.md",)
+
+# The first non-empty line after the title must classify the document. The date is when the
+# classification was made; the owner is who answers for it.
+RESEARCH_STATUS = re.compile(
+    r"^> \*\*Research status: (current|historical)\*\* — classified (\d{4}-\d{2}-\d{2}) "
+    r"\(owner: ([A-Za-z0-9-]+), #963\)"
+)
+
+# Language a current document must not use: each phrase states an outcome no source check can back.
+# Matching is case-insensitive on whole words, after collapsing line breaks.
+GUARANTEE_LANGUAGE = (
+    "guarantee",
+    "guarantees",
+    "guaranteed",
+    "guaranteeing",
+    "always accurate",
+    "100% accurate",
+    "production-ready",
+    "production ready",
+    "first-ever",
+    "ARKit-quality",
+    "zero latency",
 )
 
 OPENSEEFACE_REVISION = "85aa70fc67582d046e771ea73625182a0d8f7475"
@@ -105,6 +135,10 @@ def contract_violations(
     reject("docs/api-overview.md", "event.bindingId")
     reject("docs/api-overview.md", "No TrueDepth camera")
 
+    # kmp-facelink-actions has no wasmJs target; the Wasm research note once said it compiled there.
+    reject("docs/research/kotlin-wasm-web-target.md", ":kmp-facelink-actions:compileKotlinWasmJs")
+    reject("docs/research/kotlin-wasm-web-target.md", ":kmp-facelink-actions:wasmJsBrowserTest")
+
     require("docs/troubleshooting.md", "ARFaceTrackingConfiguration.isSupported")
     require("docs/troubleshooting.md", "./scripts/setup-openseeface-models.sh")
     reject("docs/troubleshooting.md", "requires a TrueDepth front camera")
@@ -159,6 +193,42 @@ def contract_violations(
     return violations
 
 
+def research_violations(research: dict[str, str]) -> list[str]:
+    """Every research document is classified; current ones carry no guarantee language (#963)."""
+    violations: list[str] = []
+    if not research:
+        return [f"{RESEARCH_DIRECTORY}: no research documents found"]
+    current: list[str] = []
+    for path, text in sorted(research.items()):
+        lines = text.split("\n")
+        if not lines or not lines[0].startswith("# "):
+            violations.append(f"{path}: must start with a '# ' title")
+            continue
+        status_line = next((line for line in lines[1:] if line.strip()), "")
+        match = RESEARCH_STATUS.match(status_line)
+        if match is None:
+            violations.append(
+                f"{path}: the first line after the title must be a '> **Research status: "
+                "current|historical** — classified YYYY-MM-DD (owner: <login>, #963)' header"
+            )
+            continue
+        if match.group(1) == "current":
+            current.append(path)
+            flowed = re.sub(r"\s+", " ", text)
+            for phrase in GUARANTEE_LANGUAGE:
+                if re.search(rf"(?<![\w-]){re.escape(phrase)}(?![\w-])", flowed, re.IGNORECASE):
+                    violations.append(f"{path}: current research uses guarantee language {phrase!r}")
+    promoted = sorted(set(current) - set(CURRENT_RESEARCH_DOCUMENTS))
+    demoted = sorted(set(CURRENT_RESEARCH_DOCUMENTS) - set(current))
+    if promoted:
+        violations.append(
+            f"{promoted}: classified current but not in CURRENT_RESEARCH_DOCUMENTS; promote deliberately"
+        )
+    if demoted:
+        violations.append(f"{demoted}: listed in CURRENT_RESEARCH_DOCUMENTS but not classified current")
+    return violations
+
+
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
     try:
@@ -173,6 +243,11 @@ def main() -> int:
             camera_x=catalog_version(catalog, "camerax"),
             version=project_version(properties),
         )
+        research = {
+            path.relative_to(root).as_posix(): path.read_text(encoding="utf-8")
+            for path in sorted((root / RESEARCH_DIRECTORY).glob("*.md"))
+        }
+        violations += research_violations(research)
     except (OSError, ValueError) as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
@@ -181,7 +256,10 @@ def main() -> int:
         for violation in violations:
             print(f"FAIL: {violation}", file=sys.stderr)
         return 1
-    print(f"PASS: {len(documents)} selected documentation and model-supply tokens match source configuration")
+    print(
+        f"PASS: {len(documents)} selected documentation and model-supply tokens match source configuration; "
+        f"{len(research)} research documents classified ({len(CURRENT_RESEARCH_DOCUMENTS)} current)"
+    )
     return 0
 
 

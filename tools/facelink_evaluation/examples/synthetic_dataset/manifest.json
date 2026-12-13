@@ -1,0 +1,607 @@
+{
+  "schema_version": "facelink-evaluation-dataset/1",
+  "dataset_id": "synthetic-square-wave-dry-run-v1",
+  "data_class": "synthetic",
+  "purpose": "independent_quality_evaluation",
+  "protocol_sha256": "52e21d91df9b6951045286ba0d15d2b15c0bcb1f897db3a4880780f5a96bc301",
+  "reference_source": "synthetic_construction",
+  "authorization": {
+    "authorization_ref": "synthetic:no-human-subjects",
+    "consent_ref": "synthetic:no-consent-required",
+    "consent_version": "synthetic-no-human-subjects-v1",
+    "access_scope": "public synthetic fixture; contains no biometric data",
+    "retention_until": "2027-12-11",
+    "execution": "local_only"
+  },
+  "identity": {
+    "sdk_source_commit": "synthetic-not-a-build",
+    "model_sha256": "synthetic-no-model",
+    "configuration_sha256": "synthetic-no-configuration",
+    "preprocessing_id": "synthetic-none",
+    "candidate_id": "synthetic-square-wave-estimator"
+  },
+  "sessions": [
+    {
+      "session_key": "S-E00",
+      "participant_key": "P-E00",
+      "device_key": "D-E0",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-E01",
+      "participant_key": "P-E01",
+      "device_key": "D-E1",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-E02",
+      "participant_key": "P-E02",
+      "device_key": "D-E2",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-E03",
+      "participant_key": "P-E03",
+      "device_key": "D-E0",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-E04",
+      "participant_key": "P-E04",
+      "device_key": "D-E1",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-E05",
+      "participant_key": "P-E05",
+      "device_key": "D-E2",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-E06",
+      "participant_key": "P-E06",
+      "device_key": "D-E0",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-E07",
+      "participant_key": "P-E07",
+      "device_key": "D-E1",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-E08",
+      "participant_key": "P-E08",
+      "device_key": "D-E2",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-E09",
+      "participant_key": "P-E09",
+      "device_key": "D-E0",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-E10",
+      "participant_key": "P-E10",
+      "device_key": "D-E1",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-E11",
+      "participant_key": "P-E11",
+      "device_key": "D-E2",
+      "split": "evaluation"
+    },
+    {
+      "session_key": "S-P00",
+      "participant_key": "P-P00",
+      "device_key": "D-P0",
+      "split": "pilot"
+    },
+    {
+      "session_key": "S-P01",
+      "participant_key": "P-P01",
+      "device_key": "D-P0",
+      "split": "pilot"
+    }
+  ],
+  "takes": [
+    {
+      "take_key": "T-E00-cheek_puff",
+      "session_key": "S-E00",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E00-cheek_puff.json",
+      "payload_sha256": "9bd35ee29c9d38738c705173e0337f008efb46155356553b07a5e5673796e4ca"
+    },
+    {
+      "take_key": "T-E00-blowing",
+      "session_key": "S-E00",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E00-blowing.json",
+      "payload_sha256": "14ffabd585afe9ceb4922ce7923f242cd9144c91f4ff192c20dfc3d991c725d6"
+    },
+    {
+      "take_key": "T-E00-blink",
+      "session_key": "S-E00",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E00-blink.json",
+      "payload_sha256": "ce53c20feab7bb43284ab800561a66eb356f275b1b92a951283f1146639a94ba"
+    },
+    {
+      "take_key": "T-E00-neutral",
+      "session_key": "S-E00",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E00-neutral.json",
+      "payload_sha256": "635d00421548dd8b9ba25034aa4db02c3f3153ba84249a6c49c855f3c542a9d0"
+    },
+    {
+      "take_key": "T-E00-calibration",
+      "session_key": "S-E00",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E00-calibration.json",
+      "payload_sha256": "3f3969be683e9cc196ebcbf7802a314a802cfb488efb76d8eccbc93960046114"
+    },
+    {
+      "take_key": "T-E01-cheek_puff",
+      "session_key": "S-E01",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E01-cheek_puff.json",
+      "payload_sha256": "fc276192fb8a84ce89499d82fb87dde9117f05b5d611c57aad2a2c508af8f12a"
+    },
+    {
+      "take_key": "T-E01-blowing",
+      "session_key": "S-E01",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E01-blowing.json",
+      "payload_sha256": "a928d22af13239c4d1d23205f60dc9db4acca19a0f507d04e14472b76d8c5f20"
+    },
+    {
+      "take_key": "T-E01-blink",
+      "session_key": "S-E01",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E01-blink.json",
+      "payload_sha256": "a89aec4f5800e88c3898b1cd5349c80dfff2c0ab98f4d2fd5f07aabedb36c7cd"
+    },
+    {
+      "take_key": "T-E01-neutral",
+      "session_key": "S-E01",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E01-neutral.json",
+      "payload_sha256": "4d3d66f5ced16f3ff41550cf95d1da99902e49036d379cb4dd425bd93d42ce09"
+    },
+    {
+      "take_key": "T-E01-calibration",
+      "session_key": "S-E01",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E01-calibration.json",
+      "payload_sha256": "935ecba6d7a0661202a39f118cda8f1f57029963d56279d39b06f8b5e4f33709"
+    },
+    {
+      "take_key": "T-E02-cheek_puff",
+      "session_key": "S-E02",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E02-cheek_puff.json",
+      "payload_sha256": "17c076833d050f68b33b84cb79b3dc6092eeffab966fa8f9c504386db375118d"
+    },
+    {
+      "take_key": "T-E02-blowing",
+      "session_key": "S-E02",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E02-blowing.json",
+      "payload_sha256": "07681f675151880ab62b8e245651293f7a2cd32ae47fdac7c8bc42135f1da1f8"
+    },
+    {
+      "take_key": "T-E02-blink",
+      "session_key": "S-E02",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E02-blink.json",
+      "payload_sha256": "8739541bca46f205d54718f20d94d300457df0eadb87042047b24bb51f8ba21e"
+    },
+    {
+      "take_key": "T-E02-neutral",
+      "session_key": "S-E02",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E02-neutral.json",
+      "payload_sha256": "bd0898da2c91fe7200403fdff59acb30bb17d12fd5a5256e77fce3ab7f24e946"
+    },
+    {
+      "take_key": "T-E02-calibration",
+      "session_key": "S-E02",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E02-calibration.json",
+      "payload_sha256": "f088ffd4c92dc337aa399989991b773b9a968969346c0262284b419c8b356c71"
+    },
+    {
+      "take_key": "T-E03-cheek_puff",
+      "session_key": "S-E03",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E03-cheek_puff.json",
+      "payload_sha256": "be485f79e2fb0c54b84b893e07fad200fe0e4091589ae1733379baf39617622f"
+    },
+    {
+      "take_key": "T-E03-blowing",
+      "session_key": "S-E03",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E03-blowing.json",
+      "payload_sha256": "4d540a5dccf026999b6ab1176ebb3cd146822d6a05e82009e86c7eae1d2f686f"
+    },
+    {
+      "take_key": "T-E03-blink",
+      "session_key": "S-E03",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E03-blink.json",
+      "payload_sha256": "c80c1f5183c12cd1d0d3eecd476dc44e4306b9e42c9a00267a0f2eadc9e32dd5"
+    },
+    {
+      "take_key": "T-E03-neutral",
+      "session_key": "S-E03",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E03-neutral.json",
+      "payload_sha256": "43000ae40441486d40897bd8d0eddb25899a76b05f7dd98be5b9edbbcb120992"
+    },
+    {
+      "take_key": "T-E03-calibration",
+      "session_key": "S-E03",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E03-calibration.json",
+      "payload_sha256": "ccb67b02123cc3b5fc8bb7fc9fa9fb2431716021af08515c37841e3773c1c17b"
+    },
+    {
+      "take_key": "T-E04-cheek_puff",
+      "session_key": "S-E04",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E04-cheek_puff.json",
+      "payload_sha256": "5535d483bf0e1809045a5f3e19ac5aaa451c3aae9bcc8966d96584bd90510898"
+    },
+    {
+      "take_key": "T-E04-blowing",
+      "session_key": "S-E04",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E04-blowing.json",
+      "payload_sha256": "bb1dcb1c60d646021107ac2ea33f89bbb7e48a96af2673b8e7b76b1508c73dd3"
+    },
+    {
+      "take_key": "T-E04-blink",
+      "session_key": "S-E04",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E04-blink.json",
+      "payload_sha256": "acfe7974db236523cfa8b634184f52d1dc96c46ad820ddbf137e9efc7862bace"
+    },
+    {
+      "take_key": "T-E04-neutral",
+      "session_key": "S-E04",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E04-neutral.json",
+      "payload_sha256": "74b32f0a19a5e35c9ff6a5d9a5b8db411325ca1bb547a3495e637e47a34a16f7"
+    },
+    {
+      "take_key": "T-E04-calibration",
+      "session_key": "S-E04",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E04-calibration.json",
+      "payload_sha256": "a32332bd890abc8513ada36f2a9b67b4965f065ee53c59d6870d23e7e9e52c44"
+    },
+    {
+      "take_key": "T-E05-cheek_puff",
+      "session_key": "S-E05",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E05-cheek_puff.json",
+      "payload_sha256": "9ffadcdda17121fcbe95f86fff61cc7f5112fcccb130783c191ea01e9e6c482f"
+    },
+    {
+      "take_key": "T-E05-blowing",
+      "session_key": "S-E05",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E05-blowing.json",
+      "payload_sha256": "91ffd8f402da0bd1b11dd0c2706219cf05bc427a1fccb7daa077cecf74489990"
+    },
+    {
+      "take_key": "T-E05-blink",
+      "session_key": "S-E05",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E05-blink.json",
+      "payload_sha256": "5556aa42693538bcb72719a82b292384694f3d2b2a12a6ef77c369bddbbaf068"
+    },
+    {
+      "take_key": "T-E05-neutral",
+      "session_key": "S-E05",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E05-neutral.json",
+      "payload_sha256": "57bfd0a71b65fac12178e26a498c723e4d6fe4ad0a173071c1858a4d4d6c2203"
+    },
+    {
+      "take_key": "T-E05-calibration",
+      "session_key": "S-E05",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E05-calibration.json",
+      "payload_sha256": "0ed9187be2e7b76065947dcda1682a56b1726b250b1a6caa6af6058009c180ea"
+    },
+    {
+      "take_key": "T-E06-cheek_puff",
+      "session_key": "S-E06",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E06-cheek_puff.json",
+      "payload_sha256": "eb7fdc2071ba5e7d915c690b2a37e381b254394af6b47814e53c4c2ac77c2139"
+    },
+    {
+      "take_key": "T-E06-blowing",
+      "session_key": "S-E06",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E06-blowing.json",
+      "payload_sha256": "28416c0bebfc83f9de9429d8de2330f2a6984c6d82a965a3f40befc1d456ce5c"
+    },
+    {
+      "take_key": "T-E06-blink",
+      "session_key": "S-E06",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E06-blink.json",
+      "payload_sha256": "83012149718ee3b1bb9d12474e8ae696cf96ce80ff10da8aa81ad7ba44e91f1e"
+    },
+    {
+      "take_key": "T-E06-neutral",
+      "session_key": "S-E06",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E06-neutral.json",
+      "payload_sha256": "4b6594f3496fd56544f871de604ddd0a6ae16985d8fc40b7393e2f8b5415859d"
+    },
+    {
+      "take_key": "T-E06-calibration",
+      "session_key": "S-E06",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E06-calibration.json",
+      "payload_sha256": "716541bbab97184139e62e1b51be8e7fe346754da07867cb16fba14741347067"
+    },
+    {
+      "take_key": "T-E07-cheek_puff",
+      "session_key": "S-E07",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E07-cheek_puff.json",
+      "payload_sha256": "6355d45b9e3fe41a176eac984aa7223bd2959b6ff3828e7887281e6e639b582d"
+    },
+    {
+      "take_key": "T-E07-blowing",
+      "session_key": "S-E07",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E07-blowing.json",
+      "payload_sha256": "e39e40d9966b947d3b714e1d0d6c151f5e4e4d952c2cec9255db5acd7f481c62"
+    },
+    {
+      "take_key": "T-E07-blink",
+      "session_key": "S-E07",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E07-blink.json",
+      "payload_sha256": "bcbd1aa4930f59dfbbeaaaaa34b8aca509f074b79cbdc60029ecfe22cdcbb303"
+    },
+    {
+      "take_key": "T-E07-neutral",
+      "session_key": "S-E07",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E07-neutral.json",
+      "payload_sha256": "d4f321b91a3adb04106796a183e34ae11124ce3a48ee2e7d9c4bd7b555f0da68"
+    },
+    {
+      "take_key": "T-E07-calibration",
+      "session_key": "S-E07",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E07-calibration.json",
+      "payload_sha256": "ecece4183a8150861ab44fa538dc946a641714bd32b2a6992442f4b391d272ac"
+    },
+    {
+      "take_key": "T-E08-cheek_puff",
+      "session_key": "S-E08",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E08-cheek_puff.json",
+      "payload_sha256": "e33da58aba62fdc65f9793292f4f6e3b223d110b4b5e4dcabe1e7aa72126dbf9"
+    },
+    {
+      "take_key": "T-E08-blowing",
+      "session_key": "S-E08",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E08-blowing.json",
+      "payload_sha256": "14d73e10ba97ce34780ce160fdc4b44eab24896ff6fa927af3226619a9601ba2"
+    },
+    {
+      "take_key": "T-E08-blink",
+      "session_key": "S-E08",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E08-blink.json",
+      "payload_sha256": "12b279b2b755255c892ef070022784d2e4af33fd984aac48ad660c9927e1cc21"
+    },
+    {
+      "take_key": "T-E08-neutral",
+      "session_key": "S-E08",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E08-neutral.json",
+      "payload_sha256": "5d5a214558626c5f666e3a9d726141ff8fca536a3b9fe869982c94b02d8b4007"
+    },
+    {
+      "take_key": "T-E08-calibration",
+      "session_key": "S-E08",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E08-calibration.json",
+      "payload_sha256": "55cbb4907691c9f94798212d0afe7d11a3e6f9907530d96a52b4e1747ea32d0b"
+    },
+    {
+      "take_key": "T-E09-cheek_puff",
+      "session_key": "S-E09",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E09-cheek_puff.json",
+      "payload_sha256": "670aa80621c5e8cab475edfb052381149eb157f85235ad54a72b3c4865088dbc"
+    },
+    {
+      "take_key": "T-E09-blowing",
+      "session_key": "S-E09",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E09-blowing.json",
+      "payload_sha256": "d89cab1fe73f472c39aa09b6efaab75e7a6ebfbbd51d90e6d3267fe3780bd13e"
+    },
+    {
+      "take_key": "T-E09-blink",
+      "session_key": "S-E09",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E09-blink.json",
+      "payload_sha256": "e4e43cd24068bf581a57d77a77668dd1bd51e2b615265889eab6eab6e886031d"
+    },
+    {
+      "take_key": "T-E09-neutral",
+      "session_key": "S-E09",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E09-neutral.json",
+      "payload_sha256": "84640df9e6d6646357d58dd2921baa1a5e8cd0e5ba6ca129c7ae1a8e8dcf0c4c"
+    },
+    {
+      "take_key": "T-E09-calibration",
+      "session_key": "S-E09",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E09-calibration.json",
+      "payload_sha256": "499886cc4bcaabacb87a6caa51784764bd1dfa56d92454c29941d9cc8f58ae51"
+    },
+    {
+      "take_key": "T-E10-cheek_puff",
+      "session_key": "S-E10",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E10-cheek_puff.json",
+      "payload_sha256": "def6a7cadfa821b3c27883cedc3aca7bfdeeddcde0780a109da1937dbce8b875"
+    },
+    {
+      "take_key": "T-E10-blowing",
+      "session_key": "S-E10",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E10-blowing.json",
+      "payload_sha256": "c7dfb5f47640ca00c4ca8316880695eb6e77f710d6f312285a2ea99fb6956ad1"
+    },
+    {
+      "take_key": "T-E10-blink",
+      "session_key": "S-E10",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E10-blink.json",
+      "payload_sha256": "4537ca5d93ebce2029c1a74929e2c8606c70288ad71fed0b9b8e27a9c771f484"
+    },
+    {
+      "take_key": "T-E10-neutral",
+      "session_key": "S-E10",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E10-neutral.json",
+      "payload_sha256": "c10498a0641ffad4a32c24a0aa467732cdde663d825c5169a2f6519f62fadb0f"
+    },
+    {
+      "take_key": "T-E10-calibration",
+      "session_key": "S-E10",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E10-calibration.json",
+      "payload_sha256": "0d1b03e69569b893c4949b42527977edd34c61c927ff1579c9628a46d5c9614f"
+    },
+    {
+      "take_key": "T-E11-cheek_puff",
+      "session_key": "S-E11",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-E11-cheek_puff.json",
+      "payload_sha256": "df5c7b2592943bd7a17c367f3d2a1e2c67a37432e78ad8da62ff676f064cbd44"
+    },
+    {
+      "take_key": "T-E11-blowing",
+      "session_key": "S-E11",
+      "task_id": "blowing",
+      "role": "evaluation",
+      "payload": "payloads/T-E11-blowing.json",
+      "payload_sha256": "68ba04e8753a5c020a58d4f691340eb74c13e457db633285ca64e57c92a5def6"
+    },
+    {
+      "take_key": "T-E11-blink",
+      "session_key": "S-E11",
+      "task_id": "blink",
+      "role": "evaluation",
+      "payload": "payloads/T-E11-blink.json",
+      "payload_sha256": "7a9401a294b783faa20ed125721be131c8b012d284541b3421b7ffdcba8eff92"
+    },
+    {
+      "take_key": "T-E11-neutral",
+      "session_key": "S-E11",
+      "task_id": "neutral",
+      "role": "evaluation",
+      "payload": "payloads/T-E11-neutral.json",
+      "payload_sha256": "94550680712117bc747609ee74236a36d75b4428b193b8287036c53a1d181c02"
+    },
+    {
+      "take_key": "T-E11-calibration",
+      "session_key": "S-E11",
+      "task_id": "cheek_puff",
+      "role": "calibration",
+      "payload": "payloads/T-E11-calibration.json",
+      "payload_sha256": "9a51e5d51bac2e490c349e56fcc2fe4e174ebf7eb9e465f3ff3848e9d692bdf0"
+    },
+    {
+      "take_key": "T-P00-cheek_puff",
+      "session_key": "S-P00",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-P00-cheek_puff.json",
+      "payload_sha256": "bf5914f1dd7809b2177bf583123f8e6208fb831240e4d0bafe7502bef7aefe31"
+    },
+    {
+      "take_key": "T-P01-cheek_puff",
+      "session_key": "S-P01",
+      "task_id": "cheek_puff",
+      "role": "evaluation",
+      "payload": "payloads/T-P01-cheek_puff.json",
+      "payload_sha256": "2c665b55a080e09c6b111081ae571ab922e04cf74f3afe68f9defae09a04f011"
+    }
+  ]
+}

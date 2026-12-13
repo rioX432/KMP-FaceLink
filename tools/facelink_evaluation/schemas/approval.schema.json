@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "facelink-evaluation-protocol-approval/1",
+  "description": "Owner freeze record. Created by the repository owner outside the evaluation tooling; protocol_sha256 is the canonical digest printed by validate_protocol.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "protocol_id",
+    "protocol_version",
+    "protocol_sha256",
+    "decision",
+    "approver_role",
+    "approver",
+    "approved_on"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "facelink-evaluation-protocol-approval/1"
+    },
+    "protocol_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+    },
+    "protocol_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "protocol_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "decision": {
+      "const": "FREEZE_APPROVED"
+    },
+    "approver_role": {
+      "const": "repository_owner"
+    },
+    "approver": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "approved_on": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  }
+}

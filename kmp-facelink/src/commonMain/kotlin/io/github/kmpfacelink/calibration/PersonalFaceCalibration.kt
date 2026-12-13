@@ -66,11 +66,13 @@ public enum class PersonalFaceCalibrationSource {
  * Frozen calibration for controlled replay. Callers supply explicitly captured, authorized
  * enrollment takes and a separate evaluation take. Frame timestamps must share one clock.
  * Profiles retain scalar ranges only, with no persistence or automatic runtime selection.
+ * [fit] always uses the neutral+activation linear arm; other comparison arms are internal to controlled replay.
  */
 @ExperimentalFaceLinkApi
 public class PersonalFaceCalibration private constructor(
     private val context: PersonalFaceCalibrationContext,
     private val source: PersonalFaceCalibrationSource,
+    private val arm: PersonalFaceCalibrationArm,
     private val ranges: Map<BlendShape, CalibrationRange>,
     private val lastEnrollmentMs: Long,
     private val expiresAtMs: Long,
@@ -83,8 +85,8 @@ public class PersonalFaceCalibration private constructor(
                 PersonalFaceCalibrationSource.MEDIAPIPE_APERTURE -> "mediapipe-aperture"
             }
             val producerDescriptor = CandidateProducerDescriptor(
-                producerId = "personal-calibration:$sourceId:${shape.arKitName}",
-                implementationRevision = "personal-calibration-linear/v1",
+                producerId = "${arm.producerPrefix}:$sourceId:${shape.arKitName}",
+                implementationRevision = arm.implementationRevision,
                 semanticId = "canonical:${shape.arKitName}",
                 semanticIntent = CandidateSemanticIntent.CANONICAL_ALTERNATIVE_CANDIDATE,
                 proposedTarget = shape,
@@ -114,7 +116,8 @@ public class PersonalFaceCalibration private constructor(
             }
             val raw = readChannel(input, source, shape, context)
                 ?: return CandidateProducerOutput.absent(CandidateReadiness.MISSING_INPUT, "calibration_signal_missing")
-            return CandidateProducerOutput.ready(((raw - range.neutral) / range.span).coerceIn(0f, 1f))
+            val linear = ((raw - range.neutral) / range.span).coerceIn(0f, 1f)
+            return CandidateProducerOutput.ready(arm.mapping.apply(linear))
         }
     }
 
@@ -131,10 +134,29 @@ public class PersonalFaceCalibration private constructor(
             neutral: List<CandidateObservationInput>,
             activation: Map<BlendShape, List<CandidateObservationInput>>,
             expiresAtTimestampMs: Long,
+        ): PersonalFaceCalibration? =
+            fitArm(context, source, neutral, activation, expiresAtTimestampMs, PersonalFaceCalibrationArm.DEFAULT)
+
+        /**
+         * Fit one comparison [arm]. The default arm is exactly the public [fit]. The neutral-only arm fits the
+         * channels named by [activation]'s keys from the short neutral window alone. Neutral frames after that window
+         * and any activation frames are not fitted but still delay the evaluation window, so every arm fitted on the
+         * same takes is evaluated on the same frames.
+         */
+        @Suppress("LongParameterList") // The public fit's inputs plus the arm, so the default arm is exactly fit.
+        internal fun fitArm(
+            context: PersonalFaceCalibrationContext,
+            source: PersonalFaceCalibrationSource,
+            neutral: List<CandidateObservationInput>,
+            activation: Map<BlendShape, List<CandidateObservationInput>>,
+            expiresAtTimestampMs: Long,
+            arm: PersonalFaceCalibrationArm,
         ): PersonalFaceCalibration? {
             if (source == PersonalFaceCalibrationSource.MEDIAPIPE_APERTURE && !context.supportsMediaPipeAperture()) {
                 return null
             }
+            val neutralOnly = arm.enrollment == PersonalFaceCalibrationArm.Enrollment.NEUTRAL_ONLY
+            if (neutralOnly && source != PersonalFaceCalibrationSource.ESTIMATOR) return null
             require(neutral.all(context::matches) && activation.values.all { take -> take.all(context::matches) }) {
                 "calibration inputs must match the primary face and preprocessing epoch"
             }
@@ -142,22 +164,57 @@ public class PersonalFaceCalibration private constructor(
             require(neutral.isOrderedAfter(-1L) && activation.values.all { it.isOrderedAfter(lastNeutralMs) }) {
                 "calibration takes must be ordered with activation after neutral"
             }
-            val lastEnrollmentMs = activation.values.mapNotNull { it.lastOrNull()?.identity?.timestampMs }.maxOrNull()
-                ?: return null
+            val lastActivationMs = activation.values.mapNotNull { it.lastOrNull()?.identity?.timestampMs }.maxOrNull()
+            val lastEnrollmentMs = when {
+                lastActivationMs != null -> lastActivationMs
+                neutralOnly -> lastNeutralMs
+                else -> return null
+            }
             require(expiresAtTimestampMs > lastEnrollmentMs) { "calibration expiry must follow enrollment" }
 
-            val ranges = buildMap {
-                for ((shape, take) in activation) {
-                    val neutralRange = neutral.mapNotNull { readChannel(it, source, shape, context) }.sorted()
-                    val activeRange = take.mapNotNull { readChannel(it, source, shape, context) }.sorted()
-                    if (neutralRange.size < MIN_SAMPLES || activeRange.size < MIN_SAMPLES) continue
-                    val baseline = neutralRange[neutralRange.size / 2]
-                    val span = activeRange[activeRange.size / ACTIVATION_QUANTILE_DIVISOR] - baseline
-                    if (span > MIN_SPAN) put(shape, CalibrationRange(baseline, span))
-                }
+            val ranges = if (neutralOnly) {
+                neutralOnlyRanges(context, neutral, activation.keys)
+            } else {
+                activationRanges(context, source, neutral, activation)
             }
             return ranges.takeIf { it.isNotEmpty() }?.let {
-                PersonalFaceCalibration(context, source, it, lastEnrollmentMs, expiresAtTimestampMs)
+                PersonalFaceCalibration(context, source, arm, it, lastEnrollmentMs, expiresAtTimestampMs)
+            }
+        }
+
+        private fun activationRanges(
+            context: PersonalFaceCalibrationContext,
+            source: PersonalFaceCalibrationSource,
+            neutral: List<CandidateObservationInput>,
+            activation: Map<BlendShape, List<CandidateObservationInput>>,
+        ): Map<BlendShape, CalibrationRange> = buildMap {
+            for ((shape, take) in activation) {
+                val neutralRange = neutral.mapNotNull { readChannel(it, source, shape, context) }.sorted()
+                val activeRange = take.mapNotNull { readChannel(it, source, shape, context) }.sorted()
+                if (neutralRange.size < MIN_SAMPLES || activeRange.size < MIN_SAMPLES) continue
+                val baseline = neutralRange[neutralRange.size / 2]
+                val span = activeRange[activeRange.size / ACTIVATION_QUANTILE_DIVISOR] - baseline
+                if (span > MIN_SPAN) put(shape, CalibrationRange(baseline, span))
+            }
+        }
+
+        // Same upper-median baseline as the activation arm; the estimator's declared maximum is the upper anchor.
+        private fun neutralOnlyRanges(
+            context: PersonalFaceCalibrationContext,
+            neutral: List<CandidateObservationInput>,
+            channels: Set<BlendShape>,
+        ): Map<BlendShape, CalibrationRange> {
+            val windowEndMs = neutral.first().identity.timestampMs + PersonalFaceCalibrationArm.NEUTRAL_ONLY_WINDOW_MS
+            val window = neutral.takeWhile { it.identity.timestampMs < windowEndMs }
+            return buildMap {
+                for (shape in channels) {
+                    val source = PersonalFaceCalibrationSource.ESTIMATOR
+                    val neutralRange = window.mapNotNull { readChannel(it, source, shape, context) }.sorted()
+                    if (neutralRange.size < MIN_SAMPLES) continue
+                    val baseline = neutralRange[neutralRange.size / 2]
+                    val span = ESTIMATOR_DECLARED_MAXIMUM - baseline
+                    if (span > MIN_SPAN) put(shape, CalibrationRange(baseline, span))
+                }
             }
         }
 
@@ -184,5 +241,6 @@ public class PersonalFaceCalibration private constructor(
         private const val MIN_SAMPLES = 5
         private const val MIN_SPAN = 0.025f
         private const val ACTIVATION_QUANTILE_DIVISOR = 5
+        private const val ESTIMATOR_DECLARED_MAXIMUM = 1f
     }
 }

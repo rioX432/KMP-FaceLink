@@ -43,6 +43,19 @@ private val LEARNED_PATCH_SESSION_C_12_SCENARIOS = listOf(
 )
 
 /**
+ * Opt-in, default-off RGB-D research protocol. It reuses the iOS registered-17 order so stored ARKit
+ * observations stay comparable with coefficient-only takes, but it has no public factory: only the
+ * research recorder builds it, after a granted research authorization.
+ */
+internal const val RESEARCH_RGBD_17_PROTOCOL_ID: String = "IOS_RESEARCH_RGBD_17_V1"
+
+internal fun researchRgbd17Protocol(): CaptureStudyProtocol = CaptureStudyProtocol(
+    id = RESEARCH_RGBD_17_PROTOCOL_ID,
+    storageProfile = CaptureStorageProfile.RESEARCH_RGBD_V1,
+    scenarios = IOS_REGISTERED_COEFFICIENT_17_SCENARIOS,
+)
+
+/**
  * One immutable recording plan.
  *
  * The protocol ID, storage contract, and ordered scenarios travel as one value so a host cannot
@@ -74,10 +87,17 @@ public class CaptureStudyProtocol(
                 storageProfile == CaptureStorageProfile.COEFFICIENTS_ONLY_V1 &&
                     this.scenarios == IOS_REGISTERED_COEFFICIENT_17_SCENARIOS,
             ) { "iOS registered-17 identity requires its exact storage profile and ordered scenarios" }
+            RESEARCH_RGBD_17_PROTOCOL_ID -> require(
+                storageProfile == CaptureStorageProfile.RESEARCH_RGBD_V1 &&
+                    this.scenarios == IOS_REGISTERED_COEFFICIENT_17_SCENARIOS,
+            ) { "RGB-D research identity requires its exact storage profile and registered-17 order" }
             LEARNED_PATCH_SESSION_C_ID -> require(
                 storageProfile == CaptureStorageProfile.CANONICAL_RGBA_240X320_V1 &&
                     this.scenarios == LEARNED_PATCH_SESSION_C_12_SCENARIOS,
             ) { "Session-C identity requires its exact storage profile and ordered scenarios" }
+        }
+        require(storageProfile != CaptureStorageProfile.RESEARCH_RGBD_V1 || id == RESEARCH_RGBD_17_PROTOCOL_ID) {
+            "research RGB-D storage is reserved for the opt-in research protocol"
         }
     }
 

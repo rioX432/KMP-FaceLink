@@ -75,6 +75,11 @@ The draft machine-readable protocol, its owner freeze rule and the protocol-boun
 are described in [evaluation/face-quality-protocol-v1.md](evaluation/face-quality-protocol-v1.md).
 They are exercised only with a synthetic fixture; no Tier 3 result exists yet.
 
+Sustained camera-to-display performance uses the trace schema, analyzer, paired comparison and
+runbook in [evaluation/sustained-performance-qualification.md](evaluation/sustained-performance-qualification.md).
+Tier 1 runs only their synthetic fault-injection controls; no device performance result exists and
+no acceptance limits are approved.
+
 Physical qualification is platform-specific and must cover exact-binary launch, camera permission,
 preview/mesh visibility, callback continuity and tail behavior, lifecycle, no-write preview mode,
 sustained load/thermal behavior, and guided-capture accessibility. Android and iOS results are not

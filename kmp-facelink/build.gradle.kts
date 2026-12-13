@@ -255,6 +255,34 @@ tasks.register<JavaExec>("exportFaceTrackingSnapshots") {
     )
 }
 
+// Same-input replay (#1034): runs the FaceLink decoded-RGB arms (raw, an independent rerun, the default live EMA
+// smoother, and the LIVE_STREAM lane reported UNAVAILABLE) over one clip and writes facelink-arm-stream/1 files.
+// scripts/same_input_replay.py validates the manifest, renders the frames and runs this task; relative paths resolve
+// against the repository root.
+// Usage: ./gradlew :kmp-facelink:sameInputReplay -PsameInputManifest=<manifest.json> -PsameInputFrames=<frames.rgba>
+//        -PsameInputOut=<dir> [-PsameInputSourceSha=<40 hex>] [-PsameInputOverwrite=true]
+tasks.register<JavaExec>("sameInputReplay") {
+    group = "verification"
+    description = "Run the FaceLink same-input replay arms over a validated decoded-RGB clip"
+    dependsOn("jvmTestClasses")
+    classpath = standardJvmTest.get().classpath + files(standardJvmTest.get().testClassesDirs)
+    mainClass.set("io.github.kmpfacelink.SameInputReplayMainKt")
+    val manifest = providers.gradleProperty("sameInputManifest")
+    val frames = providers.gradleProperty("sameInputFrames")
+    val out = providers.gradleProperty("sameInputOut")
+    val overwrite = providers.gradleProperty("sameInputOverwrite").map { it == "true" }.orElse(false)
+    val sourceSha = providers.gradleProperty("sameInputSourceSha").orElse(
+        providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.map { it.trim() },
+    )
+    argumentProviders.add(
+        CommandLineArgumentProvider {
+            val paths = listOf(manifest to "sameInputManifest", frames to "sameInputFrames", out to "sameInputOut")
+                .map { (value, name) -> rootProject.file(value.orNull ?: throw GradleException("Pass -P$name=<path>")).path }
+            paths + sourceSha.get() + if (overwrite.get()) listOf("--overwrite") else emptyList()
+        },
+    )
+}
+
 // Synthetic causal smoothing benchmark (#1004): synthetic, not human qualification.
 // Usage: ./gradlew :kmp-facelink:smoothingBenchmark [-PsmoothingBenchmarkOutput=<report.md>]
 //        [-PsmoothingBenchmarkOverwrite=true] [-PsmoothingBenchmarkSourceSha=<40 hex>]

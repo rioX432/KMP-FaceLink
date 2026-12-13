@@ -85,6 +85,7 @@ jobs:
           tools.facelink_conformance.tests.test_live_smoother_contract
           tools.facelink_conformance.tests.test_compare_live_smoother_outputs
           tools.facelink_conformance.tests.test_compare_face_tracking_snapshots
+          tools.facelink_conformance.tests.test_same_input_replay
           tools.facelink_evaluation.tests.test_protocol
           tools.facelink_evaluation.tests.test_cluster_bootstrap
           tools.facelink_evaluation.tests.test_evaluate_events
@@ -99,6 +100,24 @@ jobs:
         with:
           name: kotlin-rust-parity
           path: build/kotlin-rust-parity/
+          if-no-files-found: ignore
+
+      # Same-input replay (#1034): real FaceLink JVM ONNX arms and the Rust/Kotlin observation processors on one
+      # synthetic clip, compared under the frozen tolerances. The LIVE_STREAM lane is reported NOT_RUN here.
+      - name: Setup pinned OpenSeeFace models for the same-input replay
+        run: ./scripts/setup-openseeface-models.sh
+
+      - name: Same-input two-arm replay
+        run: python3 scripts/same_input_replay.py
+
+      - name: Upload same-input replay report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: same-input-replay
+          path: |
+            build/same-input-replay/
+            !build/same-input-replay/frames.rgba
           if-no-files-found: ignore
 
   api-check:

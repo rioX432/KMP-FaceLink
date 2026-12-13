@@ -61,7 +61,7 @@ internal fun replayMain(args: Array<String>): Int {
     }
 }
 
-private fun writeAtomically(target: File, text: String) {
+internal fun writeAtomically(target: File, text: String) {
     val directory = target.absoluteFile.parentFile.toPath()
     val temporary = Files.createTempFile(directory, "${target.name}.", ".partial")
     try {

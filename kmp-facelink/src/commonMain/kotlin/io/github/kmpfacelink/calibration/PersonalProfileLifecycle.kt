@@ -11,9 +11,15 @@ internal sealed interface PersonalProfileCommitResult {
     class Committed(
         val record: PersonalProfileRecord,
         val refusedChannels: Map<BlendShape, PersonalProfileChannelRefusal>,
+        val heldExpression: Map<BlendShape, PersonalProfileHeldExpressionStatus>,
     ) : PersonalProfileCommitResult
 
-    class Refused(val reason: PersonalProfileRefusal) : PersonalProfileCommitResult
+    /** [refusedChannels] and [heldExpression] are filled only when the fit refused every fitted channel. */
+    class Refused(
+        val reason: PersonalProfileRefusal,
+        val refusedChannels: Map<BlendShape, PersonalProfileChannelRefusal> = emptyMap(),
+        val heldExpression: Map<BlendShape, PersonalProfileHeldExpressionStatus> = emptyMap(),
+    ) : PersonalProfileCommitResult
 }
 
 /** Observable lifecycle state. Holds hashes and counts only, never ranges or observations. */
@@ -35,7 +41,8 @@ internal data class PersonalProfileSnapshot(
  * - Enrollment is explicit and opt-in: [beginEnrollment] refuses until [optIn], and every enrollment holds at most
  *   `maxEnrollmentSamples` observations ([PersonalProfileEnrollment]).
  * - [commit] fits with the existing [PersonalFaceCalibration.fitArm], validates (codec round trip, restorable,
- *   held-expression gate) and only then swaps atomically: the previous profile becomes the last-good one.
+ *   pre-registered held-expression check) and only then swaps atomically: the previous profile becomes the
+ *   last-good one.
  *   A refused commit changes nothing but the released enrollment.
  * - [rollback] restores the last-good profile, or, with none, removes the profile so output is the legacy baseline.
  *   [reset] deletes every profile and enrollment; [optOut] also withdraws consent.
@@ -139,10 +146,11 @@ internal class PersonalProfileLifecycle(
         }
         cancelEnrollment()
         return when (fit) {
-            is PersonalProfileFit.Refused -> PersonalProfileCommitResult.Refused(fit.reason)
+            is PersonalProfileFit.Refused ->
+                PersonalProfileCommitResult.Refused(fit.reason, fit.refusedChannels, fit.heldExpression)
             is PersonalProfileFit.Fitted -> {
                 install(Committed(fit.record, attempt.context, fit.enrollmentFloorMs))
-                PersonalProfileCommitResult.Committed(fit.record, fit.refusedChannels)
+                PersonalProfileCommitResult.Committed(fit.record, fit.refusedChannels, fit.heldExpression)
             }
         }
     }

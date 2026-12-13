@@ -128,8 +128,27 @@ internal enum class PersonalProfileChannelRefusal {
     /** The existing fit produced no usable range (too few samples or a span below the minimum). */
     INSUFFICIENT_RANGE,
 
-    /** The neutral take already shows the expression at or above [PersonalProfileFitter.NEUTRAL_BASELINE_CEILING]. */
+    /**
+     * The neutral take shows a held expression: its baseline is at or above
+     * [PersonalProfileFitter.NEUTRAL_BASELINE_CEILING], or at or above
+     * [PersonalProfileFitter.HELD_EXPRESSION_RATIO_THRESHOLD] of the person's own activation anchor.
+     */
     HELD_EXPRESSION_AS_NEUTRAL,
+}
+
+/** Held-expression check result for one channel with a fitted range; a commit-time result, never persisted. */
+internal enum class PersonalProfileHeldExpressionStatus {
+    /** Refused as [PersonalProfileChannelRefusal.HELD_EXPRESSION_AS_NEUTRAL] by the ceiling or the ratio. */
+    DETECTED,
+
+    /** The person-relative ratio was computed and neither the ratio nor the ceiling fired. */
+    NOT_DETECTED,
+
+    /**
+     * No person-relative ratio exists (neutral-only arm without an activation anchor, or a source without a declared
+     * scale) and the ceiling, where it applies, did not fire. A held expression below the ceiling cannot be seen.
+     */
+    NOT_DETECTABLE,
 }
 
 /** Result of fitting an enrollment. Nothing is committed unless it is [Fitted]. */
@@ -137,10 +156,16 @@ internal sealed interface PersonalProfileFit {
     class Fitted(
         val record: PersonalProfileRecord,
         val refusedChannels: Map<BlendShape, PersonalProfileChannelRefusal>,
+        val heldExpression: Map<BlendShape, PersonalProfileHeldExpressionStatus>,
         val enrollmentFloorMs: Long,
     ) : PersonalProfileFit
 
-    class Refused(val reason: PersonalProfileRefusal) : PersonalProfileFit
+    /** [refusedChannels] and [heldExpression] are filled only when every fitted channel was refused. */
+    class Refused(
+        val reason: PersonalProfileRefusal,
+        val refusedChannels: Map<BlendShape, PersonalProfileChannelRefusal> = emptyMap(),
+        val heldExpression: Map<BlendShape, PersonalProfileHeldExpressionStatus> = emptyMap(),
+    ) : PersonalProfileFit
 }
 
 /** Fits and validates an enrollment with the existing [PersonalFaceCalibration.fitArm]; it never commits. */
@@ -204,13 +229,19 @@ internal object PersonalProfileFitter {
         fitted: PersonalFaceCalibration,
         recordFor: (Map<BlendShape, PersonalFaceCalibration.CalibrationRange>) -> PersonalProfileRecord,
     ): PersonalProfileFit {
-        val held = if (enrollment.source == PersonalFaceCalibrationSource.ESTIMATOR) {
-            fitted.channelRanges.filterValues { it.neutral >= NEUTRAL_BASELINE_CEILING }.keys
-        } else {
-            emptySet()
-        }
+        val heldExpression = fitted.channelRanges.mapValues { (_, range) -> heldExpressionStatus(enrollment, range) }
+        val held = heldExpression.filterValues { it == PersonalProfileHeldExpressionStatus.DETECTED }.keys
         val kept = fitted.channelRanges - held
-        if (kept.isEmpty()) return refused(PersonalProfileRefusal.NO_USABLE_CHANNEL)
+        val refusedChannels = (enrollment.channels - kept.keys).associateWith { shape ->
+            if (shape in held) {
+                PersonalProfileChannelRefusal.HELD_EXPRESSION_AS_NEUTRAL
+            } else {
+                PersonalProfileChannelRefusal.INSUFFICIENT_RANGE
+            }
+        }
+        if (kept.isEmpty()) {
+            return PersonalProfileFit.Refused(PersonalProfileRefusal.NO_USABLE_CHANNEL, refusedChannels, heldExpression)
+        }
         val record = recordFor(kept)
         // Validate everything before the caller may commit: a bit-exact codec round trip and a restorable profile.
         val decoded = PersonalProfileCodec.decode(PersonalProfileCodec.encode(record))
@@ -225,14 +256,30 @@ internal object PersonalProfileFitter {
         if ((decoded as? PersonalProfileDecodeResult.Decoded)?.record != record || !restorable) {
             return refused(PersonalProfileRefusal.INVALID_PROFILE)
         }
-        val refusedChannels = (enrollment.channels - kept.keys).associateWith { shape ->
-            if (shape in held) {
-                PersonalProfileChannelRefusal.HELD_EXPRESSION_AS_NEUTRAL
-            } else {
-                PersonalProfileChannelRefusal.INSUFFICIENT_RANGE
-            }
+        return PersonalProfileFit.Fitted(record, refusedChannels, heldExpression, fitted.lastEnrollmentTimestampMs)
+    }
+
+    /**
+     * The pre-registered held-expression check for one fitted [range] (rule text in
+     * `docs/evaluation/personal-profile-lifecycle.md`). The ceiling applies to every estimator arm; the ratio of the
+     * neutral baseline to the person's own activation anchor applies only where the range has one. A ratio that is
+     * not a number fails closed (detected).
+     */
+    private fun heldExpressionStatus(
+        enrollment: PersonalProfileEnrollment,
+        range: PersonalFaceCalibration.CalibrationRange,
+    ): PersonalProfileHeldExpressionStatus {
+        val hasActivationAnchor =
+            enrollment.arm.enrollment == PersonalFaceCalibrationArm.Enrollment.NEUTRAL_AND_ACTIVATION
+        return when {
+            enrollment.source != PersonalFaceCalibrationSource.ESTIMATOR ->
+                PersonalProfileHeldExpressionStatus.NOT_DETECTABLE
+            range.neutral >= NEUTRAL_BASELINE_CEILING -> PersonalProfileHeldExpressionStatus.DETECTED
+            !hasActivationAnchor -> PersonalProfileHeldExpressionStatus.NOT_DETECTABLE
+            range.neutral / (range.neutral + range.span) < HELD_EXPRESSION_RATIO_THRESHOLD ->
+                PersonalProfileHeldExpressionStatus.NOT_DETECTED
+            else -> PersonalProfileHeldExpressionStatus.DETECTED
         }
-        return PersonalProfileFit.Fitted(record, refusedChannels, fitted.lastEnrollmentTimestampMs)
     }
 
     private fun refused(reason: PersonalProfileRefusal): PersonalProfileFit = PersonalProfileFit.Refused(reason)

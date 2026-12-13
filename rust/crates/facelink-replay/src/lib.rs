@@ -2,8 +2,10 @@
 
 pub mod input;
 pub mod json;
+pub mod live;
 pub mod output;
 pub mod sha256;
+pub mod snapshot;
 
 use facelink_core::TrackingSession;
 
@@ -12,6 +14,8 @@ use facelink_core::TrackingSession;
 pub enum ReplayError {
     Input(input::InputError),
     Config(facelink_core::ConfigError),
+    Smoothing(facelink_core::live_smoothing::LiveSmoothingError),
+    Snapshot(facelink_core::face_tracking::SnapshotError),
 }
 
 impl std::fmt::Display for ReplayError {
@@ -19,14 +23,27 @@ impl std::fmt::Display for ReplayError {
         match self {
             ReplayError::Input(error) => write!(f, "invalid replay input: {error}"),
             ReplayError::Config(error) => write!(f, "invalid processing configuration: {error}"),
+            ReplayError::Smoothing(error) => write!(f, "{error}"),
+            ReplayError::Snapshot(error) => write!(f, "invalid face tracking snapshot: {error}"),
         }
     }
 }
 
 impl std::error::Error for ReplayError {}
 
-/// Replays `input` and returns the complete output file text.
+/// Replays `input` and returns the complete output file text. A header declaring
+/// `facelink-live-smoother-replay/1` selects the live-smoother runner; a first line declaring
+/// `facelink-face-tracking-snapshot/1` selects the snapshot round trip, which re-encodes every row
+/// and does not use `source_sha`; anything else is read as `facelink-observation-replay/1`.
 pub fn run_replay(input: &[u8], source_sha: &str) -> Result<String, ReplayError> {
+    if snapshot::declares_snapshot_schema(input) {
+        return snapshot::run_snapshot_round_trip(input).map_err(ReplayError::Snapshot);
+    }
+    if live::declares_live_schema(input) {
+        let replay = live::parse_live(input).map_err(ReplayError::Input)?;
+        return live::run_live(&replay, source_sha, &sha256::hex_digest(input))
+            .map_err(ReplayError::Smoothing);
+    }
     let replay = input::parse_replay(input).map_err(ReplayError::Input)?;
     let input_sha256 = sha256::hex_digest(input);
     let supported_subset = if replay.header.is_landmark_input() {

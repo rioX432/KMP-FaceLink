@@ -54,8 +54,8 @@ impl std::fmt::Display for InputError {
 
 impl std::error::Error for InputError {}
 
-type Parsed<T> = Result<T, String>;
-type Members<'a> = HashMap<&'a str, &'a Value>;
+pub(crate) type Parsed<T> = Result<T, String>;
+pub(crate) type Members<'a> = HashMap<&'a str, &'a Value>;
 
 pub fn parse_replay(bytes: &[u8]) -> Result<Replay, InputError> {
     let text = std::str::from_utf8(bytes)
@@ -316,7 +316,7 @@ fn parse_temporal(value: &Value, path: &str) -> Parsed<TemporalConfig> {
     })
 }
 
-fn parse_params(value: &Value, path: &str) -> Parsed<OneEuroParams> {
+pub(crate) fn parse_params(value: &Value, path: &str) -> Parsed<OneEuroParams> {
     let members = object(
         value,
         path,
@@ -639,7 +639,7 @@ fn image_side(value: &Value, path: &str) -> Parsed<u32> {
     Ok(side as u32)
 }
 
-fn parse_shapes(value: &Value, path: &str) -> Parsed<ObservedChannels> {
+pub(crate) fn parse_shapes(value: &Value, path: &str) -> Parsed<ObservedChannels> {
     let Value::Object(entries) = value else {
         return Err(format!("{path}: expected an object"));
     };
@@ -660,7 +660,7 @@ fn parse_shapes(value: &Value, path: &str) -> Parsed<ObservedChannels> {
     Ok(channels)
 }
 
-fn object<'a>(value: &'a Value, path: &str, keys: &[&str]) -> Parsed<Members<'a>> {
+pub(crate) fn object<'a>(value: &'a Value, path: &str, keys: &[&str]) -> Parsed<Members<'a>> {
     let Value::Object(entries) = value else {
         return Err(format!("{path}: expected an object"));
     };
@@ -680,7 +680,7 @@ fn object<'a>(value: &'a Value, path: &str, keys: &[&str]) -> Parsed<Members<'a>
     Ok(members)
 }
 
-fn string(value: &Value, path: &str) -> Parsed<String> {
+pub(crate) fn string(value: &Value, path: &str) -> Parsed<String> {
     match value {
         Value::Str(text) if !text.is_empty() => Ok(text.clone()),
         _ => Err(format!("{path}: expected a non-empty string")),
@@ -696,14 +696,14 @@ fn nonblank(value: &Value, path: &str) -> Parsed<String> {
     Ok(text)
 }
 
-fn expect_literal(value: &Value, path: &str, expected: &str) -> Parsed<()> {
+pub(crate) fn expect_literal(value: &Value, path: &str, expected: &str) -> Parsed<()> {
     match value {
         Value::Str(text) if text == expected => Ok(()),
         _ => Err(format!("{path}: must be '{expected}'")),
     }
 }
 
-fn choice<'a>(value: &Value, path: &str, allowed: &[&'a str]) -> Parsed<&'a str> {
+pub(crate) fn choice<'a>(value: &Value, path: &str, allowed: &[&'a str]) -> Parsed<&'a str> {
     match value {
         Value::Str(text) => allowed
             .iter()
@@ -714,13 +714,13 @@ fn choice<'a>(value: &Value, path: &str, allowed: &[&'a str]) -> Parsed<&'a str>
     }
 }
 
-enum Bound {
+pub(crate) enum Bound {
     AtLeast(f64),
     Above(f64),
 }
 
 /// Checks the range on the f64 reading of the token and returns the f32 the Kotlin runner would parse.
-fn number(value: &Value, path: &str, low: Bound, high: Option<f64>) -> Parsed<f32> {
+pub(crate) fn number(value: &Value, path: &str, low: Bound, high: Option<f64>) -> Parsed<f32> {
     let Value::Number(token) = value else {
         return Err(format!("{path}: expected a number"));
     };
@@ -749,7 +749,7 @@ fn number(value: &Value, path: &str, low: Bound, high: Option<f64>) -> Parsed<f3
     Ok(narrow)
 }
 
-fn decimal_text<'a>(value: &'a Value, path: &str) -> Parsed<&'a str> {
+pub(crate) fn decimal_text<'a>(value: &'a Value, path: &str) -> Parsed<&'a str> {
     let Value::Str(text) = value else {
         return Err(format!("{path}: expected a decimal string"));
     };
@@ -764,13 +764,13 @@ fn decimal_text<'a>(value: &'a Value, path: &str) -> Parsed<&'a str> {
     }
 }
 
-fn decimal_u64(value: &Value, path: &str) -> Parsed<u64> {
+pub(crate) fn decimal_u64(value: &Value, path: &str) -> Parsed<u64> {
     decimal_text(value, path)?
         .parse()
         .map_err(|_| format!("{path}: exceeds the UInt64 range"))
 }
 
-fn decimal_i64(value: &Value, path: &str) -> Parsed<i64> {
+pub(crate) fn decimal_i64(value: &Value, path: &str) -> Parsed<i64> {
     decimal_text(value, path)?
         .parse()
         .map_err(|_| format!("{path}: exceeds the Int64 range"))

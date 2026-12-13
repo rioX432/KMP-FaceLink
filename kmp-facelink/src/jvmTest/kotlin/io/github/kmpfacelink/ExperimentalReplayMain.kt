@@ -17,10 +17,11 @@ private const val POSITIONAL_ARGS = 4
 /**
  * Usage: `<canonical-input.jsonl> <output.jsonl> <implementation-source-sha> <original-input-sha256> [--overwrite]`.
  *
- * The input must be the canonical snapshot written by `validate_replay_input.py`; the SHA-256 is that of the
- * original bytes so both implementations stamp the same identity. Nothing is written when any row fails, the
- * output is never the input, and an existing output is replaced only with `--overwrite`, through a same-directory
- * temporary file so a failed run cannot truncate a previous report.
+ * The input must be the canonical snapshot written by `validate_replay_input.py`; a header declaring
+ * `facelink-live-smoother-replay/1` selects the live-smoother runner, anything else the experimental processor.
+ * The SHA-256 is that of the original bytes so both implementations stamp the same identity. Nothing is written
+ * when any row fails, the output is never the input, and an existing output is replaced only with `--overwrite`,
+ * through a same-directory temporary file so a failed run cannot truncate a previous report.
  */
 public fun main(args: Array<String>) {
     exitProcess(replayMain(args))
@@ -40,8 +41,12 @@ internal fun replayMain(args: Array<String>): Int {
         val outputFile = File(args[1])
         require(inputFile.canonicalFile != outputFile.canonicalFile) { "input and output resolve to the same path" }
         require(overwrite || !outputFile.exists()) { "output exists; pass $OVERWRITE_FLAG to replace it" }
-        val input = parseReplay(inputFile.readBytes())
-        val rows = runReplay(input, args[2], args[3])
+        val bytes = inputFile.readBytes()
+        val rows = if (declaresLiveSmootherSchema(bytes)) {
+            runLiveSmootherReplay(parseLiveSmootherReplay(bytes), args[2], args[3])
+        } else {
+            runReplay(parseReplay(bytes), args[2], args[3])
+        }
         writeAtomically(outputFile, rows.joinToString("\n", postfix = "\n"))
         EXIT_OK
     } catch (error: IllegalArgumentException) {

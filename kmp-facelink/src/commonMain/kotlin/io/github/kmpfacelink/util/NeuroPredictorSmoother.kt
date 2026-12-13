@@ -6,9 +6,10 @@ import io.github.kmpfacelink.model.BlendShapeData
 /**
  * N-euro Predictor smoother for blend shape data.
  *
- * Implements a pruned N-BEATS (Neural Basis Expansion Analysis for Time Series) forward pass
- * that simultaneously reduces jitter and lag. Unlike traditional filters (EMA, OneEuro) that
- * face an inherent jitter-lag tradeoff, this neural approach learns to minimize both.
+ * Implements a pruned N-BEATS (Neural Basis Expansion Analysis for Time Series) forward pass.
+ * The architecture is what N-euro Predictor uses to trade jitter against lag; whether this
+ * implementation does better than EMA or One Euro depends entirely on the weights, and the
+ * defaults below are hand-constructed, not trained. The sample-based window ignores timestamps.
  *
  * Architecture: 2 sequential blocks (trend + seasonality), each with FC(input->32)->ReLU->FC(32->output).
  * Residual connection between blocks. Total: ~1,200 parameters, sub-1ms inference.

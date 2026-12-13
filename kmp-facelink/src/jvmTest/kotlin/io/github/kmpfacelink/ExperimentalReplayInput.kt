@@ -201,7 +201,7 @@ private fun buildTemporal(temporal: JsonObject): ExperimentalTemporalConfig {
     )
 }
 
-private fun oneEuro(params: JsonObject) = SmoothingConfig.OneEuro(
+internal fun oneEuro(params: JsonObject) = SmoothingConfig.OneEuro(
     minCutoff = params.float("min_cutoff_hz"),
     beta = params.float("beta"),
     dCutoff = params.float("d_cutoff_hz"),
@@ -292,29 +292,29 @@ private fun parseContext(context: JsonObject) = ReplayContext(
     sourceConfigurationId = context.string("source_configuration_id"),
 )
 
-private fun shapes(values: JsonObject): Map<BlendShape, Float> = values.entries.associate { (name, value) ->
+internal fun shapes(values: JsonObject): Map<BlendShape, Float> = values.entries.associate { (name, value) ->
     (BlendShape.fromArKitName(name) ?: throw ReplayInputException("unknown channel $name")) to
         value.jsonPrimitive.content.toFloat()
 }
 
-private fun JsonObject.field(key: String): JsonElement =
+internal fun JsonObject.field(key: String): JsonElement =
     this[key] ?: throw ReplayInputException("missing key $key")
 
-private fun JsonObject.obj(key: String): JsonObject = field(key).jsonObject
+internal fun JsonObject.obj(key: String): JsonObject = field(key).jsonObject
 
-private fun JsonObject.string(key: String): String =
+internal fun JsonObject.string(key: String): String =
     field(key).jsonPrimitive.takeIf { it.isString }?.content ?: throw ReplayInputException("$key must be a string")
 
-private fun JsonObject.float(key: String): Float = field(key).jsonPrimitive.content.toFloat()
+internal fun JsonObject.float(key: String): Float = field(key).jsonPrimitive.content.toFloat()
 
 private fun JsonObject.boolean(key: String): Boolean =
     (field(key) as? JsonPrimitive)?.content?.toBooleanStrictOrNull() ?: throw ReplayInputException("$key must be bool")
 
-private fun JsonObject.long(key: String): Long =
+internal fun JsonObject.long(key: String): Long =
     string(key).toLongOrNull() ?: throw ReplayInputException("$key must be a decimal Int64 string")
 
 private fun JsonObject.imageSide(key: String): Int =
     string(key).toIntOrNull()?.takeIf { it > 0 } ?: throw ReplayInputException("$key must be a positive Int32 string")
 
-private fun JsonObject.ulong(key: String): ULong =
+internal fun JsonObject.ulong(key: String): ULong =
     string(key).toULongOrNull() ?: throw ReplayInputException("$key must be a decimal UInt64 string")

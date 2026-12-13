@@ -83,8 +83,9 @@ pooled into a cross-platform accuracy or speed ranking.
 The current internal apps are:
 
 - `captureApp`: Android guided capture and explicit developer preview-check route.
-- `captureIosApp`: iOS guided capture, `--preview-check`, and separately signed
-  `--performance-diagnostic` route.
+- `captureIosApp`: iOS guided capture, `--preview-check`, the developer `--threshold-calibration`
+  route (operator-entered day and session), and the separately signed `--performance-diagnostic`
+  route.
 - `kmp-facelink-capture`: shared workflow, manifest, gate, evaluator, and storage contract.
 
 Normal guided takes save private measurement payloads. Preview-check source paths do not call the

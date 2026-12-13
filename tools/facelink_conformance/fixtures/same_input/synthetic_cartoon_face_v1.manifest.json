@@ -1,0 +1,249 @@
+{
+  "schema_version": "facelink-same-input-replay/1",
+  "fixture_id": "synthetic-cartoon-face-v1",
+  "synthetic": true,
+  "human_data": false,
+  "source": {
+    "kind": "SYNTHETIC_GENERATOR",
+    "generator_id": "facelink-synthetic-cartoon-face/1"
+  },
+  "session_id": "synthetic-session-1",
+  "source_clock_id": "synthetic-monotonic-ms",
+  "camera": {
+    "width": 128,
+    "height": 128,
+    "pixel_format": "RGBA_8888",
+    "orientation_degrees": 0,
+    "mirrored": false,
+    "transform": "IDENTITY"
+  },
+  "frames_sha256": "021569428a41b96072b48d8a371a27a5df8120e9e890097f404b7cfa4289415c",
+  "frames": [
+    {
+      "frame_id": "0",
+      "epoch_id": "1",
+      "phase": "PRE_ROLL",
+      "source_timestamp_ms": "0",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "7c659a09360f688f93445fa3bd01a43a13f4ae155e1edecd0fd07315bc515c62"
+    },
+    {
+      "frame_id": "1",
+      "epoch_id": "1",
+      "phase": "PRE_ROLL",
+      "source_timestamp_ms": "33",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "7c659a09360f688f93445fa3bd01a43a13f4ae155e1edecd0fd07315bc515c62"
+    },
+    {
+      "frame_id": "2",
+      "epoch_id": "1",
+      "phase": "NEUTRAL",
+      "source_timestamp_ms": "66",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "7c659a09360f688f93445fa3bd01a43a13f4ae155e1edecd0fd07315bc515c62"
+    },
+    {
+      "frame_id": "3",
+      "epoch_id": "1",
+      "phase": "NEUTRAL",
+      "source_timestamp_ms": "99",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "7c659a09360f688f93445fa3bd01a43a13f4ae155e1edecd0fd07315bc515c62"
+    },
+    {
+      "frame_id": "4",
+      "epoch_id": "1",
+      "phase": "ACTED",
+      "source_timestamp_ms": "132",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "3fa3bc8f8cfd5305c405155bbbc2d178f1d3e23b57577482fc59e8c5d2d47a94"
+    },
+    {
+      "frame_id": "5",
+      "epoch_id": "1",
+      "phase": "ACTED",
+      "source_timestamp_ms": "165",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "37852fcc9bdf1d4d84e2bcaf4a45a2076e70c1371e8d67eed758acd248c834b5"
+    },
+    {
+      "frame_id": "6",
+      "epoch_id": "1",
+      "phase": "ACTED",
+      "source_timestamp_ms": "198",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "37852fcc9bdf1d4d84e2bcaf4a45a2076e70c1371e8d67eed758acd248c834b5"
+    },
+    {
+      "frame_id": "7",
+      "epoch_id": "1",
+      "phase": "ACTED",
+      "source_timestamp_ms": "231",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "739025c7584245b6ff638deb1ae6de65d992d4c53edff1a5e5a72421d2439121"
+    },
+    {
+      "frame_id": "8",
+      "epoch_id": "1",
+      "phase": "ACTED",
+      "source_timestamp_ms": "264",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "5172b2518241a5eccddf847821764d0891005d27cf3f0c5791c55f53fb47f2cb"
+    },
+    {
+      "frame_id": "9",
+      "epoch_id": "1",
+      "phase": "ACTED",
+      "source_timestamp_ms": "297",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "098c51e1764e69ffb7186d443f3f2d984c288e56448b8997918fb1b29878f695"
+    },
+    {
+      "frame_id": "10",
+      "epoch_id": "1",
+      "phase": "ACTED",
+      "source_timestamp_ms": "330",
+      "arrival": "DROPPED_AT_SOURCE",
+      "decoded_sha256": null
+    },
+    {
+      "frame_id": "11",
+      "epoch_id": "1",
+      "phase": "ACTED",
+      "source_timestamp_ms": "363",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "5c87f1e5b11b15b085aeecea1f57ef7bca30ad44c16987ca9a3785bccb03126a"
+    },
+    {
+      "frame_id": "12",
+      "epoch_id": "1",
+      "phase": "ACTED",
+      "source_timestamp_ms": "396",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "8bbda38bbe4f0c7b94b9a1af423d16838f5d1bccb4805a7daad0f371ccf86b56"
+    },
+    {
+      "frame_id": "13",
+      "epoch_id": "1",
+      "phase": "ACTED",
+      "source_timestamp_ms": "429",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "8bbda38bbe4f0c7b94b9a1af423d16838f5d1bccb4805a7daad0f371ccf86b56"
+    },
+    {
+      "frame_id": "14",
+      "epoch_id": "1",
+      "phase": "NEUTRAL",
+      "source_timestamp_ms": "462",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "7c659a09360f688f93445fa3bd01a43a13f4ae155e1edecd0fd07315bc515c62"
+    },
+    {
+      "frame_id": "15",
+      "epoch_id": "1",
+      "phase": "NEUTRAL",
+      "source_timestamp_ms": "495",
+      "arrival": "ADMITTED",
+      "decoded_sha256": "7c659a09360f688f93445fa3bd01a43a13f4ae155e1edecd0fd07315bc515c62"
+    }
+  ],
+  "semantic_motion": [
+    {
+      "frame_id": "0",
+      "eye_open_left_px": 5,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 1
+    },
+    {
+      "frame_id": "1",
+      "eye_open_left_px": 5,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 1
+    },
+    {
+      "frame_id": "2",
+      "eye_open_left_px": 5,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 1
+    },
+    {
+      "frame_id": "3",
+      "eye_open_left_px": 5,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 1
+    },
+    {
+      "frame_id": "4",
+      "eye_open_left_px": 2,
+      "eye_open_right_px": 2,
+      "mouth_open_px": 1
+    },
+    {
+      "frame_id": "5",
+      "eye_open_left_px": 0,
+      "eye_open_right_px": 0,
+      "mouth_open_px": 1
+    },
+    {
+      "frame_id": "6",
+      "eye_open_left_px": 0,
+      "eye_open_right_px": 0,
+      "mouth_open_px": 1
+    },
+    {
+      "frame_id": "7",
+      "eye_open_left_px": 3,
+      "eye_open_right_px": 3,
+      "mouth_open_px": 1
+    },
+    {
+      "frame_id": "8",
+      "eye_open_left_px": 5,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 4
+    },
+    {
+      "frame_id": "9",
+      "eye_open_left_px": 5,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 8
+    },
+    {
+      "frame_id": "10",
+      "eye_open_left_px": 5,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 9
+    },
+    {
+      "frame_id": "11",
+      "eye_open_left_px": 5,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 5
+    },
+    {
+      "frame_id": "12",
+      "eye_open_left_px": 0,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 1
+    },
+    {
+      "frame_id": "13",
+      "eye_open_left_px": 0,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 1
+    },
+    {
+      "frame_id": "14",
+      "eye_open_left_px": 5,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 1
+    },
+    {
+      "frame_id": "15",
+      "eye_open_left_px": 5,
+      "eye_open_right_px": 5,
+      "mouth_open_px": 1
+    }
+  ]
+}

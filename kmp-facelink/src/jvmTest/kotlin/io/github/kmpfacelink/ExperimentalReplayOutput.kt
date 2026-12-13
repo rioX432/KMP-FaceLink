@@ -72,8 +72,8 @@ internal fun runReplay(input: ReplayInput, implementationSourceSha: String, inpu
     return rows
 }
 
-private val SHA1_PATTERN = Regex("^[0-9a-f]{40}$")
-private val SHA256_PATTERN = Regex("^[0-9a-f]{64}$")
+internal val SHA1_PATTERN = Regex("^[0-9a-f]{40}$")
+internal val SHA256_PATTERN = Regex("^[0-9a-f]{64}$")
 
 private fun headerRow(header: ReplayHeader, sourceSha: String, inputSha: String) = buildJsonObject {
     put("kind", "header")
@@ -123,7 +123,7 @@ private fun contextJson(context: ReplayContext) = buildJsonObject {
 }
 
 /** Keys are sorted so the output is byte-stable regardless of map iteration order. */
-private fun shapesJson(values: Map<BlendShape, Float>): JsonObject = JsonObject(
+internal fun shapesJson(values: Map<BlendShape, Float>): JsonObject = JsonObject(
     values.entries.sortedBy { it.key.arKitName }.associate { (shape, value) ->
         shape.arKitName to (JsonPrimitive(value) as JsonElement)
     },

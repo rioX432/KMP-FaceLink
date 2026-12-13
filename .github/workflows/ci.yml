@@ -82,6 +82,8 @@ jobs:
           tools.facelink_conformance.tests.test_replay_contract
           tools.facelink_conformance.tests.test_compare_core_outputs
           tools.facelink_conformance.tests.test_event_metrics
+          tools.facelink_conformance.tests.test_live_smoother_contract
+          tools.facelink_conformance.tests.test_compare_live_smoother_outputs
           tools.facelink_evaluation.tests.test_protocol
           tools.facelink_evaluation.tests.test_cluster_bootstrap
           tools.facelink_evaluation.tests.test_evaluate_events

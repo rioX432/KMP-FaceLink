@@ -2,6 +2,7 @@
 
 pub mod input;
 pub mod json;
+pub mod live;
 pub mod output;
 pub mod sha256;
 
@@ -12,6 +13,7 @@ use facelink_core::TrackingSession;
 pub enum ReplayError {
     Input(input::InputError),
     Config(facelink_core::ConfigError),
+    Smoothing(facelink_core::live_smoothing::LiveSmoothingError),
 }
 
 impl std::fmt::Display for ReplayError {
@@ -19,14 +21,22 @@ impl std::fmt::Display for ReplayError {
         match self {
             ReplayError::Input(error) => write!(f, "invalid replay input: {error}"),
             ReplayError::Config(error) => write!(f, "invalid processing configuration: {error}"),
+            ReplayError::Smoothing(error) => write!(f, "{error}"),
         }
     }
 }
 
 impl std::error::Error for ReplayError {}
 
-/// Replays `input` and returns the complete output file text.
+/// Replays `input` and returns the complete output file text. A header declaring
+/// `facelink-live-smoother-replay/1` selects the live-smoother runner; anything else is read as
+/// `facelink-observation-replay/1`.
 pub fn run_replay(input: &[u8], source_sha: &str) -> Result<String, ReplayError> {
+    if live::declares_live_schema(input) {
+        let replay = live::parse_live(input).map_err(ReplayError::Input)?;
+        return live::run_live(&replay, source_sha, &sha256::hex_digest(input))
+            .map_err(ReplayError::Smoothing);
+    }
     let replay = input::parse_replay(input).map_err(ReplayError::Input)?;
     let input_sha256 = sha256::hex_digest(input);
     let supported_subset = if replay.header.is_landmark_input() {

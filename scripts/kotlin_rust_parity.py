@@ -10,6 +10,10 @@ change that was never regenerated. This script closes that gap. For each fixture
 3. compares Kotlin against Rust with `compare_core_outputs.py` (abs 2e-6, rel 1e-5, never widened);
 4. compares the committed Kotlin reference against the fresh Kotlin output, so a stale reference fails too.
 
+Fixtures whose input declares `facelink-live-smoother-replay/1` (`live_*`) exercise one live `SmoothingConfig`
+smoother on its own. The same Kotlin task and Rust binary run them, choosing the runner from the input header, and
+their outputs are compared with `compare_live_smoother_outputs.py` under the same tolerance.
+
 Every `tests/parity/*.reject.input.jsonl` must instead be refused by both implementations: each run fails, writes no
 output, and reports that calibration produced no usable channel (these fixtures are aperture model-contract refusals).
 
@@ -32,6 +36,8 @@ PARITY_DIR = ROOT / "rust/crates/facelink-replay/tests/parity"
 SHARED_INPUTS = ROOT / "kmp-facelink-cbridge/conformance/experimental/inputs"
 RUST_DIR = ROOT / "rust"
 COMPARATOR = ROOT / "tools/facelink_conformance/compare_core_outputs.py"
+LIVE_SMOOTHER_COMPARATOR = ROOT / "tools/facelink_conformance/compare_live_smoother_outputs.py"
+LIVE_SMOOTHER_OUTPUT_SCHEMA = "facelink-live-smoother-output/1"
 REFERENCE_SUFFIX = ".kotlin.jsonl"
 REJECT_SUFFIX = ".reject.input.jsonl"
 REJECT_REASON = "calibration produced no usable channel"
@@ -89,8 +95,20 @@ def build_rust() -> Path:
     return binary
 
 
+def comparator_for(reference: Path) -> Path:
+    """The comparator for the output schema the reference header declares; unreadable files go to the core one."""
+    try:
+        with reference.open(encoding="utf-8") as handle:
+            header = json.loads(handle.readline())
+    except (OSError, UnicodeDecodeError, ValueError):
+        return COMPARATOR
+    is_live = isinstance(header, dict) and header.get("schema_version") == LIVE_SMOOTHER_OUTPUT_SCHEMA
+    return LIVE_SMOOTHER_COMPARATOR if is_live else COMPARATOR
+
+
 def compare(reference: Path, candidate: Path, report: Path) -> tuple[int, str]:
-    result = run([sys.executable, str(COMPARATOR), str(reference), str(candidate), "--report-out", str(report)], ROOT)
+    comparator = comparator_for(reference)
+    result = run([sys.executable, str(comparator), str(reference), str(candidate), "--report-out", str(report)], ROOT)
     return result.returncode, (result.stdout + result.stderr).strip()
 
 

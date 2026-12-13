@@ -1,13 +1,13 @@
 # facelink-rust
 
 Rust parity implementation of the temporal/selection core (design item R04), for coefficient-only input and for
-landmark input with the verified MediaPipe aperture calibration.
+landmark input with the verified MediaPipe aperture calibration, plus ports of the live `SmoothingConfig` smoothers.
 Toolchain is pinned in `rust-toolchain.toml` (1.99.0); there are no third-party crates, and `Cargo.lock` is committed.
 
 | Crate | Role |
 |---|---|
-| `facelink-core` | Pure state machine: 52-channel types, source ordering and latch, image-geometry guard, ESTIMATOR and MEDIAPIPE_APERTURE scalar fitting with the Face Mesh model contract, legacy One-Euro/category filters (f32), timestamp category filter (f64 state), selection, Live Link lowering. No file, network or camera APIs. |
-| `facelink-replay` | JSONL reader/writer (`facelink-observation-replay/1` in, `facelink-observation-output/1` out), strict duplicate-key-rejecting JSON parser, SHA-256, and the `facelink-replay` CLI. |
+| `facelink-core` | Pure state machine: 52-channel types, source ordering and latch, image-geometry guard, ESTIMATOR and MEDIAPIPE_APERTURE scalar fitting with the Face Mesh model contract, legacy One-Euro/category filters (f32), timestamp category filter (f64 state), live EMA and Kalman smoothers (f32), selection, Live Link lowering. No file, network or camera APIs. |
+| `facelink-replay` | JSONL readers/writers (`facelink-observation-replay/1` in, `facelink-observation-output/1` out; `facelink-live-smoother-replay/1` in, `facelink-live-smoother-output/1` out), strict duplicate-key-rejecting JSON parser, SHA-256, and the `facelink-replay` CLI. |
 
 ## CLI
 
@@ -15,6 +15,8 @@ Toolchain is pinned in `rust-toolchain.toml` (1.99.0); there are no third-party 
 facelink-replay [--overwrite] <input.jsonl> <output.jsonl> <40-hex-source-sha>
 ```
 
+The input header's `schema_version` selects the reader: `facelink-live-smoother-replay/1` runs the live-smoother
+contract below, anything else is read as `facelink-observation-replay/1`.
 Exit 0 on success, 1 for rejected input, configuration or output path (nothing is written), 2 for a usage error.
 An output that is the same file as the input is always refused; an existing output is refused unless `--overwrite` is given.
 The result is written to an exclusively created sibling temporary file and then moved into place, so a failed run never truncates an existing report.
@@ -58,10 +60,29 @@ MediaPipe estimator (model SHA-256, mirroring, input size; null means unknown), 
 `scripts/generate_landmark_parity_inputs.py` writes the landmark fixtures; their `.kotlin.jsonl` references still come
 from Kotlin. `*.reject.input.jsonl` fixtures must be refused by both implementations with no output.
 
+`LIVE_SMOOTHER_V1` (`facelink-live-smoother-replay/1`, fixtures `tests/parity/live_*`): one live blend-shape smoother
+on its own, as `SmoothingConfig.createFaceSmoother()` builds it. The header names the config (`EMA`, `ONE_EURO`,
+`CATEGORY_AWARE` or `KALMAN`); each following record is a `frame` (sparse coefficients and timestamp, passed to
+`smooth`) or a `reset`. Output rows repeat each record with the smoothed coefficients. Mirrored from Kotlin operation
+for operation, in f32:
+
+- `ExponentialMovingAverage`: first frame after construction or reset passes through; a channel seen for the first
+  time blends with itself; absent channels keep their state; timestamps are ignored.
+- `KalmanBlendShapeSmoother`: constant-velocity model per channel with one global timestamp; the first frame and any
+  non-advancing timestamp re-seed every present channel (the stored timestamp follows the frame backwards); the
+  look-ahead is output-only and clamped to [0, 1], and the non-predicted output is clamped too.
+- `OneEuroFilter` and `CategoryAwareSmoother`: the legacy filters above.
+- The Kotlin constructor checks (`alpha` in [0, 1], positive noise and cutoffs, non-negative `predictionFrames`,
+  `beta`, `predictionMs`) run on the parsed f32 values, so a value that is positive only before narrowing is refused.
+
+When a tracker resets its smoother (start, stop, tracking loss) is platform policy and is not part of this contract.
+`scripts/generate_live_smoother_parity_inputs.py` writes the live inputs; their `.kotlin.jsonl` references still come
+from Kotlin, and `tools/facelink_conformance/compare_live_smoother_outputs.py` compares them with the same tolerance.
+
 The candidate session's own duplicate/out-of-order check is not implemented: the processor rejects those frames earlier, so it is unreachable.
 The JSON reader also rejects lone surrogate escapes, which is stricter than the Python validator.
 
 ## Not supported
 
 Landmark detection itself (the core only reads landmarks it is given), native camera capture, and any FFI binding (JNI,
-Swift). None of these exist as stubs.
+Swift). None of these exist as stubs. `SmoothingConfig.NeuroPredictive` (placeholder weights) has no port.

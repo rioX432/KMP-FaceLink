@@ -1,111 +1,75 @@
 # Kotlin/Wasm Web Target for Browser-Based Tracking
 
+> **Research status: current** — classified 2026-12-12 (owner: rioX432, #963). Statements below were checked against source at commit 28575e9; documentation CI rejects unsupported outcome phrases in this file. It describes implementation availability only, not measured qualification.
+
 ## Status
 
-**Experimental** — face, hand, and body tracking are implemented via MediaPipe JS interop (`MediaPipeWasmFaceTracker` / `MediaPipeWasmHandTracker` / `MediaPipeWasmBodyTracker`). Remaining gaps: holistic tracking is a no-op stub, smoothing (`SmoothingConfig` filters) is not yet implemented on the Wasm trackers, and depth estimation is not available (Android-only).
+**Experimental.** Face, hand and body tracking are implemented through MediaPipe Tasks Vision JS
+interop (`MediaPipeWasmFaceTracker`, `MediaPipeWasmHandTracker`, `MediaPipeWasmBodyTracker` in
+`kmp-facelink/src/wasmJsMain/kotlin/io/github/kmpfacelink/internal/mediapipe/`). Known gaps in
+source:
 
-## Kotlin/Wasm Maturity (as of Kotlin 2.2.0)
+- Holistic tracking: `HolisticTrackerFactory.wasmJs.kt` returns `NoOpHolisticTracker`.
+- Smoothing: the Wasm face, hand and body trackers keep no smoothing state; `updateSmoothing` and
+  `resetSmoothing` return `TrackerOperationStatus.UNSUPPORTED`.
+- Monocular depth estimation: implemented only under `kmp-facelink/src/androidMain/.../internal/depth/`.
 
-- `wasmJs` target: **Beta** (expected Stable late 2026)
-- Requires `@OptIn(ExperimentalWasmDsl::class)` in build scripts
-- Browser requirement: WebAssembly GC support (Chrome 119+, Firefox 120+, Safari 18.2+)
-- kotlinx.coroutines 1.10.x: wasmJs supported
-- kotlinx.serialization 1.8.x: wasmJs supported
-- Ktor: wasmJs supported for client (not server)
+This repository has no browser accuracy, latency or compatibility qualification results for these
+trackers. Browser and runtime requirements follow the
+[Kotlin/Wasm documentation](https://kotlinlang.org/docs/wasm-overview.html) for the Kotlin version
+pinned in `gradle/libs.versions.toml`.
 
-## What's Done
+## Modules with a `wasmJs` target
 
-### Modules with `wasmJs` target added
-
-| Module | Status | Notes |
+| Module | Source evidence | Notes |
 |---|---|---|
-| `kmp-facelink` | Compiles | Face/hand/body tracking via MediaPipe JS interop; holistic is a no-op stub |
-| `kmp-facelink-avatar` | Compiles | Pure common code, no platform actuals needed |
-| `kmp-facelink-actions` | Compiles | Pure common code, no platform actuals needed |
+| `kmp-facelink` | `wasmJs { browser() }` in `kmp-facelink/build.gradle.kts` | Face/hand/body trackers via MediaPipe JS; holistic is a no-op |
+| `kmp-facelink-avatar` | `wasmJs { browser() }` in `kmp-facelink-avatar/build.gradle.kts` | Common code only |
 
-### wasmJs actual implementations (kmp-facelink core)
+Every other library module declares no `wasmJs` target in its build file, including
+`kmp-facelink-actions`. `kmp-facelink-stream` and `kmp-facelink-vts` are JVM-only.
+
+## wasmJs actual implementations (kmp-facelink core)
 
 - `PlatformContext` — empty class (no browser context needed)
-- `PlatformLock` — no-op (Wasm is single-threaded)
-- `currentThreadId()` — returns `1L` (single-threaded)
-- `FaceLinkLogger` — delegates to `console.warn`/`console.error`/`console.log`
-- `FaceTrackerFactory` — returns `MediaPipeWasmFaceTracker` (real tracking via MediaPipe JS)
-- `HandTrackerFactory` — returns `MediaPipeWasmHandTracker` (real tracking via MediaPipe JS)
-- `BodyTrackerFactory` — returns `MediaPipeWasmBodyTracker` (real tracking via MediaPipe JS)
-- `HolisticTrackerFactory` — returns the `NoOpHolisticTracker` stub (the remaining Wasm no-op)
-- `WebGpuCapability` — detects the available GPU backend (WebGPU / WebGL / none) and WebNN device type
+- `PlatformLock` — no-op (single-threaded)
+- `currentThreadId()` — returns `1L`
+- `FaceLinkLogger` — delegates to the browser console
+- `FaceTrackerFactory`, `HandTrackerFactory`, `BodyTrackerFactory` — return the MediaPipe JS trackers
+- `HolisticTrackerFactory` — returns the `NoOpHolisticTracker` stub
+- `WebGpuCapability` — detects the available GPU backend (WebGPU / WebGL / none) and a WebNN
+  device type, and chooses the MediaPipe delegate from the backend
 
-## Modules NOT Yet Targetable
+## How the trackers run
 
-| Module | Blocker |
-|---|---|
-| `kmp-facelink-voice` | Platform-specific TTS/ASR (Android MediaPlayer, iOS AVSpeechSynthesizer) |
-| `kmp-facelink-llm` | Ktor client works but on-device LLM bindings are platform-native |
-| `kmp-facelink-pipeline` | Depends on voice + LLM |
-| `kmp-facelink-networking` | UDP sockets not available in browser; would need WebSocket fallback |
-| `kmp-facelink-vmc` | UDP-based protocol; same networking blocker |
-| `kmp-facelink-ifm` | UDP-based protocol |
-| `kmp-facelink-stream` | Ktor server (CIO engine) does not support wasmJs |
-| `kmp-facelink-vts` | WebSocket client works but needs testing |
+1. `js()` inline functions in `*BridgeDetection.kt` and `*BridgeInitializer.kt` form a thin bridge
+   to the MediaPipe Tasks Vision JS API; `MediaPipeBridge.kt` declares the opaque JS handle types.
+2. The browser camera is acquired with `navigator.mediaDevices.getUserMedia()`.
+3. Each frame is processed with `detectForVideo()` after `awaitAnimationFrame()`, which wraps
+   `window.requestAnimationFrame` (`JsCoroutineUtils.kt`).
+4. Results are mapped to the common data types by `WasmResultMapper`, `WasmHandResultMapper` and
+   `WasmBodyResultMapper` and emitted through Kotlin Flow.
 
-## Roadmap: Full Browser-Based Tracking
+**Host page requirement:** the page must set `globalThis.__faceLinkVision` to the loaded
+`@mediapipe/tasks-vision` module before a tracker starts (documented on each tracker class).
 
-### Phase 1: MediaPipe JS Interop (Done)
-
-Replaced no-op face tracker with `MediaPipeWasmFaceTracker`:
-
-1. Uses `js()` inline functions as a thin bridge to MediaPipe Tasks Vision JS API
-2. Accesses browser camera via `navigator.mediaDevices.getUserMedia()`
-3. Processes video frames through `FaceLandmarker.detectForVideo()` on `requestAnimationFrame`
-4. Maps JS results to `FaceTrackingData` (blend shapes, landmarks, head transform) via `WasmResultMapper`
-5. Emits results through Kotlin Flow
-
-**Host page requirement:** Must set `globalThis.__faceLinkVision` to the loaded `@mediapipe/tasks-vision` module before starting the tracker.
-
-### Phase 2: Hand & Body Tracking (Done)
-
-- `MediaPipeWasmHandTracker` — MediaPipe Hand Landmarker JS for hand tracking
-- `MediaPipeWasmBodyTracker` — MediaPipe Pose Landmarker JS for body tracking
-- Same pattern (and same `globalThis.__faceLinkVision` host-page requirement) as face tracking
-- Not yet ported: smoothing (`SmoothingConfig` filters) and the holistic tracker
-
-### Phase 3: Protocol Modules
-
-- `kmp-facelink-vts`: WebSocket-based, most feasible for web
-- `kmp-facelink-stream`: Replace Ktor server with browser-side WebSocket client connecting to a remote server
-- VMC/iFM: Not feasible in browser (UDP not available); consider WebSocket bridge
-
-### Phase 4: Voice & LLM
-
-- Web Speech API for TTS/ASR
-- WebLLM or cloud API for LLM inference
-- Web Audio API for lip sync analysis
-
-## Browser Compatibility
-
-| Browser | WebAssembly GC | Status |
-|---|---|---|
-| Chrome 119+ | Yes | Supported |
-| Firefox 120+ | Yes | Supported |
-| Safari 18.2+ | Yes | Supported |
-| Edge 119+ | Yes | Supported (Chromium-based) |
-
-## Build Commands
+## Build commands
 
 ```bash
-# Compile wasmJs targets
 ./gradlew :kmp-facelink:compileKotlinWasmJs
 ./gradlew :kmp-facelink-avatar:compileKotlinWasmJs
-./gradlew :kmp-facelink-actions:compileKotlinWasmJs
-
-# Run wasmJs tests in browser
 ./gradlew :kmp-facelink-avatar:wasmJsBrowserTest
-./gradlew :kmp-facelink-actions:wasmJsBrowserTest
 ```
+
+## Unscheduled ideas (not a roadmap commitment)
+
+The original research listed further browser work: a WebSocket-based path for VTube Studio and
+the tracking stream, a WebSocket bridge for UDP-only protocols, and Web Speech/Web Audio/LLM
+integrations. None of these is implemented or scheduled; tracking-scope decisions are recorded in
+[the tracking-only migration inventory](../migration/tracking-only.md).
 
 ## References
 
 - [Kotlin/Wasm documentation](https://kotlinlang.org/docs/wasm-overview.html)
-- [MediaPipe JS Solutions](https://ai.google.dev/edge/mediapipe/solutions/guide#web)
-- [WebAssembly GC proposal](https://github.com/nicolo-ribaudo/tc39-proposal-wasm-gc)
-- [Kotlin/Wasm interop with JS](https://kotlinlang.org/docs/wasm-js-interop.html)
+- [Kotlin/Wasm interop with JavaScript](https://kotlinlang.org/docs/wasm-js-interop.html)
+- [MediaPipe solutions guide (Web)](https://ai.google.dev/edge/mediapipe/solutions/guide#web)

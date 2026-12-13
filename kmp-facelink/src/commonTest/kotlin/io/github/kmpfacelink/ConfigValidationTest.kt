@@ -1,5 +1,6 @@
 package io.github.kmpfacelink
 
+import io.github.kmpfacelink.model.BlendShape
 import io.github.kmpfacelink.model.Body3DConfig
 import io.github.kmpfacelink.model.BodyTrackerConfig
 import io.github.kmpfacelink.model.DetectionConfig
@@ -9,9 +10,15 @@ import io.github.kmpfacelink.model.PerformanceConfig
 import io.github.kmpfacelink.model.PowerConfig
 import io.github.kmpfacelink.model.SmoothingConfig
 import io.github.kmpfacelink.model.ThermalPolicy
+import io.github.kmpfacelink.util.NeuroPredictorSmoother
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+
+private const val NEURO_STEADY_VALUE = 0.4f
+private const val NEURO_FRAME_MS = 33L
+private const val NEURO_TOLERANCE = 1e-4f
 
 /**
  * Tests for config validation boundary values.
@@ -226,6 +233,26 @@ class ConfigValidationTest {
         assertTrue(
             np.windowSize == SmoothingConfig.NeuroPredictive.MIN_NEURO_WINDOW_SIZE,
         )
+    }
+
+    @Test
+    fun neuroPredictiveRejectsWindowSizeAboveHiddenLayerWidth() {
+        assertFailsWith<IllegalArgumentException> {
+            SmoothingConfig.NeuroPredictive(windowSize = SmoothingConfig.NeuroPredictive.MAX_NEURO_WINDOW_SIZE + 1)
+        }
+    }
+
+    @Test
+    fun neuroPredictiveMaximumWindowSizeBuildsWorkingSmoother() {
+        val config = SmoothingConfig.NeuroPredictive(windowSize = SmoothingConfig.NeuroPredictive.MAX_NEURO_WINDOW_SIZE)
+        val smoother = NeuroPredictorSmoother(windowSize = config.windowSize)
+
+        var output = emptyMap<BlendShape, Float>()
+        repeat(config.windowSize + 2) { frame ->
+            output = smoother.smooth(mapOf(BlendShape.JAW_OPEN to NEURO_STEADY_VALUE), frame * NEURO_FRAME_MS)
+        }
+
+        assertEquals(NEURO_STEADY_VALUE, output.getValue(BlendShape.JAW_OPEN), NEURO_TOLERANCE)
     }
 
     // -- BodyTrackerConfig.maxBodies boundaries --

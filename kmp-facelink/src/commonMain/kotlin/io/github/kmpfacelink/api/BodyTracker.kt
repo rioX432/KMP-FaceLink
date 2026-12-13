@@ -40,6 +40,13 @@ public interface BodyTracker : Releasable {
      *         }
      *     }
      * ```
+     *
+     * **Delivery (Android and iOS camera trackers):** this is a bounded *latest-observation* live stream,
+     * not a lossless capture stream. Emission never waits for collectors: a collector slower than the
+     * camera skips intermediate values and receives the newest one. A new collector first receives the
+     * latest value of the current session; that replayed value is cleared when tracking starts and when
+     * it stops, so a previous session's value is never replayed as current. Recording or analysis that
+     * must see every processed frame needs its own persistence and backpressure contract.
      */
     public val trackingData: Flow<BodyTrackingData>
 

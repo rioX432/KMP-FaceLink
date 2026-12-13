@@ -162,6 +162,8 @@ internal class MediaPipeFaceTracker(
             // MediaPipe model loading and CameraX binding can throw various RuntimeException
             // subclasses; catch broadly to set error state before rethrowing
             FaceLinkLogger.e(TAG, "Failed to start face tracking", e)
+            // Do not leave a shared-session consumer registered for a tracker that failed to start.
+            cameraPipeline.terminateOutstandingFrames()
             setError(e.message ?: e.toString())
             throw e
         }
@@ -197,10 +199,12 @@ internal class MediaPipeFaceTracker(
         true
     }
 
+    /** Stops tracking. A no-op on a released tracker, so a stop racing release cannot leave it STOPPED. */
     override suspend fun stop() {
         stopQualityPolicyCollection()
         var landmarkerToClose: FaceLandmarker? = null
         pipelineLock.withLock {
+            if (isReleased()) return
             mutableState.value = TrackingState.STOPPED
             landmarkerToClose = faceLandmarker
             faceLandmarker = null
@@ -225,16 +229,22 @@ internal class MediaPipeFaceTracker(
             delay(config.performanceConfig.stopDrainDelayMs)
             landmarkerToClose.close()
         }
+        // The landmarker is closed: drop frames whose callbacks never arrived without reusing their bitmaps.
+        cameraPipeline.terminateOutstandingFrames()
         pipelineLock.withLock {
             submittedFrameContexts.clear()
             currentEpoch = null
         }
+        resetLiveObservations()
     }
 
+    /** Idempotent: a second call does nothing. A later start fails with a clear error. */
     override fun release() {
+        if (pipelineLock.withLock { isReleased() }) return
         stopQualityPolicyCollection()
         var landmarkerToClose: FaceLandmarker? = null
         pipelineLock.withLock {
+            if (isReleased()) return
             released.store(1)
             mutableState.value = TrackingState.RELEASED
             landmarkerToClose = faceLandmarker
@@ -257,6 +267,7 @@ internal class MediaPipeFaceTracker(
             // Best-effort shutdown — safe to ignore
         }
         landmarkerToClose?.close()
+        cameraPipeline.terminateOutstandingFrames()
     }
 
     override fun resetCalibration(): TrackerOperationStatus {

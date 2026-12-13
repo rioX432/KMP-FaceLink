@@ -116,16 +116,23 @@ internal abstract class BaseMediaPipeTracker<T>(
             startCamera()
             pipelineLock.withLock { transitionToTracking() }
         } catch (e: kotlinx.coroutines.CancellationException) {
+            // startCamera() suspends (CameraX binding). Undo the partial start (landmarker, camera, shared-session
+            // consumer) so the tracker leaves STARTING and a later start() on this instance proceeds.
+            abandonCancelledStart { performStop() }
             throw e
         } catch (e: Exception) {
             FaceLinkLogger.e(tag, "Failed to start tracking", e)
+            // Do not leave a shared-session consumer registered for a tracker that failed to start.
+            cameraPipeline.terminateOutstandingFrames()
             setError(e.message ?: e.toString())
             throw e
         }
     }
 
+    /** Stops tracking. A no-op on a released tracker, so a stop racing release cannot leave it STOPPED. */
     internal suspend fun performStop() {
         pipelineLock.withLock {
+            if (isReleased()) return
             mutableState.value = TrackingState.STOPPED
             cameraManager?.unbindAll()
         }
@@ -148,13 +155,19 @@ internal abstract class BaseMediaPipeTracker<T>(
         pipelineLock.withLock {
             closeLandmarker()
         }
+        // The landmarker is closed: drop frames whose callbacks never arrived without reusing their bitmaps.
+        cameraPipeline.terminateOutstandingFrames()
+        resetLiveObservations()
     }
 
+    /** Releases the tracker. Idempotent: a second call does nothing. A later start fails with a clear error. */
     internal fun performRelease() {
         pipelineLock.withLock {
+            if (isReleased()) return
             released.store(1)
             cameraManager?.unbindAll()
             closeLandmarker()
+            cameraPipeline.terminateOutstandingFrames()
             imageConverter.release()
             thermalMonitor.release()
             performExtraRelease()

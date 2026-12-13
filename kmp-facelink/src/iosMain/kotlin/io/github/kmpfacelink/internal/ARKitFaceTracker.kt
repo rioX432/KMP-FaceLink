@@ -204,6 +204,7 @@ internal class ARKitFaceTracker(
             resetInterpolationLocked()
             mutableState.value = TrackingState.STOPPED
         }
+        resetLiveObservations()
     }
 
     override fun release() {

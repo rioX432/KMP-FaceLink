@@ -165,9 +165,10 @@ internal class MediaPipeBodyTracker(
         result: PoseLandmarkerResult,
         @Suppress("UNUSED_PARAMETER") input: com.google.mediapipe.framework.image.MPImage,
     ) {
-        cameraPipeline.returnBitmapAfterResult(result.timestampMs())
-
         val timestampMs = result.timestampMs()
+        cameraPipeline.returnBitmapAfterResult(timestampMs)
+        // Drop late results from a previous session so a restart never emits stale bodies.
+        if (!cameraPipeline.isCurrentSessionResult(timestampMs)) return
 
         if (result.landmarks().isEmpty()) {
             mutableTrackingData.tryEmit(BodyTrackingData.notTracking(timestampMs))

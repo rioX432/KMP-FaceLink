@@ -64,8 +64,8 @@ blink, wink, speech, held expression, neutral drift) are reported separately, wi
 The generator's estimator model (per-side rest offset, gain and curvature) favors arms that correct offset and gain
 by construction, so a pass would only show that the plumbing works on this generator. On the current generator no
 arm passes the predeclared rule: every committed arm loses to the baseline for at least one person in the held
-expression stratum, and the neutral ceiling catches a held jaw only when the estimator reports it at or above the
-ceiling. No default is promoted.
+expression stratum. The held-expression gate is the pre-registered check below: the ceiling plus, for
+neutral+activation arms, a ratio to the person's own activation. No default is promoted.
 
 ## Pre-registered held-expression check
 
@@ -129,6 +129,34 @@ ordinary rest. Misses near the threshold are therefore expected and will be repo
 - **PASS** if and only if, on the fresh seed: zero misses among held cases of neutral+activation arms with activation
   takes (P30s, P90s), and zero wrongly refused honest cases in any arm or protocol. Otherwise **FAIL**. Neutral-only
   held cases that the ceiling does not catch are reported as `NOT_DETECTABLE` counts and are not a pass.
+
+### Result (reported as it came out; nothing tuned afterwards)
+
+Both runs at source revision `dc1ea35` (the commit that added the panel, before this result was written), with
+`./gradlew :kmp-facelink:personalProfileReplay -PpersonalProfileReplaySeed=<seed>`. The fresh seed was run once.
+
+| Seed | Held misses, neutral+activation P30s/P90s | Honest refused as held (all arms) | Verdict |
+|---|---|---|---|
+| 1042 before this check (ceiling only) | 24 of 48 held-jaw cases unrefused (all arms; panel did not exist) | 0 jaw (only jaw was reported) | not pre-registered |
+| 1042 (exploratory seed, threshold chosen on it) | 42 of 258 | 0 of 2010 | **FAIL** |
+| **970690 (fresh, confirmation)** | **30 of 258** | **0 of 2010** | **FAIL** |
+
+- Existing held-neutral cohort (jaw 0.6): all 24 neutral+activation P30s/P90s cases refused on both seeds (the
+  ceiling alone left 12 of them). Neutral-only arms: 12 of 24 refused by the ceiling, the other 12 reported
+  `NOT_DETECTABLE`. P1s activation arms make no profile (as before).
+- Every miss is a held truth below 0.5, and misses come per person (both protocols, all three activation arms).
+  Seed 970690: both eyes 0.4 (6 left, 12 right), left eye 0.45 (6), jaw 0.3 (6); every smile, cheek-puff and
+  held-0.6/0.7/0.75 case was caught. Seed 1042: jaw 0.3 (12), both smiles 0.35 (6 + 6), left smile 0.45 (6), cheek
+  puff 0.4 (12); every eye case was caught.
+- No honest channel was refused as held on either seed, so the threshold did not cost any honest profile here.
+- Neutral-only arms caught only what the ceiling catches; every other held case there is counted as
+  `NOT_DETECTABLE`, as pre-registered.
+
+Reading: the person-relative ratio catches every held expression of 0.6 and above in this generator, and some below
+0.5, but a held truth below 0.5 with strong estimator curvature produces a neutral/activation ratio that overlaps
+honest rest. The pre-registered PASS criterion is not met on the fresh seed. Report SHA-256 (rendered file):
+seed 1042 `85d87a40…ac973`, seed 970690 `3e0c5c68…48951`; generator configuration SHA-256 seed 1042
+`e18a652b…5d54a`, seed 970690 `28e5ff71…65833`.
 
 ## Evidence gates not met here
 

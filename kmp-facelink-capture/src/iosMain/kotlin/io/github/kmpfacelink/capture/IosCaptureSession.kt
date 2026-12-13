@@ -144,7 +144,7 @@ public class IosCaptureSession(
         CalibrationSessionIndex(calibrationDayIndex, calibrationSessionIndex)
     }
     private val store = IosCaptureStore(
-        rootDirectory,
+        calibrationSession?.let { joinCapturePath(rootDirectory, it.captureRootName) } ?: rootDirectory,
         studyProtocol.id,
         studyProtocol.storageProfile,
     )

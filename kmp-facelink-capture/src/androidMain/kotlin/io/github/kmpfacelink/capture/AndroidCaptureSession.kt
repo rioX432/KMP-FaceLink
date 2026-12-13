@@ -103,12 +103,12 @@ public class AndroidCaptureSession(
             studyProtocol.id,
             studyProtocol.storageProfile,
             requiredStudyRunId,
-            rootDirectoryName = if (participantQualificationEvidence == null) {
-                "capture"
-            } else {
-                PARTICIPANT_QUALIFICATION_CAPTURE_ROOT
+            rootDirectoryName = when {
+                participantQualificationEvidence != null -> PARTICIPANT_QUALIFICATION_CAPTURE_ROOT
+                calibrationSession != null -> calibrationSession.captureRootName
+                else -> "capture"
             },
-            refuseActiveRunRotation = participantQualificationEvidence != null,
+            refuseActiveRunRotation = participantQualificationEvidence != null || calibrationSession != null,
         )
         try {
             landmarker = StudyLandmarker(context, modelAssetPath)

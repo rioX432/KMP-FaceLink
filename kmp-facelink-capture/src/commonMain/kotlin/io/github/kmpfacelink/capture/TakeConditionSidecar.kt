@@ -46,6 +46,13 @@ internal data class CalibrationSessionIndex(
         require(dayIndex >= 1) { "calibration day index is 1-based" }
         require(sessionIndex >= 1) { "calibration session index is 1-based" }
     }
+
+    /**
+     * Capture root of this day and session. Each repetition gets its own root, so it is its own
+     * study run with all 11 slots open, it resumes in place after an interruption, and opening it
+     * never rotates the active run of another protocol's root.
+     */
+    val captureRootName: String get() = "capture-calibration-d$dayIndex-s$sessionIndex"
 }
 
 /** Count, minimum, upper median and maximum of a scalar; the statistics are null without samples. */

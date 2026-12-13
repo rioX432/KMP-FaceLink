@@ -60,6 +60,18 @@ class TakeConditionSidecarTest {
     }
 
     @Test
+    fun everyCalibrationDayAndSessionHasItsOwnValidCaptureRoot() {
+        val rootName = Regex("[a-z0-9][a-z0-9-]{0,63}")
+        val roots = listOf(1 to 1, 1 to 2, 2 to 1, Int.MAX_VALUE to Int.MAX_VALUE).map { (day, session) ->
+            CalibrationSessionIndex(day, session).captureRootName
+        }
+
+        assertEquals("capture-calibration-d1-s2", roots[1])
+        assertEquals(roots.size, roots.toSet().size)
+        assertTrue(roots.all { rootName.matches(it) && it != "capture" })
+    }
+
+    @Test
     fun lumaSummaryIgnoresNonFiniteValuesAndKeepsEmptyAsNull() {
         val summary = ScalarSummary.of(listOf(90f, Float.NaN, 110f, 100f, Float.POSITIVE_INFINITY))
         val empty = ScalarSummary.of(emptyList())

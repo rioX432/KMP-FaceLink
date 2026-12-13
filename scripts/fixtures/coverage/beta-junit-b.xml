@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.example.beta.ModelTest" tests="3" skipped="2" failures="0" errors="0" timestamp="2026-12-12T00:00:00" hostname="ci" time="0.05">
+  <properties/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

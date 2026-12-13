@@ -1,0 +1,25 @@
+{
+  "maven_modules": [
+    "kmp-facelink",
+    "kmp-facelink-avatar"
+  ],
+  "schema": "kmp-facelink.release-manifest",
+  "schema_version": 1,
+  "source_sha": "1111111111111111111111111111111111111111",
+  "tag": "v0.3.202612120000",
+  "version": "0.3.202612120000",
+  "xcframeworks": [
+    {
+      "file": "KMPFaceLink.xcframework.zip",
+      "name": "KMPFaceLink",
+      "sha256": "8a7f33ec272dc8e5435ce7182782f44ee34f32a807482038264de7a11b6b3246",
+      "size": 36
+    },
+    {
+      "file": "KMPFaceLinkAvatar.xcframework.zip",
+      "name": "KMPFaceLinkAvatar",
+      "sha256": "438575833eed1536b02b70920d7c4438bd5825a85d5fc61367a1b26101379815",
+      "size": 42
+    }
+  ]
+}

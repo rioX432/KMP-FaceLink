@@ -1,0 +1,29 @@
+{
+  "_comment": "Trimmed GET /repos/{repo}/compare/{sha}...master response where master is ahead only by the publish workflow's Package.swift commit.",
+  "status": "ahead",
+  "ahead_by": 1,
+  "behind_by": 0,
+  "total_commits": 1,
+  "base_commit": {
+    "sha": "c6c72e1b400a626b29295321b7670c9c7f1a5c8f"
+  },
+  "commits": [
+    {
+      "sha": "28575e947ab85809a1d12000942f9d5899f9b96e",
+      "commit": {
+        "message": "Update Package.swift for v0.3.202612120831 [skip ci]"
+      },
+      "parents": [
+        {
+          "sha": "c6c72e1b400a626b29295321b7670c9c7f1a5c8f"
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "filename": "Package.swift",
+      "status": "modified"
+    }
+  ]
+}

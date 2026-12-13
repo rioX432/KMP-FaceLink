@@ -1,0 +1,38 @@
+{
+  "_comment": "Trimmed GET /repos/{repo}/actions/workflows/ci.yml/runs?head_sha=... response for a push run that was re-run once (attempt 2). The pull_request run is synthetic.",
+  "total_count": 2,
+  "workflow_runs": [
+    {
+      "id": 47083000001,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "event": "pull_request",
+      "head_branch": "feature/example",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "run_number": 823,
+      "check_suite_id": 127336400001,
+      "created_at": "2026-12-03T10:14:04Z",
+      "updated_at": "2026-12-03T11:57:31Z",
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083000001"
+    },
+    {
+      "id": 47083979363,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "event": "push",
+      "head_branch": "master",
+      "head_sha": "36fa2bb341438d8b85ac69ceb15294fcb0b74b0c",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 2,
+      "run_number": 824,
+      "check_suite_id": 127336495832,
+      "created_at": "2026-12-03T10:14:04Z",
+      "updated_at": "2026-12-03T11:57:31Z",
+      "html_url": "https://github.com/rioX432/KMP-FaceLink/actions/runs/47083979363"
+    }
+  ]
+}

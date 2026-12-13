@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<report name="truncated">
+  <package name="io/example/truncated">
+    <counter type="LINE" missed="1" covered="1"/>

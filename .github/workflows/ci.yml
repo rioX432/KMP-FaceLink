@@ -25,13 +25,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # Dependency-free tests for the coverage summary, release gate, release manifest and qualification report.
+      # Dependency-free tests for the coverage summary, release gate, release manifest,
+      # release-tag version resolution and qualification report.
       - name: Release and coverage tooling tests
         run: >-
           python3 -m unittest
           scripts/test_summarize_coverage.py
           scripts/test_release_gate.py
           scripts/test_release_manifest.py
+          scripts/test_release_tag.py
           scripts/test_qualification_report.py
 
       - uses: actions/setup-java@v5
@@ -91,6 +93,12 @@ jobs:
           tools.facelink_conformance.tests.test_replay_contract
           tools.facelink_conformance.tests.test_compare_core_outputs
           tools.facelink_conformance.tests.test_event_metrics
+          tools.facelink_conformance.tests.test_live_smoother_contract
+          tools.facelink_conformance.tests.test_compare_live_smoother_outputs
+          tools.facelink_conformance.tests.test_compare_face_tracking_snapshots
+          tools.facelink_evaluation.tests.test_protocol
+          tools.facelink_evaluation.tests.test_cluster_bootstrap
+          tools.facelink_evaluation.tests.test_evaluate_events
 
       # Fresh Kotlin and Rust outputs from this commit, compared with each other and with the committed references.
       - name: Kotlin/Rust replay parity at this commit

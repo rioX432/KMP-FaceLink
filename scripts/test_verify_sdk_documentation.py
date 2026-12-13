@@ -162,5 +162,106 @@ class DocumentationContractTest(unittest.TestCase):
         self.assertTrue(any("publish-github-packages.yml" in item for item in self.check(documents)))
 
 
+    def test_stale_wasm_actions_target_fails(self):
+        documents = valid_documents()
+        documents["docs/research/kotlin-wasm-web-target.md"] = (
+            "./gradlew :kmp-facelink-actions:compileKotlinWasmJs"
+        )
+        self.assertTrue(any("compileKotlinWasmJs" in item for item in self.check(documents)))
+
+
+CURRENT_HEADER = (
+    "> **Research status: current** — classified 2026-12-12 (owner: rioX432, #963). Checked."
+)
+HISTORICAL_HEADER = (
+    "> **Research status: historical** — classified 2026-12-12 (owner: rioX432, #963). Provenance."
+)
+
+
+def valid_research() -> dict[str, str]:
+    research = {
+        path: f"# Current note\n\n{CURRENT_HEADER}\n\nThe tracker is experimental.\n"
+        for path in MODULE.CURRENT_RESEARCH_DOCUMENTS
+    }
+    research["docs/research/old-study.md"] = (
+        f"# Old study\n\n{HISTORICAL_HEADER}\n\nThis backend was production-ready in 2026.\n"
+    )
+    return research
+
+
+class ResearchClassificationTest(unittest.TestCase):
+    def test_classified_research_passes(self):
+        self.assertEqual([], MODULE.research_violations(valid_research()))
+
+    def test_historical_document_may_quote_guarantee_language(self):
+        research = valid_research()
+        research["docs/research/old-study.md"] += "Delivery is guaranteed.\n"
+        self.assertEqual([], MODULE.research_violations(research))
+
+    def test_missing_header_fails(self):
+        research = valid_research()
+        research["docs/research/old-study.md"] = "# Old study\n\nStatus: research complete\n"
+        self.assertTrue(
+            any("old-study.md: the first line after the title" in item
+                for item in MODULE.research_violations(research))
+        )
+
+    def test_header_must_be_first_line_after_title(self):
+        research = valid_research()
+        research["docs/research/old-study.md"] = (
+            f"# Old study\n\n**Issue:** #1\n\n{HISTORICAL_HEADER}\n"
+        )
+        self.assertTrue(any("old-study.md" in item for item in MODULE.research_violations(research)))
+
+    def test_malformed_date_fails(self):
+        research = valid_research()
+        research["docs/research/old-study.md"] = research["docs/research/old-study.md"].replace(
+            "2026-12-12", "December 2026"
+        )
+        self.assertTrue(any("old-study.md" in item for item in MODULE.research_violations(research)))
+
+    def test_unknown_status_fails(self):
+        research = valid_research()
+        research["docs/research/old-study.md"] = research["docs/research/old-study.md"].replace(
+            "historical", "draft"
+        )
+        self.assertTrue(any("old-study.md" in item for item in MODULE.research_violations(research)))
+
+    def test_guarantee_language_in_current_document_fails(self):
+        for phrase in ("Guaranteed 60 fps", "production\nready", "is always accurate", "first-ever"):
+            with self.subTest(phrase=phrase):
+                research = valid_research()
+                path = MODULE.CURRENT_RESEARCH_DOCUMENTS[0]
+                research[path] += f"{phrase}\n"
+                self.assertTrue(
+                    any("guarantee language" in item for item in MODULE.research_violations(research))
+                )
+
+    def test_longer_word_is_not_a_guarantee_phrase(self):
+        research = valid_research()
+        research[MODULE.CURRENT_RESEARCH_DOCUMENTS[0]] += "The first-everyday check passes.\n"
+        self.assertEqual([], MODULE.research_violations(research))
+
+    def test_unlisted_promotion_to_current_fails(self):
+        research = valid_research()
+        research["docs/research/old-study.md"] = research["docs/research/old-study.md"].replace(
+            "Research status: historical", "Research status: current"
+        ).replace("production-ready", "experimental")
+        self.assertTrue(
+            any("not in CURRENT_RESEARCH_DOCUMENTS" in item for item in MODULE.research_violations(research))
+        )
+
+    def test_listed_current_document_demoted_fails(self):
+        research = valid_research()
+        path = MODULE.CURRENT_RESEARCH_DOCUMENTS[0]
+        research[path] = research[path].replace("Research status: current", "Research status: historical")
+        self.assertTrue(
+            any("not classified current" in item for item in MODULE.research_violations(research))
+        )
+
+    def test_empty_research_directory_fails(self):
+        self.assertTrue(MODULE.research_violations({}))
+
+
 if __name__ == "__main__":
     unittest.main()

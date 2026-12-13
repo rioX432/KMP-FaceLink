@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Release gate: allow publication only for an exact commit whose CI checks all succeeded.
 
-The gate answers one question for one 40-character commit SHA: did the CI workflow's push run on
-the release branch finish with every required job concluding `success`, and is that SHA still the
-release branch head? Anything else fails closed: a missing run or job, a failed, skipped,
-cancelled, neutral, timed_out or otherwise non-success conclusion, a run that never finishes
-within the wait budget, or a branch head that moved on to other source.
+The gate answers one question for one 40-character commit SHA: is that SHA on the release
+branch's history, and did the CI workflow's push run on the release branch finish with every
+required job concluding `success` for it? Anything else fails closed: a commit that is not on the
+branch, a release-request tag that no longer points at the SHA, a missing run or job, a failed,
+skipped, cancelled, neutral, timed_out or otherwise non-success conclusion, or a run that never
+finishes within the wait budget.
 
 Inputs come from the GitHub REST API:
+  * GET /repos/{repo}/git/ref/tags/{tag} (+ git/tags/{sha} for annotated tags)   (tag target)
+  * GET /repos/{repo}/commits/{sha}   (is the SHA a Package.swift release-metadata commit?)
   * GET /repos/{repo}/actions/workflows/{workflow}/runs?head_sha=...   (workflow runs)
   * GET /repos/{repo}/check-suites/{check_suite_id}/check-runs?filter=all   (check runs)
-  * GET /repos/{repo}/compare/{sha}...{branch}   (is the SHA still the branch head?)
+  * GET /repos/{repo}/compare/{sha}...{branch}   (is the SHA on the branch history?)
 
 Binding rules:
   * Only `push` runs of the CI workflow file on the release branch count. A `pull_request` run can
@@ -19,8 +22,15 @@ Binding rules:
     suite, so for each job name only the newest check run (highest id) counts and older attempts
     are reported as superseded.
   * Required job names are read from the CI workflow file at the gated commit.
-  * The branch may be ahead of the SHA only by release-metadata commits that change nothing but
-    Package.swift (the publish workflow's own `Update Package.swift for v... [skip ci]` commits).
+  * The workflow ref must be the release branch or a release-request tag
+    (`refs/tags/release/vX.Y.Z`); a tag must still point at the gated SHA.
+  * The branch may be ahead of the SHA by any commits: a release-request tag names an explicit,
+    possibly older, commit. A commit behind or diverged from the branch fails.
+  * A release-metadata commit (the publish workflow's own `Update Package.swift for v... [skip ci]`
+    commit: one parent, Package.swift only) never gets a CI run, so its CI result is taken from
+    its parent, following at most METADATA_CHAIN_LIMIT such commits. Its source is identical.
+  * A commit that is behind the branch head and has no CI push run never gets one (push runs
+    are created for the pushed tip commit only), so it fails at once instead of waiting.
 """
 
 from __future__ import annotations
@@ -38,6 +48,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from release_tag import is_release_tag_ref
+
 PASS = "pass"
 FAIL = "fail"
 PENDING = "pending"
@@ -45,11 +57,11 @@ PENDING = "pending"
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 METADATA_FILES = frozenset({"Package.swift"})
 METADATA_MESSAGE = re.compile(r"^Update Package\.swift for v\S+ \[skip ci\]")
+METADATA_CHAIN_LIMIT = 5
 DEFAULT_WORKFLOW = ".github/workflows/ci.yml"
 DEFAULT_BRANCH = "master"
 DEFAULT_API_URL = "https://api.github.com"
 PAGE_SIZE = 100
-MAX_LISTED_FILES = 10
 FATAL_HTTP_STATUSES = frozenset({401, 403, 404, 422})
 
 _JOB_ID = re.compile(r"^  ([A-Za-z0-9_-]+):\s*(#.*)?$")
@@ -155,32 +167,51 @@ def select_run(runs_payload: dict, sha: str, branch: str, workflow_path: str) ->
     return candidates[-1], notes
 
 
-def head_reasons(compare_payload: dict, sha: str, branch: str) -> tuple[list[str], list[str]]:
-    """Return (failure reasons, notes) for whether `sha` is still the source head of `branch`."""
+def ancestry_reasons(compare_payload: dict, sha: str, branch: str) -> tuple[list[str], list[str]]:
+    """Return (failure reasons, notes) for whether `sha` is on the history of `branch`."""
     base = compare_payload.get("base_commit", {}).get("sha")
     if base != sha:
         return [f"compare base {base} does not match {sha}"], []
     status = compare_payload.get("status")
     if status == "identical":
         return [], []
-    if status != "ahead":
-        return [f"{sha} is not on the current {branch} history (compare status: {status})"], []
-    commits = compare_payload.get("commits", [])
-    if compare_payload.get("ahead_by") != len(commits) or not commits:
-        return [f"{branch} moved past {sha}; the commit list is incomplete"], []
-    files = {entry.get("filename") for entry in compare_payload.get("files", [])}
-    foreign = [
-        commit["sha"]
-        for commit in commits
-        if not METADATA_MESSAGE.match(commit.get("commit", {}).get("message", ""))
-    ]
-    if foreign or not files or not files <= METADATA_FILES:
-        listed = sorted(f for f in files if f)
-        changed = ", ".join(listed[:MAX_LISTED_FILES]) or "none listed"
-        if len(listed) > MAX_LISTED_FILES:
-            changed += f", +{len(listed) - MAX_LISTED_FILES} more"
-        return [f"{branch} moved past {sha} with source changes (files: {changed})"], []
-    return [], [f"{branch} is ahead of {sha} only by {len(commits)} Package.swift metadata commit(s)"]
+    if status == "ahead":
+        return [], [f"{branch} is {compare_payload.get('ahead_by')} commit(s) ahead of {sha}"]
+    return [f"{sha} is not on the current {branch} history (compare status: {status})"], []
+
+
+def is_metadata_commit(commit_payload: dict) -> bool:
+    """True for the publish workflow's own Package.swift-only commit with a single parent."""
+    message = commit_payload.get("commit", {}).get("message", "")
+    parents = commit_payload.get("parents", [])
+    files = {entry.get("filename") for entry in commit_payload.get("files", [])}
+    return bool(METADATA_MESSAGE.match(message)) and len(parents) == 1 and bool(files) and files <= METADATA_FILES
+
+
+def resolve_ci_sha(get_commit: Callable[[str], dict], sha: str) -> tuple[str, list[str]]:
+    """Return the commit whose CI result stands for `sha`, skipping release-metadata commits."""
+    current, notes = sha, []
+    for _ in range(METADATA_CHAIN_LIMIT + 1):
+        payload = get_commit(current)
+        if payload.get("sha") != current:
+            raise GateError(f"commit lookup for {current} returned {payload.get('sha')}")
+        if not is_metadata_commit(payload):
+            return current, notes
+        parent = payload["parents"][0]["sha"]
+        notes.append(f"{current} is a Package.swift release-metadata commit; using CI of its parent {parent}")
+        current = parent
+    raise GateError(f"more than {METADATA_CHAIN_LIMIT} consecutive release-metadata commits above {sha}")
+
+
+def ref_reasons(ref: str | None, branch: str, sha: str, ref_sha: str | None) -> list[str]:
+    """The workflow must run for the release branch or a release-request tag pointing at `sha`."""
+    if ref is None or ref == f"refs/heads/{branch}":
+        return []
+    if not is_release_tag_ref(ref):
+        return [f"workflow ref {ref} is neither refs/heads/{branch} nor a release-request tag"]
+    if ref_sha != sha:
+        return [f"{ref} points at {ref_sha}, not at the gated commit {sha}"]
+    return []
 
 
 def decide(
@@ -191,20 +222,36 @@ def decide(
     compare_payload: dict,
     branch: str = DEFAULT_BRANCH,
     ref: str | None = None,
+    ci_sha: str | None = None,
+    ref_sha: str | None = None,
 ) -> Decision:
-    """Evaluate the gate for one snapshot of API data."""
-    if not SHA_PATTERN.match(sha):
-        return Decision(FAIL, [f"not a full lowercase commit SHA: {sha!r}"])
-    if ref is not None and ref != f"refs/heads/{branch}":
-        return Decision(FAIL, [f"workflow ref {ref} is not refs/heads/{branch}"])
+    """Evaluate the gate for one snapshot of API data.
+
+    `sha` is the commit to release; `ci_sha` (default `sha`) is the commit whose CI run counts,
+    which differs only for release-metadata commits; `ref_sha` is the commit a tag ref points at.
+    """
+    ci_sha = sha if ci_sha is None else ci_sha
+    for value in (sha, ci_sha):
+        if not SHA_PATTERN.match(value):
+            return Decision(FAIL, [f"not a full lowercase commit SHA: {value!r}"])
+    reasons = ref_reasons(ref, branch, sha, ref_sha)
+    if reasons:
+        return Decision(FAIL, reasons)
     if not required:
         return Decision(FAIL, ["no required checks were declared"])
 
-    reasons, notes = head_reasons(compare_payload, sha, branch)
+    reasons, notes = ancestry_reasons(compare_payload, sha, branch)
     if reasons:
         return Decision(FAIL, reasons, notes)
     if run is None:
-        return Decision(PENDING, [f"no CI push run for {sha} yet"], notes)
+        if compare_payload.get("status") == "ahead":
+            return Decision(
+                FAIL,
+                [f"no CI push run on {branch} for {ci_sha}, and {branch} has moved past it: push runs are "
+                 f"created only for the pushed tip commit, so tag a commit that has a green CI push run"],
+                notes,
+            )
+        return Decision(PENDING, [f"no CI push run for {ci_sha} yet"], notes)
 
     run_url = run.get("html_url")
     if run.get("status") != "completed":
@@ -217,7 +264,7 @@ def decide(
 
     latest: dict[str, dict] = {}
     for check in (check_runs_payload or {}).get("check_runs", []):
-        if check.get("head_sha") != sha:
+        if check.get("head_sha") != ci_sha:
             notes.append(f"ignored check run {check.get('id')} (head_sha {check.get('head_sha')})")
             continue
         if check.get("check_suite", {}).get("id") != run.get("check_suite_id"):
@@ -243,7 +290,7 @@ def decide(
         reasons.append(f"CI run {run.get('id')} concluded {run.get('conclusion')}")
     if reasons:
         return Decision(FAIL, reasons, notes, run_url)
-    return Decision(PASS, [f"all {len(required)} required checks succeeded for {sha}"], notes, run_url)
+    return Decision(PASS, [f"all {len(required)} required checks succeeded for {ci_sha}"], notes, run_url)
 
 
 class GitHubClient:
@@ -297,6 +344,28 @@ class GitHubClient:
         payload, _ = self.get(f"compare/{sha}...{urllib.parse.quote(branch, safe='')}")
         return payload
 
+    def commit(self, sha: str) -> dict:
+        payload, _ = self.get(f"commits/{sha}")
+        return payload
+
+    def tag_commit(self, ref: str) -> str:
+        """Return the commit a tag ref points at, peeling an annotated tag object."""
+        tag = ref[len("refs/tags/"):]
+        payload, _ = self.get(f"git/ref/tags/{urllib.parse.quote(tag, safe='/')}")
+        return peel_tag(payload, lambda tag_sha: self.get(f"git/tags/{tag_sha}")[0])
+
+
+def peel_tag(ref_payload: dict, get_tag: Callable[[str], dict]) -> str:
+    """Follow `git/ref` (and `git/tags` for annotated tags) to the tagged commit SHA."""
+    target = ref_payload.get("object", {})
+    for _ in range(METADATA_CHAIN_LIMIT):
+        if target.get("type") == "commit":
+            return target.get("sha")
+        if target.get("type") != "tag":
+            raise GateError(f"tag points at a {target.get('type')} object, not a commit")
+        target = get_tag(target.get("sha")).get("object", {})
+    raise GateError("tag chain is too deep")
+
 
 def _next_link(link_header: str | None) -> str | None:
     if not link_header:
@@ -309,13 +378,17 @@ def _next_link(link_header: str | None) -> str | None:
 
 
 def evaluate_once(client, sha: str, required: list[str], branch: str, workflow_path: str, ref: str | None) -> Decision:
+    if not SHA_PATTERN.match(sha):
+        return Decision(FAIL, [f"not a full lowercase commit SHA: {sha!r}"])
+    ref_sha = client.tag_commit(ref) if ref is not None and is_release_tag_ref(ref) else None
+    ci_sha, chain_notes = resolve_ci_sha(client.commit, sha)
     compare_payload = client.compare(sha, branch)
-    run, run_notes = select_run(client.workflow_runs(workflow_path, sha, branch), sha, branch, workflow_path)
+    run, run_notes = select_run(client.workflow_runs(workflow_path, ci_sha, branch), ci_sha, branch, workflow_path)
     checks = None
     if run is not None and run.get("status") == "completed":
         checks = client.check_runs(run["check_suite_id"])
-    decision = decide(sha, required, run, checks, compare_payload, branch, ref)
-    decision.notes = run_notes + decision.notes
+    decision = decide(sha, required, run, checks, compare_payload, branch, ref, ci_sha, ref_sha)
+    decision.notes = chain_notes + run_notes + decision.notes
     return decision
 
 
@@ -338,6 +411,8 @@ def wait_for_decision(
             decision = Decision(PENDING, [f"transient GitHub API error {error.code}"])
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
             decision = Decision(PENDING, [f"transient GitHub API error: {error}"])
+        except GateError as error:
+            return Decision(FAIL, [str(error)])
         if decision.state != PENDING:
             return decision
         log("pending: " + "; ".join(decision.reasons))
@@ -371,7 +446,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--sha", required=True)
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY"))
     parser.add_argument("--branch", default=DEFAULT_BRANCH)
-    parser.add_argument("--ref", help="the triggering ref (GITHUB_REF); must be the release branch")
+    parser.add_argument(
+        "--ref", help="the triggering ref (GITHUB_REF): the release branch or a release-request tag"
+    )
     parser.add_argument("--workflow", default=DEFAULT_WORKFLOW, help="CI workflow file path")
     parser.add_argument("--timeout-seconds", type=float, default=0.0)
     parser.add_argument("--poll-seconds", type=float, default=60.0)

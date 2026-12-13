@@ -1,0 +1,46 @@
+{
+  "schema_version": "facelink-performance-limits/1",
+  "limits_id": "example-android-live-face-unapproved",
+  "limits_version": "0-example",
+  "status": "draft",
+  "profile_id": "example-android-live-face",
+  "required_lane": "live_camera",
+  "min_repeats": 5,
+  "min_warmup_frames": 300,
+  "min_sustained_duration_ms": 3600000,
+  "smoke_duration_ms": 300000,
+  "tolerated_conditions": ["frame_drop"],
+  "criteria": [
+    {
+      "metric": "intervals.input_age_at_consumer_receipt.p95_ms",
+      "direction": "lower_is_better",
+      "absolute_limit": 100,
+      "non_inferiority_margin": 5
+    },
+    {
+      "metric": "intervals.capture_to_render_present.p99_ms",
+      "direction": "lower_is_better",
+      "absolute_limit": 150,
+      "non_inferiority_margin": 10
+    },
+    {
+      "metric": "rates.callback_result_rate_hz",
+      "direction": "higher_is_better",
+      "absolute_limit": 24,
+      "non_inferiority_margin": 1
+    },
+    {
+      "metric": "counts.dropped_fraction",
+      "direction": "lower_is_better",
+      "absolute_limit": 0.1,
+      "non_inferiority_margin": 0.02
+    },
+    {
+      "metric": "sustained.memory.pss_kib.slope_per_min",
+      "direction": "lower_is_better",
+      "absolute_limit": 512,
+      "non_inferiority_margin": 128
+    }
+  ],
+  "rationale": "UNAPPROVED EXAMPLE ONLY. Every number here is a placeholder that shows the file shape; none is a product target, a measured baseline or an owner decision. Real limits are frozen from a baseline pilot and product costs, then approved by the repository owner in a separate facelink-performance-limits-approval/1 record before qualification."
+}

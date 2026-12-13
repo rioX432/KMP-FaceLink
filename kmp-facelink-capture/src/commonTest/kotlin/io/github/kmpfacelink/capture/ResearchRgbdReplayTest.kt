@@ -106,7 +106,7 @@ class ResearchRgbdReplayTest {
     }
 
     @Test
-    fun `stored ARKit output, new RGB inference and RGB-D candidate are reported separately`() {
+    fun `stored ARKit output and new RGB inference and RGB-D candidate are reported separately`() {
         val store = InMemoryResearchTakeStore()
         ResearchRgbdFixtures.publishTake(store) { seq ->
             when (seq) {

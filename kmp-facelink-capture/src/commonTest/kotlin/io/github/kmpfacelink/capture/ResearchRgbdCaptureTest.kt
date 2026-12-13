@@ -349,7 +349,7 @@ class ResearchRgbdCaptureTest {
     }
 
     @Test
-    fun `binary16 decoding covers normal, subnormal and special values`() {
+    fun `binary16 decoding covers normal and subnormal and special values`() {
         assertEquals(1f, researchHalfToFloat(0x3c00))
         assertEquals(-2f, researchHalfToFloat(0xc000))
         assertEquals(5.9604645E-8f, researchHalfToFloat(0x0001))

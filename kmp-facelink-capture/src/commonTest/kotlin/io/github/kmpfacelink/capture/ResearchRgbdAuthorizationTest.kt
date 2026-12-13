@@ -19,7 +19,7 @@ class ResearchRgbdAuthorizationTest {
     }
 
     @Test
-    fun `every malformed, mismatched or unsigned file is denied`() {
+    fun `every malformed mismatched or unsigned file is denied`() {
         val gate = ResearchRgbdFixtures.gate()
         val expectation = ResearchRgbdFixtures.expectation()
         val good = ResearchRgbdFixtures.authorizationBytes().decodeToString()

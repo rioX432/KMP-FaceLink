@@ -88,6 +88,7 @@ jobs:
           tools.facelink_evaluation.tests.test_protocol
           tools.facelink_evaluation.tests.test_cluster_bootstrap
           tools.facelink_evaluation.tests.test_evaluate_events
+          tools.facelink_synthetic.tests.test_synthetic_sequence
 
       # Fresh Kotlin and Rust outputs from this commit, compared with each other and with the committed references.
       - name: Kotlin/Rust replay parity at this commit

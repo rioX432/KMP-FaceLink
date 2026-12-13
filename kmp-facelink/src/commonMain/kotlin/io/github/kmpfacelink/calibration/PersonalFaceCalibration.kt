@@ -71,12 +71,18 @@ public enum class PersonalFaceCalibrationSource {
 @ExperimentalFaceLinkApi
 public class PersonalFaceCalibration private constructor(
     private val context: PersonalFaceCalibrationContext,
-    private val source: PersonalFaceCalibrationSource,
-    private val arm: PersonalFaceCalibrationArm,
+    internal val source: PersonalFaceCalibrationSource,
+    internal val arm: PersonalFaceCalibrationArm,
     private val ranges: Map<BlendShape, CalibrationRange>,
     private val lastEnrollmentMs: Long,
     private val expiresAtMs: Long,
 ) {
+    /** The frozen per-channel ranges, for the internal profile lifecycle's versioned codec only. */
+    internal val channelRanges: Map<BlendShape, CalibrationRange> get() = ranges
+
+    /** The last enrollment frame time; evaluation frames at or before it are rejected. */
+    internal val lastEnrollmentTimestampMs: Long get() = lastEnrollmentMs
+
     /** Registers each ready channel as a separately identified alternative in replay. */
     public fun producersFor(runtime: PersonalFaceCalibrationContext): List<CandidateObservationProducerFactory> =
         ranges.map { (shape, range) ->
@@ -124,7 +130,8 @@ public class PersonalFaceCalibration private constructor(
     /** Read-only equality check against the context this profile was fitted in; exposes no range data. */
     internal fun matchesFittingContext(context: PersonalFaceCalibrationContext): Boolean = this.context == context
 
-    private data class CalibrationRange(val neutral: Float, val span: Float)
+    /** One frozen channel range: the neutral baseline and the span to the upper anchor, in source units. */
+    internal data class CalibrationRange(val neutral: Float, val span: Float)
 
     public companion object {
         /** Fit each observable channel independently. Returns null when none has a usable range. */
@@ -181,6 +188,52 @@ public class PersonalFaceCalibration private constructor(
                 PersonalFaceCalibration(context, source, arm, it, lastEnrollmentMs, expiresAtTimestampMs)
             }
         }
+
+        /**
+         * Rebuilds a frozen profile from ranges that an earlier [fitArm] produced, bound to [context]. The same
+         * source rules as [fitArm] apply, and every range must still be one [fitArm] could have produced: finite,
+         * wider than the minimum span and, for estimator coefficients, a baseline inside the declared 0..1 range.
+         * Returns null (fail closed) otherwise. Evaluation frames must follow [notBeforeTimestampMs] and precede
+         * [expiresAtTimestampMs], exactly as for a fitted profile.
+         */
+        @Suppress("LongParameterList") // The fitted profile's state, restored field by field.
+        internal fun restore(
+            context: PersonalFaceCalibrationContext,
+            source: PersonalFaceCalibrationSource,
+            arm: PersonalFaceCalibrationArm,
+            ranges: Map<BlendShape, CalibrationRange>,
+            notBeforeTimestampMs: Long,
+            expiresAtTimestampMs: Long,
+        ): PersonalFaceCalibration? {
+            val supported = when {
+                source == PersonalFaceCalibrationSource.MEDIAPIPE_APERTURE -> context.supportsMediaPipeAperture() &&
+                    arm.enrollment != PersonalFaceCalibrationArm.Enrollment.NEUTRAL_ONLY
+                else -> true
+            }
+            val restorable = supported && rangesAreRestorable(source, ranges)
+            return if (restorable && expiresAtTimestampMs > notBeforeTimestampMs) {
+                PersonalFaceCalibration(
+                    context,
+                    source,
+                    arm,
+                    ranges.toMap(),
+                    notBeforeTimestampMs,
+                    expiresAtTimestampMs,
+                )
+            } else {
+                null
+            }
+        }
+
+        /** Whether [ranges] is a non-empty set that [fitArm] could have produced for [source]. */
+        internal fun rangesAreRestorable(
+            source: PersonalFaceCalibrationSource,
+            ranges: Map<BlendShape, CalibrationRange>,
+        ): Boolean = ranges.isNotEmpty() && ranges.values.all { it.isRestorable(source) }
+
+        private fun CalibrationRange.isRestorable(source: PersonalFaceCalibrationSource): Boolean =
+            neutral.isFinite() && span.isFinite() && span > MIN_SPAN &&
+                (source != PersonalFaceCalibrationSource.ESTIMATOR || neutral in 0f..ESTIMATOR_DECLARED_MAXIMUM)
 
         private fun activationRanges(
             context: PersonalFaceCalibrationContext,

@@ -46,6 +46,16 @@ public enum class CaptureFailureCategory(
         retryable = false,
         participantMessageJa = "この撮影設定は利用できません。担当者へ確認してください。",
     ),
+
+    /**
+     * A protocol with a post-take quality check judged the finished take unusable (frame rate,
+     * gaps, face presence or frontality inside the scored spans). Nothing was published.
+     */
+    QUALITY_RETAKE(
+        code = "quality_retake",
+        retryable = true,
+        participantMessageJa = "撮影の条件が途中で崩れました。顔を枠に合わせ、正面を向いたまま、このテイクをもう一度撮影してください。",
+    ),
     UNKNOWN(
         code = "unknown",
         retryable = false,

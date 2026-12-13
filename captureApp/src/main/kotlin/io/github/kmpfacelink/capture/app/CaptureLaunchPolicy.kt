@@ -57,6 +57,7 @@ internal fun captureStudyProtocol(requested: String?): CaptureStudyProtocol = wh
     null -> CaptureStudyProtocol.guided22()
     LEARNED_PATCH_SESSION_C_INTENT_VALUE -> CaptureStudyProtocol.learnedPatchSessionC12()
     PARTICIPANT_QUALIFICATION_INTENT_VALUE -> CaptureStudyProtocol.learnedPatchSessionC12()
+    THRESHOLD_CALIBRATION_INTENT_VALUE -> CaptureStudyProtocol.thresholdCalibration11()
     else -> throw captureFailure(CaptureFailureCategory.CONFIGURATION)
 }
 

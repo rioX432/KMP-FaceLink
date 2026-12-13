@@ -108,3 +108,17 @@ recorded operational or app-declared integrity failure.
   PDFs, or slides.
 - A source/protocol/profile/binary change ends the run. Do not append later
   takes under the old run identity.
+
+## Threshold-calibration route
+
+A separate developer route opens the coefficient-only
+`THRESHOLD_CALIBRATION_COEFFICIENT_11_V1` protocol instead of the 17-take
+study. Add `--threshold-calibration` to the scheme's launch arguments. Before
+the camera opens, the operator enters the 1-based day and session of the
+schedule; the start button stays disabled until both are whole numbers of at
+least 1. Each day/session records into its own root,
+`Documents/capture-calibration-d<day>-s<session>`, and reopening with the same
+values resumes that session without touching the 17-take run. The opening
+screen must then show 11 total takes. Steps, schedule and the definition of a
+valid session are in `docs/evaluation/threshold-calibration-plan.md`. iOS
+records `sharpnessObserved: false`; its results are not pooled with Android's.

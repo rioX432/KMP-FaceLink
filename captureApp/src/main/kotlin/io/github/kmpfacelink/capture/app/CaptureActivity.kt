@@ -139,6 +139,8 @@ class CaptureActivity : ComponentActivity() {
     private var participantQualificationRoute: Boolean = false
     private var participantQualificationReceipt: ParticipantQualificationPrecameraReceipt? = null
     private var participantQualificationConfirmed by mutableStateOf(false)
+    private var calibrationDay: Int = 0
+    private var calibrationSession: Int = 0
 
     /**
      * The open session, or null before the camera permission is granted.
@@ -217,6 +219,11 @@ class CaptureActivity : ComponentActivity() {
                         { filesDir.usableSpace },
                     )
                 }.onFailure { startFailure = it.toCaptureFailureReceipt().participantMessageJa }
+            } else if (protocol.id == CaptureStudyProtocol.THRESHOLD_CALIBRATION_ID) {
+                calibrationDay = intent?.getIntExtra(CALIBRATION_DAY_INTENT_EXTRA, 0) ?: 0
+                calibrationSession = intent?.getIntExtra(CALIBRATION_SESSION_INTENT_EXTRA, 0) ?: 0
+                runCatching { requireCalibrationSchedule(protocol, calibrationDay, calibrationSession) }
+                    .onFailure { startFailure = it.toCaptureFailureReceipt().participantMessageJa }
             }
         }
         protocolSelection?.onFailure { startFailure = it.toCaptureFailureReceipt().participantMessageJa }
@@ -368,6 +375,8 @@ class CaptureActivity : ComponentActivity() {
                         requiredSessionCStudyRunId(selectedStudyProtocol, sessionCAuthorization)
                     },
                     participantQualificationEvidence = qualificationEvidence,
+                    calibrationDayIndex = calibrationDay,
+                    calibrationSessionIndex = calibrationSession,
                 ).also { opened ->
                     session = opened
                     opened.start()

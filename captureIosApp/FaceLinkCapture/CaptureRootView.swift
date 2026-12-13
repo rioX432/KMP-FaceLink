@@ -13,17 +13,93 @@ struct CaptureRootView: View {
     var body: some View {
         if ProcessInfo.processInfo.arguments.contains("--performance-diagnostic") {
             PerformanceDiagnosticView()
-        } else {
-            GuidedCaptureRootView(
+        } else if ProcessInfo.processInfo.arguments.contains("--threshold-calibration") {
+            ThresholdCalibrationRootView(
                 previewCheck: ProcessInfo.processInfo.arguments.contains("--preview-check")
             )
+        } else {
+            GuidedCaptureRootView(
+                previewCheck: ProcessInfo.processInfo.arguments.contains("--preview-check"),
+                openSession: { rootDirectory in
+                    IosCaptureSessionFactory.shared.openRegisteredCoefficient17(
+                        rootDirectory: rootDirectory,
+                        provenance: sourceProvenanceFromBundle(),
+                        captureWorkflow: .guidedGateAutostartV1
+                    )
+                }
+            )
         }
+    }
+}
+
+/**
+ * Developer route for the coefficient-only threshold-calibration plan, the iOS counterpart of
+ * captureApp's `threshold_calibration_coefficient_11_v1` launch value. The operator enters the
+ * 1-based day and session of the schedule before the camera opens; the start button stays disabled
+ * until both are whole numbers of at least 1, and Kotlin refuses anything below 1 again.
+ */
+private struct ThresholdCalibrationRootView: View {
+    let previewCheck: Bool
+    @State private var dayText = ""
+    @State private var sessionText = ""
+    @State private var schedule: CalibrationSchedule?
+
+    var body: some View {
+        if let schedule {
+            GuidedCaptureRootView(
+                previewCheck: previewCheck,
+                openSession: { rootDirectory in
+                    IosCaptureSessionFactory.shared.openThresholdCalibration11(
+                        rootDirectory: rootDirectory,
+                        provenance: sourceProvenanceFromBundle(),
+                        calibrationDayIndex: schedule.day,
+                        calibrationSessionIndex: schedule.session,
+                        captureWorkflow: .guidedGateAutostartV1
+                    )
+                }
+            )
+        } else {
+            Form {
+                Section {
+                    TextField("日（1から）", text: $dayText)
+                        .keyboardType(.numberPad)
+                    TextField("その日のセッション（1から）", text: $sessionText)
+                        .keyboardType(.numberPad)
+                } header: {
+                    Text("閾値キャリブレーション撮影")
+                } footer: {
+                    Text("予定表の何日目・その日の何回目かを入力してください。同じ値で開き直すと、そのセッションの続きから再開します。")
+                }
+                Button("撮影を開始") {
+                    schedule = CalibrationSchedule(dayText: dayText, sessionText: sessionText)
+                }
+                .disabled(CalibrationSchedule(dayText: dayText, sessionText: sessionText) == nil)
+            }
+        }
+    }
+}
+
+/** Operator-entered 1-based schedule position; nil unless both values are whole numbers >= 1. */
+private struct CalibrationSchedule {
+    let day: Int32
+    let session: Int32
+
+    init?(dayText: String, sessionText: String) {
+        guard
+            let day = Int32(dayText), day >= 1,
+            let session = Int32(sessionText), session >= 1
+        else {
+            return nil
+        }
+        self.day = day
+        self.session = session
     }
 }
 
 private struct GuidedCaptureRootView: View {
     @StateObject private var model = CaptureModel()
     let previewCheck: Bool
+    let openSession: (String) -> IosCaptureSessionOpenResult
 
     var body: some View {
         Group {
@@ -40,7 +116,7 @@ private struct GuidedCaptureRootView: View {
             }
         }
         .task {
-            await model.start()
+            await model.start(openSession: openSession)
         }
     }
 }
@@ -57,7 +133,7 @@ final class CaptureModel: ObservableObject {
     private var session: IosCaptureSession?
     private var arRuntime: GuidedCaptureArRuntime?
 
-    func start() async {
+    func start(openSession: (String) -> IosCaptureSessionOpenResult) async {
         guard session == nil else { return }
         let granted = await AVCaptureDevice.requestAccess(for: .video)
         guard granted else {
@@ -68,11 +144,7 @@ final class CaptureModel: ObservableObject {
         var created: IosCaptureSession?
         var runtime: GuidedCaptureArRuntime?
         do {
-            let opened = IosCaptureSessionFactory.shared.openRegisteredCoefficient17(
-                rootDirectory: documents.path,
-                provenance: sourceProvenanceFromBundle(),
-                captureWorkflow: .guidedGateAutostartV1
-            )
+            let opened = openSession(documents.path)
             guard let candidate = opened.session else {
                 state = .failed(
                     opened.failure?.participantMessageJa

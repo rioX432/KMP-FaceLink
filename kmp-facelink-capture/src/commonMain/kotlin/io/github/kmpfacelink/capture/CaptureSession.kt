@@ -27,6 +27,10 @@ import kotlinx.coroutines.flow.StateFlow
  *   session publishes the same clock it stamps the spans with, so that what the operator is told to
  *   do and what the recording says they were told to do cannot drift apart. Deriving it in the UI
  *   from the moment the button was pressed drifts by however long the hard gate took to pass.
+ * @property frontalGate head-pose frontality for a protocol whose framing policy requires it, or
+ *   null when the protocol does not (then the gate is exactly [gate])
+ * @property sharpnessGate face-box sharpness for a protocol whose framing policy requires it, or
+ *   null when the protocol does not or the platform did not measure it on this frame
  */
 public data class CaptureUiState(
     val gate: HardGate.Result = HardGate.Result(false, false, false, false, false),
@@ -38,6 +42,8 @@ public data class CaptureUiState(
     val resultsObserved: Int = 0,
     val lastError: String? = null,
     val scriptElapsedMs: Long? = null,
+    val frontalGate: Boolean? = null,
+    val sharpnessGate: Boolean? = null,
 ) {
     /**
      * Additive public-safe view of [lastError]. Keeping it outside the primary constructor preserves
@@ -61,6 +67,8 @@ public data class CaptureUiState(
             resultsObserved == other.resultsObserved &&
             lastError == other.lastError &&
             scriptElapsedMs == other.scriptElapsedMs &&
+            frontalGate == other.frontalGate &&
+            sharpnessGate == other.sharpnessGate &&
             landmarks.contentEquals(other.landmarks)
     }
 
@@ -74,6 +82,8 @@ public data class CaptureUiState(
         result = 31 * result + lastError.hashCode()
         result = 31 * result + scriptElapsedMs.hashCode()
         result = 31 * result + landmarks.contentHashCode()
+        result = 31 * result + frontalGate.hashCode()
+        result = 31 * result + sharpnessGate.hashCode()
         return result
     }
 }
@@ -91,6 +101,8 @@ internal fun CaptureUiState.withTerminalCaptureFailure(
         recording = false,
         lastError = receipt.code,
         scriptElapsedMs = null,
+        frontalGate = null,
+        sharpnessGate = null,
     )
 }
 

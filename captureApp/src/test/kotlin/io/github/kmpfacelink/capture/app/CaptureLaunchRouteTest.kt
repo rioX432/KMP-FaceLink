@@ -37,6 +37,30 @@ class CaptureLaunchRouteTest {
     }
 
     @Test
+    fun thresholdCalibrationSelectionBindsItsFrozenCoefficientOnlyProtocol() {
+        val protocol = captureStudyProtocol(THRESHOLD_CALIBRATION_INTENT_VALUE)
+
+        assertEquals(CaptureStudyProtocol.thresholdCalibration11(), protocol)
+        assertEquals(CaptureStorageProfile.COEFFICIENTS_ONLY_V1, protocol.storageProfile)
+        assertEquals(CaptureLaunchRoute.CAPTURE, captureLaunchRoute(false, THRESHOLD_CALIBRATION_INTENT_VALUE))
+        assertEquals(false, isParticipantQualificationRoute(THRESHOLD_CALIBRATION_INTENT_VALUE))
+    }
+
+    @Test
+    fun thresholdCalibrationFailsClosedWithoutItsScheduleIndices() {
+        val calibration = CaptureStudyProtocol.thresholdCalibration11()
+
+        requireCalibrationSchedule(calibration, day = 1, session = 2)
+        requireCalibrationSchedule(CaptureStudyProtocol.guided22(), day = 0, session = 0)
+        listOf(0 to 1, 1 to 0, -1 to 1).forEach { (day, session) ->
+            val failure = assertFailsWith<CaptureFailureException> {
+                requireCalibrationSchedule(calibration, day, session)
+            }
+            assertEquals(CaptureFailureCategory.CONFIGURATION, failure.category)
+        }
+    }
+
+    @Test
     fun participantQualificationSelectionReusesExact12WithoutBecomingTheSignedRoute() {
         val protocol = captureStudyProtocol(PARTICIPANT_QUALIFICATION_INTENT_VALUE)
 

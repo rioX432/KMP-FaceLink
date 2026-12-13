@@ -20,6 +20,7 @@ import platform.Foundation.NSData
 import platform.Foundation.NSLock
 import platform.Foundation.NSNumber
 import platform.Foundation.NSProcessInfo
+import platform.UIKit.UIDevice
 import platform.UIKit.UIView
 import kotlin.math.absoluteValue
 
@@ -86,6 +87,40 @@ public object IosCaptureSessionFactory {
         captureWorkflow = captureWorkflow,
         studyProtocol = CaptureStudyProtocol.iosRegisteredCoefficient17(),
     )
+
+    /**
+     * Opens the coefficient-only threshold-calibration plan. [calibrationDayIndex] and
+     * [calibrationSessionIndex] are the 1-based position of this run in the repeated schedule;
+     * anything below 1 is refused as a configuration failure before storage is opened.
+     */
+    public fun openThresholdCalibration11(
+        rootDirectory: String,
+        provenance: SourceProvenance,
+        calibrationDayIndex: Int,
+        calibrationSessionIndex: Int,
+        captureWorkflow: CaptureWorkflow = CaptureWorkflow.GUIDED_GATE_AUTOSTART_V1,
+    ): IosCaptureSessionOpenResult = try {
+        if (calibrationDayIndex < 1 || calibrationSessionIndex < 1) {
+            throw captureFailure(CaptureFailureCategory.CONFIGURATION)
+        }
+        IosCaptureSessionOpenResult(
+            session = IosCaptureSession(
+                rootDirectory = rootDirectory,
+                provenance = provenance,
+                captureWorkflow = captureWorkflow,
+                studyProtocol = CaptureStudyProtocol.thresholdCalibration11(),
+                calibrationDayIndex = calibrationDayIndex,
+                calibrationSessionIndex = calibrationSessionIndex,
+            ),
+            failure = null,
+        )
+    } catch (failure: Throwable) {
+        if (failure is Error) throw failure
+        IosCaptureSessionOpenResult(
+            session = null,
+            failure = failure.toCaptureFailureReceipt(CaptureFailureCategory.STORAGE_SETUP),
+        )
+    }
 }
 
 /** Records ARKit camera frames and raw face coefficients into the shared take format. */
@@ -101,9 +136,15 @@ public class IosCaptureSession(
     private val provenance: SourceProvenance,
     private val captureWorkflow: CaptureWorkflow = CaptureWorkflow.GUIDED_GATE_AUTOSTART_V1,
     override val studyProtocol: CaptureStudyProtocol = CaptureStudyProtocol.guided22(),
+    calibrationDayIndex: Int = 0,
+    calibrationSessionIndex: Int = 0,
 ) : CaptureSession {
+    // Validated before the store is opened; only the calibration protocol records a schedule.
+    private val calibrationSession: CalibrationSessionIndex? = studyProtocol.takeQualityPolicy?.let {
+        CalibrationSessionIndex(calibrationDayIndex, calibrationSessionIndex)
+    }
     private val store = IosCaptureStore(
-        rootDirectory,
+        calibrationSession?.let { joinCapturePath(rootDirectory, it.captureRootName) } ?: rootDirectory,
         studyProtocol.id,
         studyProtocol.storageProfile,
     )
@@ -149,6 +190,8 @@ public class IosCaptureSession(
         val startedAtNs: Long,
         val frames: IosRawFrameSink?,
         val results: InferenceRecordSink,
+        val quality: TakeQualityCollector?,
+        val startGate: StartGateRecord?,
     ) {
         val lock = NSLock()
         val evaluator = LiveEvaluator(scenario.softValidation)
@@ -220,6 +263,10 @@ public class IosCaptureSession(
         val attempt = nextProtocolAttempt(studyTakeRecords.value, studyProtocol, scenario)
         stopRequested = false
         if (!awaitGate()) return cancelledOutcome(scenario)
+        // ARKit hands Kotlin no pixels outside a recording demand, so sharpness is not observed here.
+        val startGate = studyProtocol.takeQualityPolicy?.let {
+            startGateRecord(studyProtocol.framingPolicy, _uiState.value, laplacianVariance = null)
+        }
         val startedAtMs = captureCurrentTimeMillis()
         val id = store.newTakeId(scenario, attempt, startedAtMs)
         val active = withIncompleteTakeDirectory(
@@ -251,6 +298,8 @@ public class IosCaptureSession(
                     if (failure is Error || failure is CaptureFailureException) throw failure
                     throw captureFailure(CaptureFailureCategory.STREAM_WRITE, failure)
                 },
+                quality = studyProtocol.takeQualityPolicy?.let { TakeQualityCollector() },
+                startGate = startGate,
             )
         }
         take = active
@@ -280,7 +329,7 @@ public class IosCaptureSession(
 
     private suspend fun awaitGate(): Boolean {
         val deadline = monotonicNanos() + GATE_TIMEOUT_NS
-        while (!_uiState.value.gate.passed) {
+        while (!_uiState.value.readyToRecord) {
             if (stopRequested) return false
             if (monotonicNanos() >= deadline) {
                 throw captureFailure(CaptureFailureCategory.FRAME_SOURCE)
@@ -416,6 +465,7 @@ public class IosCaptureSession(
         val blendshapes = rawBlendshapes?.let(::blendshapesOf)
         val metrics = gateMetrics(transform)
         val gate = HardGate.evaluate(metrics?.box, luma, metrics?.iod ?: 0f)
+        val framing = evaluateCaptureFraming(studyProtocol.framingPolicy, transform, laplacianVariance = null)
         _uiState.value = _uiState.value.let { current ->
             current.copy(
                 gate = gate,
@@ -426,6 +476,8 @@ public class IosCaptureSession(
                 landmarks = null,
                 aspect = height.toFloat() / width,
                 resultsObserved = current.resultsObserved + 1,
+                frontalGate = framing.frontal,
+                sharpnessGate = framing.sharp,
             )
         }
         if (isFrameSourceFailed()) {
@@ -468,6 +520,10 @@ public class IosCaptureSession(
                 ),
             )
             collect(active, spanIndex, sequence, captureNs, phase, metrics, blendshapes, transform)
+            active.lock.withCaptureLock {
+                active.quality?.onResult(captureNs, phase, transform != null, transform)
+                active.quality?.onFrameLuma(phase, luma)
+            }
         } catch (t: Throwable) {
             if (t is Error) throw t
             val failure = captureFailure(CaptureFailureCategory.STREAM_WRITE, t)
@@ -541,6 +597,8 @@ public class IosCaptureSession(
                 error = receipt.code,
             )
         }
+        val quality = takeQuality(active)
+        discardForRetake(active, quality)?.let { return it }
         val hashes = active.results.hashes()
         val manifest = manifestFor(active, validation, hashes)
         cleanupIncompleteTakeOnFailure(active.directory, store::discard) {
@@ -550,6 +608,7 @@ public class IosCaptureSession(
                     InferenceRecordFormat.TAKE_MANIFEST_FILE,
                     rawFrameJson.encodeToString(manifest),
                 )
+                quality?.let { publishConditionSidecar(active, manifest, it) }
                 store.publish(active.directory, active.id)
             } catch (failure: Throwable) {
                 if (failure is Error || failure is CaptureFailureException) throw failure
@@ -566,6 +625,42 @@ public class IosCaptureSession(
             softValidationPassed = validation.passed,
             reason = validation.reason,
         )
+    }
+
+    /** The post-take check for a protocol that has one, read under the lock the results were fed under. */
+    private fun takeQuality(active: ActiveTake): TakeQualityReport? {
+        val policy = studyProtocol.takeQualityPolicy ?: return null
+        return active.lock.withCaptureLock { requireNotNull(active.quality).report(active.scenario, policy) }
+    }
+
+    /** Discards a take the check sent back, before a manifest exists, so it never lists as a take. */
+    private fun discardForRetake(active: ActiveTake, quality: TakeQualityReport?): TakeOutcome? {
+        if (quality == null || quality.verdict != TakeQualityVerdict.RETAKE) return null
+        store.discard(active.directory)
+        return quality.retakeOutcome(active.scenario)
+    }
+
+    /** The calibration condition record, bound to the SHA-256 of the manifest file just written. */
+    private fun publishConditionSidecar(active: ActiveTake, manifest: TakeManifest, quality: TakeQualityReport) {
+        val sidecar = takeConditionSidecar(
+            manifest = manifest,
+            takeManifestSha256 = sha256OfCaptureFile(
+                joinCapturePath(active.directory, InferenceRecordFormat.TAKE_MANIFEST_FILE),
+            ),
+            calibrationSession = requireNotNull(calibrationSession),
+            device = CaptureDeviceRecord(
+                manufacturer = "Apple",
+                model = hardwareModelIdentifier().ifBlank { UNKNOWN_DEVICE_FIELD },
+                osName = UIDevice.currentDevice.systemName.ifBlank { UNKNOWN_DEVICE_FIELD },
+                osVersion = UIDevice.currentDevice.systemVersion.ifBlank { UNKNOWN_DEVICE_FIELD },
+            ),
+            // ARKit face tracking runs on the front TrueDepth camera and exposes no camera id here.
+            camera = CaptureCameraRecord(CaptureCameraRecord.FRONT, cameraId = null),
+            startGate = requireNotNull(active.startGate),
+            scoredLuma = active.lock.withCaptureLock { requireNotNull(active.quality).scoredLuma() },
+            quality = quality,
+        )
+        publishCaptureText(active.directory, TakeConditionSidecar.FILE_NAME, TakeConditionSidecar.encode(sidecar))
     }
 
     private fun manifestFor(
@@ -751,6 +846,7 @@ public class IosCaptureSession(
         const val EYE_BLINK_RIGHT = 7
         const val MOUTH_SMILE_LEFT = 23
         const val MOUTH_SMILE_RIGHT = 24
+        const val UNKNOWN_DEVICE_FIELD = "unknown"
     }
 }
 

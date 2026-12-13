@@ -43,6 +43,30 @@ private val LEARNED_PATCH_SESSION_C_12_SCENARIOS = listOf(
 )
 
 /**
+ * Threshold-calibration plan: coefficient-only, no pixels.
+ *
+ * Neutral is recorded three times (start, middle, end) for the per-channel noise floor, the neutral
+ * ceiling and within-session drift. Jaw open, smile and cheek puff are recorded twice each, in
+ * interleaved order, and every take holds the expression twice, so each expression has four holds
+ * for trial-to-trial variance without an order effect. Blink and head turn cover the eye and pose
+ * channels. The day and session index of a run travel in each take's condition sidecar, so the same
+ * plan repeated on later days gives cross-day drift.
+ */
+private val THRESHOLD_CALIBRATION_11_SCENARIOS = listOf(
+    CaptureScenario.NEUTRAL,
+    CaptureScenario.JAW_OPEN,
+    CaptureScenario.SMILE,
+    CaptureScenario.CHEEK_PUFF,
+    CaptureScenario.BLINK,
+    CaptureScenario.NEUTRAL,
+    CaptureScenario.JAW_OPEN,
+    CaptureScenario.SMILE,
+    CaptureScenario.CHEEK_PUFF,
+    CaptureScenario.HEAD_TURN,
+    CaptureScenario.NEUTRAL,
+)
+
+/**
  * One immutable recording plan.
  *
  * The protocol ID, storage contract, and ordered scenarios travel as one value so a host cannot
@@ -78,8 +102,24 @@ public class CaptureStudyProtocol(
                 storageProfile == CaptureStorageProfile.CANONICAL_RGBA_240X320_V1 &&
                     this.scenarios == LEARNED_PATCH_SESSION_C_12_SCENARIOS,
             ) { "Session-C identity requires its exact storage profile and ordered scenarios" }
+            THRESHOLD_CALIBRATION_ID -> require(
+                storageProfile == CaptureStorageProfile.COEFFICIENTS_ONLY_V1 &&
+                    this.scenarios == THRESHOLD_CALIBRATION_11_SCENARIOS,
+            ) { "threshold-calibration identity requires its exact storage profile and ordered scenarios" }
         }
     }
+
+    /** Added pre-capture checks; every protocol except threshold calibration keeps [HardGate] alone. */
+    internal val framingPolicy: CaptureFramingPolicy
+        get() = if (id == THRESHOLD_CALIBRATION_ID) {
+            CaptureFramingPolicy.CALIBRATION_V1
+        } else {
+            CaptureFramingPolicy.LEGACY
+        }
+
+    /** Post-take retake check and condition sidecar; null keeps a protocol's existing publish path. */
+    internal val takeQualityPolicy: TakeQualityPolicy?
+        get() = if (id == THRESHOLD_CALIBRATION_ID) TakeQualityPolicy.CALIBRATION_V1 else null
 
     override fun equals(other: Any?): Boolean = this === other ||
         other is CaptureStudyProtocol &&
@@ -102,6 +142,7 @@ public class CaptureStudyProtocol(
             "IOS_REGISTERED_COEFFICIENT_17_V1"
         public const val LEARNED_PATCH_SESSION_C_ID: String =
             "CHEEK_PUFF_LEARNED_PATCH_CONFIRMATORY_12_V1"
+        public const val THRESHOLD_CALIBRATION_ID: String = "THRESHOLD_CALIBRATION_COEFFICIENT_11_V1"
 
         /** Existing broad cheek-puff study and diagnostic extras. */
         public fun guided22(): CaptureStudyProtocol = CaptureStudyProtocol(
@@ -122,6 +163,13 @@ public class CaptureStudyProtocol(
             id = LEARNED_PATCH_SESSION_C_ID,
             storageProfile = CaptureStorageProfile.CANONICAL_RGBA_240X320_V1,
             scenarios = LEARNED_PATCH_SESSION_C_12_SCENARIOS,
+        )
+
+        /** Repeated coefficient-only plan for setting provisional evaluation and profile thresholds. */
+        public fun thresholdCalibration11(): CaptureStudyProtocol = CaptureStudyProtocol(
+            id = THRESHOLD_CALIBRATION_ID,
+            storageProfile = CaptureStorageProfile.COEFFICIENTS_ONLY_V1,
+            scenarios = THRESHOLD_CALIBRATION_11_SCENARIOS,
         )
     }
 }

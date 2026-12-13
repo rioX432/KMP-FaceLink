@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import io.github.kmpfacelink.capture.CaptureFailureCategory
 import io.github.kmpfacelink.capture.CaptureFailurePresentation
 import io.github.kmpfacelink.capture.CaptureFailurePrimaryAction
+import io.github.kmpfacelink.capture.CaptureGuidanceHint
 import io.github.kmpfacelink.capture.CaptureScenario
 import io.github.kmpfacelink.capture.CaptureSession
 import io.github.kmpfacelink.capture.CaptureStudyProtocol
@@ -63,7 +64,6 @@ import io.github.kmpfacelink.capture.CaptureUiState
 import io.github.kmpfacelink.capture.GuidedCaptureAction
 import io.github.kmpfacelink.capture.GuidedCaptureFlow
 import io.github.kmpfacelink.capture.GuidedCaptureStage
-import io.github.kmpfacelink.capture.HardGate
 import io.github.kmpfacelink.capture.ParticipantQualificationPhase
 import io.github.kmpfacelink.capture.StudyTakeGroup
 import io.github.kmpfacelink.capture.StudyTakeRecord
@@ -71,9 +71,11 @@ import io.github.kmpfacelink.capture.StudyTakeSlot
 import io.github.kmpfacelink.capture.TakeScript
 import io.github.kmpfacelink.capture.acceptedStudyTake
 import io.github.kmpfacelink.capture.cancelledCaptureFailurePresentation
+import io.github.kmpfacelink.capture.captureGuidanceHint
 import io.github.kmpfacelink.capture.completedStudyTakeCount
 import io.github.kmpfacelink.capture.deleteStudyTake
 import io.github.kmpfacelink.capture.participantQualificationController
+import io.github.kmpfacelink.capture.readyToRecord
 import io.github.kmpfacelink.capture.runTerminalAwareRetakeDelete
 import io.github.kmpfacelink.capture.startPendingTakeIfEligible
 import io.github.kmpfacelink.capture.studyTakeRecords
@@ -181,7 +183,7 @@ public fun CaptureScreen(
             flow = guidedFlow,
             slotAvailable = slot != null,
             busy = busy,
-            gatePassed = state.gate.passed,
+            gatePassed = state.readyToRecord,
             onAccepted = { guided = it },
             startRecorder = {
                 val acceptedSlot = requireNotNull(slot)
@@ -259,17 +261,17 @@ public fun CaptureScreen(
         guided = if (selected == null) guidedFlow.complete() else guidedFlow.pause()
     }
 
-    LaunchedEffect(state.gate.passed, selected?.key, busy, savedTake?.takeId, guided.stage) {
+    LaunchedEffect(state.readyToRecord, selected?.key, busy, savedTake?.takeId, guided.stage) {
         if (
             selected == null || busy || savedTake != null ||
             guided.stage !in setOf(GuidedCaptureStage.ALIGNING, GuidedCaptureStage.COUNTDOWN)
         ) {
             return@LaunchedEffect
         }
-        guided = guidedFlow.onGateChanged(state.gate.passed)
+        guided = guidedFlow.onGateChanged(state.readyToRecord)
         while (guided.stage == GuidedCaptureStage.COUNTDOWN) {
             delay(ONE_SECOND_MS)
-            if (!state.gate.passed) return@LaunchedEffect
+            if (!state.readyToRecord) return@LaunchedEffect
             val (snapshot, action) = guidedFlow.tick()
             guided = snapshot
             if (action == GuidedCaptureAction.StartTake) {
@@ -323,6 +325,7 @@ public fun CaptureScreen(
             guided.stage == GuidedCaptureStage.INTRO -> GuidedIntroductionPanel(
                 total = slots.size,
                 qualificationMode = qualificationMode,
+                calibrationScriptSeconds = calibrationScriptSeconds(session.studyProtocol),
                 onConfirm = { guided = guidedFlow.confirmIntroduction() },
             )
             guided.stage == GuidedCaptureStage.PAUSED -> PausedPanel(
@@ -533,6 +536,7 @@ public fun studyProtocol(): List<CaptureScenario> = CaptureStudyProtocol.guided2
 private fun GuidedIntroductionPanel(
     total: Int,
     qualificationMode: Boolean,
+    calibrationScriptSeconds: Long?,
     onConfirm: () -> Unit,
 ) {
     Column(
@@ -551,6 +555,10 @@ private fun GuidedIntroductionPanel(
         Text(
             if (qualificationMode) {
                 "全部で12回、撮影動作は約4分24秒です。位置合わせや保存確認の時間と休憩が別に加わります。"
+            } else if (calibrationScriptSeconds != null) {
+                "全部で${total}回、撮影動作は最大で約${calibrationScriptSeconds / SECONDS_PER_MINUTE}分" +
+                    "${calibrationScriptSeconds % SECONDS_PER_MINUTE}秒です。" +
+                    "条件が崩れた回は、その回だけ撮り直しになります。"
             } else {
                 "全部で${total}回、表情を動かす時間は約8分です。途中で休憩でき、失敗しても同じ回からやり直せます。"
             },
@@ -1009,7 +1017,7 @@ private fun FaceGuide(
             val ovalHeight = size.height * GUIDE_HEIGHT_FRACTION
             val ovalWidth = min(size.width * GUIDE_WIDTH_FRACTION, ovalHeight * GUIDE_ASPECT)
             drawOval(
-                color = if (state.gate.passed) PASSED_GREEN else GUIDE_LINE,
+                color = if (state.readyToRecord) PASSED_GREEN else GUIDE_LINE,
                 topLeft = Offset((size.width - ovalWidth) / 2f, (size.height - ovalHeight) / 2f),
                 size = Size(ovalWidth, ovalHeight),
                 style = Stroke(width = GUIDE_STROKE_WIDTH),
@@ -1173,14 +1181,17 @@ private fun groupLabelJa(group: StudyTakeGroup): String = when (group) {
     StudyTakeGroup.EXTRA -> "追加収録"
 }
 
-private fun gateGuidance(state: CaptureUiState): String = when {
-    !state.gate.hasFace -> "顔を枠の中に入れてください"
-    !state.gate.centered -> "顔を枠の中央に合わせてください"
-    state.distanceHint == HardGate.DistanceHint.MOVE_CLOSER -> "カメラに少し近づいてください"
-    state.distanceHint == HardGate.DistanceHint.MOVE_BACK -> "カメラから少し離れてください"
-    !state.gate.sized || !state.gate.distanced -> "顔の大きさを枠に合わせてください"
-    !state.gate.bright -> "正面から明るく照らしてください"
-    else -> "準備できました"
+/** One line naming only the first unmet pre-capture condition; see [captureGuidanceHint]. */
+private fun gateGuidance(state: CaptureUiState): String = when (captureGuidanceHint(state)) {
+    CaptureGuidanceHint.FACE_NOT_FOUND -> "顔を枠の中に入れてください"
+    CaptureGuidanceHint.NOT_CENTERED -> "顔を枠の中央に合わせてください"
+    CaptureGuidanceHint.MOVE_CLOSER -> "カメラに少し近づいてください"
+    CaptureGuidanceHint.MOVE_BACK -> "カメラから少し離れてください"
+    CaptureGuidanceHint.ADJUST_SIZE -> "顔の大きさを枠に合わせてください"
+    CaptureGuidanceHint.ADJUST_LIGHTING -> "正面から明るく照らしてください"
+    CaptureGuidanceHint.FACE_THE_CAMERA -> "顔をまっすぐカメラに向けてください"
+    CaptureGuidanceHint.HOLD_STILL_FOR_FOCUS -> "端末と顔を止めて、ピントが合うまでお待ちください"
+    CaptureGuidanceHint.READY -> "準備できました"
 }
 
 internal enum class CaptureSurfaceMode { PREVIEW_ONLY, RECORDING_PROTOCOL }
@@ -1229,7 +1240,16 @@ private fun studyTitleJa(scenario: CaptureScenario): String = when (scenario) {
     else -> CapturePrompts.title(scenario)
 }
 
+/** Scripted seconds of the calibration protocol (all takes, maximum), or null for other protocols. */
+private fun calibrationScriptSeconds(protocol: CaptureStudyProtocol): Long? =
+    if (protocol.id != CaptureStudyProtocol.THRESHOLD_CALIBRATION_ID) {
+        null
+    } else {
+        protocol.scenarios.sumOf { TakeScript(it).totalMs } / ONE_SECOND_MS
+    }
+
 private const val TAKE_CANCELLED = "take_cancelled"
+private const val SECONDS_PER_MINUTE = 60L
 private const val ONE_SECOND_MS = 1_000L
 private const val MAX_RESULT_AGE_SECONDS = 99
 private const val TRANSITION_WARNING_SECONDS = 3

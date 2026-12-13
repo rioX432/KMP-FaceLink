@@ -241,8 +241,11 @@ internal class PersonalProfileLifecycle(
     }
 
     companion object {
-        /** Enrollment sample bound: 90 s at 30 fps, the longest replay protocol. */
-        const val MAX_ENROLLMENT_SAMPLES: Int = 2_700
+        /**
+         * Enrollment sample bound across all takes: the longest replay protocol, 90 s, at up to 33 frames per second
+         * (100 s at 30 fps).
+         */
+        const val MAX_ENROLLMENT_SAMPLES: Int = 3_000
 
         private const val NO_FLOOR_MS = -1L
     }

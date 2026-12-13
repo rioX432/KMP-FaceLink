@@ -89,6 +89,41 @@ jobs:
           tools.facelink_evaluation.tests.test_cluster_bootstrap
           tools.facelink_evaluation.tests.test_evaluate_events
 
+      # The parity script below starts one Gradle build per fixture. With a cold Gradle cache (setup-gradle restores
+      # nothing when the entry was evicted), every one of those builds resolves the plugin and JVM classpaths from
+      # Maven Central on its own, and a rate-limit block (HTTP 429) then fails all of them at once. This step resolves
+      # and compiles the replay tasks' classpath once, in a single build, so the per-fixture builds reuse the local
+      # Gradle cache and the warm daemon. It runs the snapshot export (the same `standardJvmTest` classpath as
+      # `experimentalReplay`) into a scratch directory that nothing compares or uploads; the parity step still runs
+      # every check from scratch. Only failures that carry a transient network signature are retried, at most twice,
+      # with long pauses (Sonatype asks clients to back off on 429, not to retry harder). Any other failure, or a third
+      # transient one, fails the job.
+      - name: Resolve Gradle dependencies for the Kotlin replay tasks
+        run: |
+          set -o pipefail
+          warmup_dir="$RUNNER_TEMP/gradle-warmup"
+          mkdir -p "$warmup_dir"
+          max_attempts=3
+          for attempt in $(seq 1 "$max_attempts"); do
+            log="$warmup_dir/attempt-$attempt.log"
+            if ./gradlew --quiet :kmp-facelink:exportFaceTrackingSnapshots \
+                "-PsnapshotOutput=$warmup_dir/face_tracking_snapshots.jsonl" -PsnapshotOverwrite=true 2>&1 \
+                | tee "$log"; then
+              exit 0
+            fi
+            if ! grep -Eq 'status code (429|5[0-9][0-9]) from server|Read timed out|Connect timed out|Connection reset' "$log"; then
+              echo "::error::Gradle dependency resolution failed for a non-transient reason; not retrying."
+              exit 1
+            fi
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              pause=$((attempt * 60))
+              echo "::warning::Transient repository error on attempt $attempt/$max_attempts; retrying in ${pause}s."
+              sleep "$pause"
+            fi
+          done
+          echo "::error::Gradle dependency resolution still failed after $max_attempts attempts."
+          exit 1
+
       # Fresh Kotlin and Rust outputs from this commit, compared with each other and with the committed references.
       - name: Kotlin/Rust replay parity at this commit
         run: python3 scripts/kotlin_rust_parity.py

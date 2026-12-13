@@ -75,6 +75,11 @@ The draft machine-readable protocol, its owner freeze rule and the protocol-boun
 are described in [evaluation/face-quality-protocol-v1.md](evaluation/face-quality-protocol-v1.md).
 They are exercised only with a synthetic fixture; no Tier 3 result exists yet.
 
+Scripted synthetic RGB-D sequences with geometric reference labels use the fixture format, validator
+and generator in [tools/facelink_synthetic](../tools/facelink_synthetic/README.md). Only a procedural
+primitive backend exists; the photoreal rig backend is blocked on asset rights, so no estimator has
+run on rendered faces. Synthetic geometry is not evidence of real-human, sensor or ARKit accuracy.
+
 Physical qualification is platform-specific and must cover exact-binary launch, camera permission,
 preview/mesh visibility, callback continuity and tail behavior, lifecycle, no-write preview mode,
 sustained load/thermal behavior, and guided-capture accessibility. Android and iOS results are not

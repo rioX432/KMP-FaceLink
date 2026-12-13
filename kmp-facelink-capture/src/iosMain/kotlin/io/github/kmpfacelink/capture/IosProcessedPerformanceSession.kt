@@ -156,7 +156,8 @@ public class IosProcessedPerformanceSession internal constructor(
     }
 }
 
-private fun hardwareModelIdentifier(): String = memScoped {
+/** The `uname` machine identifier (for example a model code), shared with guided capture. */
+internal fun hardwareModelIdentifier(): String = memScoped {
     val value = alloc<utsname>()
     if (uname(value.ptr) == 0) value.machine.toKString() else UIDevice.currentDevice.model
 }

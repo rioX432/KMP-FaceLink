@@ -76,6 +76,15 @@ jobs:
         working-directory: rust
         run: cargo test --locked
 
+      # facelink-native: the native Rust host example on the real core, then a C program built with
+      # the system compiler against the staged static and dynamic libraries and executed.
+      - name: Native Rust host example
+        working-directory: rust
+        run: cargo run --locked -p facelink-native --example native_host
+
+      - name: Native C ABI consumer smoke
+        run: rust/crates/facelink-native/c/run_c_consumer.sh
+
       - name: Replay conformance tooling tests
         run: >-
           python3 -m unittest

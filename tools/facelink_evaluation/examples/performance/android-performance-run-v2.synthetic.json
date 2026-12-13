@@ -1,0 +1,568 @@
+{
+    "schemaVersion": 2,
+    "runId": "synthetic-take-0-paired-image-cpu",
+    "startedAtIso": "2026-12-13T00:00:00Z",
+    "evidence": {
+        "sourcePacketId": "synthetic-source-packet",
+        "sourcePacketManifestSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "sourceManifestSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "sourceAuthorizationSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "binaryPacketId": "synthetic-binary-packet",
+        "binaryPacketManifestSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "binarySha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "runAuthorizationSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "runAuthorizationSigningKeyId": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "outputLayer": "PAIRED_RAW_AND_PROCESSED",
+    "clock": "ANDROID_ELAPSED_REALTIME_NANOS",
+    "conditionFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sourceTakeManifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "sourceFrameManifestSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "exactStoredPixelReplay": true,
+    "replayTimestampPolicy": "ORIGINAL_DELTAS_REBASED_MONOTONIC",
+    "replayProtocol": {
+        "warmupRepetitions": 1,
+        "steadyRepetitions": 3,
+        "cooldownMs": 2000,
+        "requestedDelegate": "CPU",
+        "expectedResolvedDelegate": "CPU",
+        "latencyBoundaries": [
+            "ESTIMATOR_CALL_ONLY",
+            "SDK_PROCESS_TO_OUTPUT_READY",
+            "ESTIMATOR_TO_SDK_OUTPUT_READY",
+            "RAW_OUTPUT_MATERIALIZATION"
+        ],
+        "stateCarryPolicy": "CONTIGUOUS_WARMUP_TO_STEADY"
+    },
+    "expandedReplayTimelineSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "retainsSourceFrames": false,
+    "inputArtifactsRetainedLocally": true,
+    "device": {
+        "manufacturer": "synthetic",
+        "model": "synthetic-device",
+        "androidRelease": "15",
+        "androidApi": 35,
+        "abi": "arm64-v8a",
+        "buildFingerprintSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    },
+    "condition": {
+        "nativeResolution": "480x640",
+        "runningMode": "IMAGE",
+        "delegate": "CPU",
+        "numFaces": 1,
+        "minDetectionConfidence": 0.5,
+        "minTrackingConfidence": 0.5,
+        "minPresenceConfidence": 0.5,
+        "mediapipeVersion": "0.10.35",
+        "modelSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "mirrored": true,
+        "layer": "DEVICE_OFFLINE",
+        "provenance": {
+            "repo": "KMP-FaceLink",
+            "branch": "master",
+            "gitSha": "0000000000000000000000000000000000000000",
+            "commitTimeIso": "2026-12-13T00:00:00Z",
+            "dirty": false
+        }
+    },
+    "phases": [
+        {
+            "phase": "WARMUP",
+            "startElapsedMs": 0,
+            "endElapsedMs": 400,
+            "inferenceCalls": 20,
+            "faceOutputs": 18,
+            "noFaceOutputs": 2,
+            "processingFailures": 0,
+            "analyzerArrivals": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "no CameraX analyzer in stored offline replay"
+            },
+            "analyzerAdmissions": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "no CameraX analyzer in stored offline replay"
+            },
+            "asynchronousCallbacks": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "IMAGE/VIDEO replay is synchronous"
+            },
+            "enqueueAttempts": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "offline output is not enqueued to SDK Flow"
+            },
+            "writerFailures": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "artifact writing is outside timed replay"
+            },
+            "latencies": {
+                "ESTIMATOR_CALL_ONLY": {
+                    "sampleCount": 20,
+                    "p50Ms": 10.0,
+                    "p95Ms": 10.9,
+                    "p99Ms": 10.9,
+                    "maxMs": 10.9
+                },
+                "SDK_PROCESS_TO_OUTPUT_READY": {
+                    "sampleCount": 20,
+                    "p50Ms": 2.0,
+                    "p95Ms": 2.9,
+                    "p99Ms": 2.9,
+                    "maxMs": 2.9
+                },
+                "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                    "sampleCount": 20,
+                    "p50Ms": 11.0,
+                    "p95Ms": 11.9,
+                    "p99Ms": 11.9,
+                    "maxMs": 11.9
+                },
+                "RAW_OUTPUT_MATERIALIZATION": {
+                    "sampleCount": 20,
+                    "p50Ms": 1.2,
+                    "p95Ms": 2.1,
+                    "p99Ms": 2.1,
+                    "maxMs": 2.1
+                }
+            },
+            "latenciesByOutcome": {
+                "FACE_OUTPUT": {
+                    "ESTIMATOR_CALL_ONLY": {
+                        "sampleCount": 18,
+                        "p50Ms": 1.9,
+                        "p95Ms": 2.7,
+                        "p99Ms": 2.7,
+                        "maxMs": 2.7
+                    },
+                    "SDK_PROCESS_TO_OUTPUT_READY": {
+                        "sampleCount": 18,
+                        "p50Ms": 1.9,
+                        "p95Ms": 2.7,
+                        "p99Ms": 2.7,
+                        "maxMs": 2.7
+                    },
+                    "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                        "sampleCount": 18,
+                        "p50Ms": 1.9,
+                        "p95Ms": 2.7,
+                        "p99Ms": 2.7,
+                        "maxMs": 2.7
+                    },
+                    "RAW_OUTPUT_MATERIALIZATION": {
+                        "sampleCount": 18,
+                        "p50Ms": 1.9,
+                        "p95Ms": 2.7,
+                        "p99Ms": 2.7,
+                        "maxMs": 2.7
+                    }
+                },
+                "NO_FACE_OUTPUT": {
+                    "ESTIMATOR_CALL_ONLY": {
+                        "sampleCount": 2,
+                        "p50Ms": 1.1,
+                        "p95Ms": 1.1,
+                        "p99Ms": 1.1,
+                        "maxMs": 1.1
+                    },
+                    "SDK_PROCESS_TO_OUTPUT_READY": {
+                        "sampleCount": 2,
+                        "p50Ms": 1.1,
+                        "p95Ms": 1.1,
+                        "p99Ms": 1.1,
+                        "maxMs": 1.1
+                    },
+                    "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                        "sampleCount": 2,
+                        "p50Ms": 1.1,
+                        "p95Ms": 1.1,
+                        "p99Ms": 1.1,
+                        "maxMs": 1.1
+                    },
+                    "RAW_OUTPUT_MATERIALIZATION": {
+                        "sampleCount": 2,
+                        "p50Ms": 1.1,
+                        "p95Ms": 1.1,
+                        "p99Ms": 1.1,
+                        "maxMs": 1.1
+                    }
+                },
+                "PROCESSING_FAILURE": {
+                    "ESTIMATOR_CALL_ONLY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "SDK_PROCESS_TO_OUTPUT_READY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "RAW_OUTPUT_MATERIALIZATION": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    }
+                }
+            },
+            "thermalStatus": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Available",
+                "value": "0"
+            },
+            "batteryLevelFraction": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Available",
+                "value": 0.8
+            }
+        },
+        {
+            "phase": "STEADY",
+            "startElapsedMs": 401,
+            "endElapsedMs": 1700,
+            "inferenceCalls": 60,
+            "faceOutputs": 54,
+            "noFaceOutputs": 5,
+            "processingFailures": 1,
+            "analyzerArrivals": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "no CameraX analyzer in stored offline replay"
+            },
+            "analyzerAdmissions": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "no CameraX analyzer in stored offline replay"
+            },
+            "asynchronousCallbacks": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "IMAGE/VIDEO replay is synchronous"
+            },
+            "enqueueAttempts": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "offline output is not enqueued to SDK Flow"
+            },
+            "writerFailures": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "artifact writing is outside timed replay"
+            },
+            "latencies": {
+                "ESTIMATOR_CALL_ONLY": {
+                    "sampleCount": 60,
+                    "p50Ms": 12.0,
+                    "p95Ms": 14.7,
+                    "p99Ms": 14.9,
+                    "maxMs": 14.9
+                },
+                "SDK_PROCESS_TO_OUTPUT_READY": {
+                    "sampleCount": 60,
+                    "p50Ms": 4.0,
+                    "p95Ms": 6.7,
+                    "p99Ms": 6.9,
+                    "maxMs": 6.9
+                },
+                "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                    "sampleCount": 60,
+                    "p50Ms": 13.0,
+                    "p95Ms": 15.7,
+                    "p99Ms": 15.9,
+                    "maxMs": 15.9
+                },
+                "RAW_OUTPUT_MATERIALIZATION": {
+                    "sampleCount": 60,
+                    "p50Ms": 3.2,
+                    "p95Ms": 5.9,
+                    "p99Ms": 6.1,
+                    "maxMs": 6.1
+                }
+            },
+            "latenciesByOutcome": {
+                "FACE_OUTPUT": {
+                    "ESTIMATOR_CALL_ONLY": {
+                        "sampleCount": 54,
+                        "p50Ms": 3.7,
+                        "p95Ms": 6.1,
+                        "p99Ms": 6.3,
+                        "maxMs": 6.3
+                    },
+                    "SDK_PROCESS_TO_OUTPUT_READY": {
+                        "sampleCount": 54,
+                        "p50Ms": 3.7,
+                        "p95Ms": 6.1,
+                        "p99Ms": 6.3,
+                        "maxMs": 6.3
+                    },
+                    "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                        "sampleCount": 54,
+                        "p50Ms": 3.7,
+                        "p95Ms": 6.1,
+                        "p99Ms": 6.3,
+                        "maxMs": 6.3
+                    },
+                    "RAW_OUTPUT_MATERIALIZATION": {
+                        "sampleCount": 54,
+                        "p50Ms": 3.7,
+                        "p95Ms": 6.1,
+                        "p99Ms": 6.3,
+                        "maxMs": 6.3
+                    }
+                },
+                "NO_FACE_OUTPUT": {
+                    "ESTIMATOR_CALL_ONLY": {
+                        "sampleCount": 5,
+                        "p50Ms": 1.2,
+                        "p95Ms": 1.4,
+                        "p99Ms": 1.4,
+                        "maxMs": 1.4
+                    },
+                    "SDK_PROCESS_TO_OUTPUT_READY": {
+                        "sampleCount": 5,
+                        "p50Ms": 1.2,
+                        "p95Ms": 1.4,
+                        "p99Ms": 1.4,
+                        "maxMs": 1.4
+                    },
+                    "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                        "sampleCount": 5,
+                        "p50Ms": 1.2,
+                        "p95Ms": 1.4,
+                        "p99Ms": 1.4,
+                        "maxMs": 1.4
+                    },
+                    "RAW_OUTPUT_MATERIALIZATION": {
+                        "sampleCount": 5,
+                        "p50Ms": 1.2,
+                        "p95Ms": 1.4,
+                        "p99Ms": 1.4,
+                        "maxMs": 1.4
+                    }
+                },
+                "PROCESSING_FAILURE": {
+                    "ESTIMATOR_CALL_ONLY": {
+                        "sampleCount": 1,
+                        "p50Ms": 1.0,
+                        "p95Ms": 1.0,
+                        "p99Ms": 1.0,
+                        "maxMs": 1.0
+                    },
+                    "SDK_PROCESS_TO_OUTPUT_READY": {
+                        "sampleCount": 1,
+                        "p50Ms": 1.0,
+                        "p95Ms": 1.0,
+                        "p99Ms": 1.0,
+                        "maxMs": 1.0
+                    },
+                    "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                        "sampleCount": 1,
+                        "p50Ms": 1.0,
+                        "p95Ms": 1.0,
+                        "p99Ms": 1.0,
+                        "maxMs": 1.0
+                    },
+                    "RAW_OUTPUT_MATERIALIZATION": {
+                        "sampleCount": 1,
+                        "p50Ms": 1.0,
+                        "p95Ms": 1.0,
+                        "p99Ms": 1.0,
+                        "maxMs": 1.0
+                    }
+                }
+            },
+            "thermalStatus": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Available",
+                "value": "1"
+            },
+            "batteryLevelFraction": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Available",
+                "value": 0.8
+            }
+        },
+        {
+            "phase": "COOLDOWN",
+            "startElapsedMs": 1701,
+            "endElapsedMs": 3702,
+            "inferenceCalls": 0,
+            "faceOutputs": 0,
+            "noFaceOutputs": 0,
+            "processingFailures": 0,
+            "analyzerArrivals": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "no CameraX analyzer in stored offline replay"
+            },
+            "analyzerAdmissions": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "no CameraX analyzer in stored offline replay"
+            },
+            "asynchronousCallbacks": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "IMAGE/VIDEO replay is synchronous"
+            },
+            "enqueueAttempts": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "offline output is not enqueued to SDK Flow"
+            },
+            "writerFailures": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Unavailable",
+                "reason": "artifact writing is outside timed replay"
+            },
+            "latencies": {
+                "ESTIMATOR_CALL_ONLY": {
+                    "sampleCount": 0,
+                    "p50Ms": 0.0,
+                    "p95Ms": 0.0,
+                    "p99Ms": 0.0,
+                    "maxMs": 0.0
+                },
+                "SDK_PROCESS_TO_OUTPUT_READY": {
+                    "sampleCount": 0,
+                    "p50Ms": 0.0,
+                    "p95Ms": 0.0,
+                    "p99Ms": 0.0,
+                    "maxMs": 0.0
+                },
+                "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                    "sampleCount": 0,
+                    "p50Ms": 0.0,
+                    "p95Ms": 0.0,
+                    "p99Ms": 0.0,
+                    "maxMs": 0.0
+                },
+                "RAW_OUTPUT_MATERIALIZATION": {
+                    "sampleCount": 0,
+                    "p50Ms": 0.0,
+                    "p95Ms": 0.0,
+                    "p99Ms": 0.0,
+                    "maxMs": 0.0
+                }
+            },
+            "latenciesByOutcome": {
+                "FACE_OUTPUT": {
+                    "ESTIMATOR_CALL_ONLY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "SDK_PROCESS_TO_OUTPUT_READY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "RAW_OUTPUT_MATERIALIZATION": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    }
+                },
+                "NO_FACE_OUTPUT": {
+                    "ESTIMATOR_CALL_ONLY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "SDK_PROCESS_TO_OUTPUT_READY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "RAW_OUTPUT_MATERIALIZATION": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    }
+                },
+                "PROCESSING_FAILURE": {
+                    "ESTIMATOR_CALL_ONLY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "SDK_PROCESS_TO_OUTPUT_READY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "ESTIMATOR_TO_SDK_OUTPUT_READY": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    },
+                    "RAW_OUTPUT_MATERIALIZATION": {
+                        "sampleCount": 0,
+                        "p50Ms": 0.0,
+                        "p95Ms": 0.0,
+                        "p99Ms": 0.0,
+                        "maxMs": 0.0
+                    }
+                }
+            },
+            "thermalStatus": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Available",
+                "value": "1"
+            },
+            "batteryLevelFraction": {
+                "type": "io.github.kmpfacelink.capture.TelemetryValue.Available",
+                "value": 0.79
+            }
+        }
+    ],
+    "processedOutput": {
+        "configurationFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "epochSegmentCount": 1,
+        "outputsWithProvenance": 72,
+        "outputsWithoutProvenance": 0,
+        "pipelineKinds": [
+            "PRIMARY"
+        ],
+        "materializations": [
+            "FULL_INFERENCE"
+        ],
+        "calibrationPhases": [
+            "DISABLED"
+        ],
+        "calibrationStateRevisionStart": "0",
+        "calibrationStateRevisionEnd": "0",
+        "processingStateRevisionStart": "0",
+        "processingStateRevisionEnd": "72",
+        "appliedTransformFingerprints": []
+    },
+    "abortedReason": null
+}

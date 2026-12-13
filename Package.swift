@@ -1,7 +1,7 @@
 // swift-tools-version: 5.9
 import PackageDescription
 
-let version = "0.3.202612120915"
+let version = "0.3.202612130914"
 
 let package = Package(
     name: "KMPFaceLink",
@@ -23,53 +23,53 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "KMPFaceLink",
-            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/869791195.zip",
-            checksum: "9ca05c352b88fabb6a4f5f56ed9eabaef13dd3d0b2caba1bb04620067e818179"
+            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/874065851.zip",
+            checksum: "966ae75174ae6cabfd0cff89b07cc491f4e34dbc84d344f120a95c762e28fa59"
         ),
         .binaryTarget(
             name: "KMPFaceLinkAvatar",
-            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/869791189.zip",
-            checksum: "603a511faf58c6399847ea72e00c7b8901fe29bf6a7f483ee39ea856d9ae3ceb"
+            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/874065848.zip",
+            checksum: "837e5b44b14a18cf2745633261806b52c8e54ec0c9cb6632cbf204d3d6a92b2e"
         ),
         .binaryTarget(
             name: "KMPFaceLinkActions",
-            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/869791196.zip",
-            checksum: "03e86a7c38168a7acdc495464d387e89fe759f343954d2e42097a02f1eb52f4c"
+            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/874065854.zip",
+            checksum: "6f756b77a34fae856a08b98f94d5d6d4f4ec34b372d2cd929818c2350314e1cb"
         ),
         .binaryTarget(
             name: "KMPFaceLinkVoice",
-            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/869791276.zip",
-            checksum: "c992bf0a51fc5fc0f22d6c9b07a841dd7c49d0f6603e1fbb7ce64b44d2e2d9b6"
+            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/874065914.zip",
+            checksum: "ea501f7f8fec5df75c0d19d7feef518779ceae8730d5c1025cca99950fb48ac7"
         ),
         .binaryTarget(
             name: "KMPFaceLinkLlm",
-            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/869791237.zip",
-            checksum: "e53f622a9b4c8c7247eceb0e8264ec641feea7ce64d1120baca02503519032cd"
+            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/874065890.zip",
+            checksum: "465da2c6eba866b531fb121789a4c65cfc697232857be9edfd820ca750180b82"
         ),
         .binaryTarget(
             name: "KMPFaceLinkPipeline",
-            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/869791265.zip",
-            checksum: "c8e9a0599e71e139b06434927ccab70ce877c0da415c9c62a0d0f3c1c805f5a8"
+            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/874065902.zip",
+            checksum: "c4dd7d4a29a933a3c035bb02ab73a6fbbc8d3e8646e78a4f82494e74020d7f01"
         ),
         .binaryTarget(
             name: "KMPFaceLinkNetworking",
-            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/869791258.zip",
-            checksum: "bbba935873ede2f80faba4fbe2572ec8c6bb123e225613803cb3ff0201555f71"
+            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/874065899.zip",
+            checksum: "532660d3b45908d8270d86c9fe1e1e6dde61a3410ee0de601d54373db44049d0"
         ),
         .binaryTarget(
             name: "KMPFaceLinkVMC",
-            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/869791269.zip",
-            checksum: "5ee0d1c7961f97e99a583107854387daa3653edec9b4c12526e0642c36799aaa"
+            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/874065908.zip",
+            checksum: "7753dd07d051b12049a9e7a913fe8f4be2de89b7ae2d09b3d8f31342f6d38dae"
         ),
         .binaryTarget(
             name: "KMPFaceLinkIFM",
-            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/869791198.zip",
-            checksum: "ace4588df1600ae763f6fb38875363a6900a30f9b798f26b31d831f10c85d758"
+            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/874065856.zip",
+            checksum: "a7986cb470dd115e660d1e7f7b432e55b611aaeb33cfdd23e84a036a9492718c"
         ),
         .binaryTarget(
             name: "KMPFaceLinkInteract",
-            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/869791197.zip",
-            checksum: "7f4513b85568b0ff30fcb99c6e500e805c8f27e947e8e9d7895c068c33019d04"
+            url: "https://api.github.com/repos/rioX432/KMP-FaceLink/releases/assets/874065849.zip",
+            checksum: "19b468872f954e6684f9e26364981f250366ae8c84a29cc7e2f5d266ace9fc44"
         ),
     ]
 )

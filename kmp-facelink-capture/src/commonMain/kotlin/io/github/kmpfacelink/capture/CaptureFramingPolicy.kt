@@ -47,6 +47,25 @@ internal object ImageSharpness {
         return (sumSquares / count - mean * mean).coerceAtLeast(0.0).toFloat()
     }
 
+    /**
+     * Pixel rectangle of the face box in an image, clamped to the image and to at most [maxSide]
+     * per side around the box centre, or null when fewer than [MIN_SIDE] pixels remain on a side.
+     *
+     * The cap keeps the per-frame cost bounded and the measured area roughly constant between near
+     * and far faces; no resampling is done, so the variance is computed on the pixels themselves.
+     */
+    fun faceCrop(box: HardGate.FaceBox, imageWidth: Int, imageHeight: Int, maxSide: Int): PixelRect? {
+        require(imageWidth >= 0 && imageHeight >= 0 && maxSide >= MIN_SIDE) { "invalid crop request" }
+        val width = minOf((box.width * imageWidth).toInt(), maxSide)
+        val height = minOf((box.height * imageHeight).toInt(), maxSide)
+        val left = ((box.centerX * imageWidth).toInt() - width / 2).coerceIn(0, imageWidth)
+        val top = ((box.centerY * imageHeight).toInt() - height / 2).coerceIn(0, imageHeight)
+        val clampedWidth = minOf(width, imageWidth - left)
+        val clampedHeight = minOf(height, imageHeight - top)
+        if (clampedWidth < MIN_SIDE || clampedHeight < MIN_SIDE) return null
+        return PixelRect(left, top, clampedWidth, clampedHeight)
+    }
+
     /** Luma of packed ARGB pixels (`0xAARRGGBB`, as Android's `Bitmap.getPixels` returns them). */
     fun lumaOfArgb(argb: IntArray): FloatArray = FloatArray(argb.size) { index ->
         val pixel = argb[index]
@@ -55,6 +74,9 @@ internal object ImageSharpness {
             BLUE_WEIGHT * (pixel and CHANNEL_MASK)
     }
 }
+
+/** An integer pixel rectangle inside an image. */
+internal data class PixelRect(val left: Int, val top: Int, val width: Int, val height: Int)
 
 /**
  * Pre-capture checks a protocol adds on top of [HardGate].
@@ -89,6 +111,9 @@ internal data class CaptureFramingPolicy(
          * replace it. Owner confirmation pending.
          */
         const val CALIBRATION_MIN_LAPLACIAN_VARIANCE: Float = 20f
+
+        /** Largest face-box crop side, in analysis-frame pixels, that sharpness is computed over. */
+        const val SHARPNESS_MAX_CROP_SIDE: Int = 128
 
         val LEGACY: CaptureFramingPolicy = CaptureFramingPolicy(
             id = "legacy-hard-gate-only",

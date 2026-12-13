@@ -63,6 +63,19 @@ class CaptureFramingPolicyTest {
     }
 
     @Test
+    fun faceCropIsCentredClampedAndCapped() {
+        val inside = HardGate.FaceBox(centerX = 0.5f, centerY = 0.5f, width = 0.25f, height = 0.25f)
+        val large = HardGate.FaceBox(centerX = 0.5f, centerY = 0.5f, width = 0.9f, height = 0.9f)
+        val atEdge = HardGate.FaceBox(centerX = 0.02f, centerY = 0.5f, width = 0.2f, height = 0.2f)
+        val tiny = HardGate.FaceBox(centerX = 0.5f, centerY = 0.5f, width = 0.001f, height = 0.001f)
+
+        assertEquals(PixelRect(90, 120, 60, 80), ImageSharpness.faceCrop(inside, 240, 320, 128))
+        assertEquals(PixelRect(56, 96, 128, 128), ImageSharpness.faceCrop(large, 240, 320, 128))
+        assertEquals(PixelRect(0, 128, 48, 64), ImageSharpness.faceCrop(atEdge, 240, 320, 128))
+        assertNull(ImageSharpness.faceCrop(tiny, 240, 320, 128))
+    }
+
+    @Test
     fun legacyPolicyAddsNoCheck() {
         val result = evaluateCaptureFraming(CaptureFramingPolicy.LEGACY, transform(yawDegrees = 60.0), 0f)
 

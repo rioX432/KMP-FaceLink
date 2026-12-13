@@ -1,6 +1,7 @@
 package io.github.kmpfacelink.capture
 
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import android.util.Size
 import androidx.camera.core.AspectRatio
@@ -25,6 +26,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import java.io.File
 import java.io.FileOutputStream
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -75,7 +77,16 @@ public class AndroidCaptureSession(
     /** Session-C authorization pins this exact run identity; ordinary guided capture leaves it null. */
     private val requiredStudyRunId: String? = null,
     private val participantQualificationEvidence: ParticipantQualificationEvidence? = null,
+    /** 1-based day of a repeated calibration schedule; required (>= 1) only by the calibration protocol. */
+    calibrationDayIndex: Int = 0,
+    /** 1-based session within that day; required (>= 1) only by the calibration protocol. */
+    calibrationSessionIndex: Int = 0,
 ) : CaptureSession {
+
+    // Validated before the store is opened, so a missing index cannot leave a root lease behind.
+    private val calibrationSession: CalibrationSessionIndex? = studyProtocol.takeQualityPolicy?.let {
+        CalibrationSessionIndex(calibrationDayIndex, calibrationSessionIndex)
+    }
 
     private val store: CaptureStore
     private val landmarker: StudyLandmarker
@@ -155,6 +166,9 @@ public class AndroidCaptureSession(
 
     @Volatile private var luma = 0f
 
+    /** Face-box sharpness of the latest frame, measured only while a protocol's gate needs it. */
+    @Volatile private var laplacianVariance: Float? = null
+
     @Volatile private var nativeResolution: String? = null
 
     @Volatile private var aspect = 1f
@@ -182,6 +196,8 @@ public class AndroidCaptureSession(
         val startedAtElapsedNs: Long,
         val frames: RawFrameSink?,
         val results: InferenceRecordSink,
+        val quality: TakeQualityCollector?,
+        val startGate: StartGateRecord?,
     ) {
         val lock = Any()
         val evaluator = LiveEvaluator(scenario.softValidation)
@@ -362,6 +378,9 @@ public class AndroidCaptureSession(
         val attempt = nextProtocolAttempt(studyTakeRecords.value, studyProtocol, scenario)
         stopRequested = false
         if (!awaitGate()) return cancelledOutcome(scenario)
+        val startGate = studyProtocol.takeQualityPolicy?.let {
+            startGateRecord(studyProtocol.framingPolicy, _uiState.value, laplacianVariance)
+        }
         val startedAtMs = System.currentTimeMillis()
         val id = store.newTakeId(scenario, attempt, startedAtMs)
         val active = withIncompleteTakeDirectory(
@@ -409,6 +428,8 @@ public class AndroidCaptureSession(
                     if (failure is Error || failure is CaptureFailureException) throw failure
                     throw captureFailure(CaptureFailureCategory.STREAM_WRITE, failure)
                 },
+                quality = studyProtocol.takeQualityPolicy?.let { TakeQualityCollector() },
+                startGate = startGate,
             )
         }
         take = active
@@ -439,7 +460,7 @@ public class AndroidCaptureSession(
 
     private suspend fun awaitGate(): Boolean {
         val deadline = SystemClock.elapsedRealtime() + GATE_TIMEOUT_MS
-        while (!_uiState.value.gate.passed) {
+        while (!_uiState.value.readyToRecord) {
             if (stopRequested) return false
             if (SystemClock.elapsedRealtime() >= deadline) {
                 throw captureFailure(CaptureFailureCategory.FRAME_SOURCE)
@@ -490,6 +511,9 @@ public class AndroidCaptureSession(
         luma = out.luma
         nativeResolution = "${out.width}x${out.height}"
         aspect = if (out.width == 0) 1f else out.height.toFloat() / out.width
+        if (active == null && studyProtocol.framingPolicy.requireSharpness) {
+            laplacianVariance = faceSharpness(out)
+        }
 
         // MediaPipe wants a monotonic millisecond stamp, and it is also the only handle a
         // LIVE_STREAM result comes back with, so it doubles as the lookup key.
@@ -502,6 +526,7 @@ public class AndroidCaptureSession(
                 if (!active.recording) return@synchronized -1
                 CaptureStorageReceipt.coefficientsOnly(0, 0).requireNextRecord(active.admitted)
                 active.admitted++
+                active.quality?.onFrameLuma(phase, out.luma)
                 seq
             }
             if (admittedSeq >= 0) {
@@ -519,6 +544,24 @@ public class AndroidCaptureSession(
             if (t is Error) throw t
             failFrameSource(t)
         }
+    }
+
+    /**
+     * Laplacian variance of the last known face box in this frame's inference bitmap, or null
+     * without a face or a usable crop. The box comes from the previous result, one frame behind.
+     */
+    private fun faceSharpness(out: FrameTransformer.Output): Float? {
+        val landmarks = _uiState.value.landmarks ?: return null
+        val bitmap = out.bitmap
+        val rect = ImageSharpness.faceCrop(
+            HardGate.boundingBox(landmarks),
+            bitmap.width,
+            bitmap.height,
+            CaptureFramingPolicy.SHARPNESS_MAX_CROP_SIDE,
+        ) ?: return null
+        val pixels = IntArray(rect.width * rect.height)
+        bitmap.getPixels(pixels, 0, rect.width, rect.left, rect.top, rect.width, rect.height)
+        return ImageSharpness.laplacianVariance(ImageSharpness.lumaOfArgb(pixels), rect.width, rect.height)
     }
 
     @Suppress("LongParameterList") // the frame's identity travels with its pixels
@@ -574,16 +617,9 @@ public class AndroidCaptureSession(
         // A face was found but the point count was wrong: the estimator failed, the subject did not.
         val malformed = faceDetected && landmarks == null
         val iod = landmarks?.let { FaceMetrics.iod(it, aspect) } ?: 0f
+        val transform = if (hasFace) RawResult.transform(result) else null
 
-        _uiState.value = _uiState.value.let { current ->
-            current.copy(
-                gate = HardGate.evaluate(landmarks?.let { HardGate.boundingBox(it) }, luma, iod),
-                distanceHint = HardGate.distanceHint(iod, hasFace),
-                landmarks = landmarks,
-                aspect = aspect,
-                resultsObserved = current.resultsObserved + 1,
-            )
-        }
+        publishGate(landmarks, iod, transform)
         if (frameSourceFailed) {
             _uiState.value = _uiState.value.withTerminalCaptureFailure(
                 CaptureFailureCategory.FRAME_SOURCE.receipt(),
@@ -620,10 +656,27 @@ public class AndroidCaptureSession(
                 failLocked(active, captureFailure(CaptureFailureCategory.STREAM_WRITE, t))
                 return
             }
+            active.quality?.onResult(pending.captureTimestampNs, pending.phase, hasFace, transform)
             if (!hasFace) active.noFace++
             if (malformed) active.inferenceFailed++
             recordSpan(active, pending)
             if (landmarks != null) collect(active, pending, landmarks, result)
+        }
+    }
+
+    /** Live gate state for one result: [HardGate] plus whichever framing checks the protocol adds. */
+    private fun publishGate(landmarks: FloatArray?, iod: Float, transform: FloatArray?) {
+        val framing = evaluateCaptureFraming(studyProtocol.framingPolicy, transform, laplacianVariance)
+        _uiState.value = _uiState.value.let { current ->
+            current.copy(
+                gate = HardGate.evaluate(landmarks?.let { HardGate.boundingBox(it) }, luma, iod),
+                distanceHint = HardGate.distanceHint(iod, landmarks != null),
+                landmarks = landmarks,
+                aspect = aspect,
+                resultsObserved = current.resultsObserved + 1,
+                frontalGate = framing.frontal,
+                sharpnessGate = framing.sharp,
+            )
         }
     }
 
@@ -732,14 +785,15 @@ public class AndroidCaptureSession(
             )
         }
 
+        val quality = takeQuality(active)
+        discardForRetake(active, quality)?.let { return it }
+
         val manifest = manifestFor(active, validation)
         cleanupIncompleteTakeOnFailure(active.dir, store::discard) {
             try {
-                val manifestFile = File(active.dir, InferenceRecordFormat.TAKE_MANIFEST_FILE)
-                FileOutputStream(manifestFile).use { stream ->
-                    stream.write(rawFrameJson.encodeToString(manifest).encodeToByteArray())
-                    stream.fd.sync()
-                }
+                val manifestBytes = rawFrameJson.encodeToString(manifest).encodeToByteArray()
+                writeSynced(File(active.dir, InferenceRecordFormat.TAKE_MANIFEST_FILE), manifestBytes)
+                quality?.let { writeConditionSidecar(active, manifest, manifestBytes, it) }
                 store.publish(active.dir, active.id)
             } catch (failure: Throwable) {
                 if (failure is Error || failure is CaptureFailureException) throw failure
@@ -757,6 +811,59 @@ public class AndroidCaptureSession(
             softValidationPassed = validation.passed,
             reason = validation.reason,
         )
+    }
+
+    private fun writeSynced(file: File, bytes: ByteArray) {
+        FileOutputStream(file).use { stream ->
+            stream.write(bytes)
+            stream.fd.sync()
+        }
+    }
+
+    /** The calibration condition record, bound to the exact manifest bytes written beside it. */
+    private fun writeConditionSidecar(
+        active: ActiveTake,
+        manifest: TakeManifest,
+        manifestBytes: ByteArray,
+        quality: TakeQualityReport,
+    ) {
+        val sidecar = takeConditionSidecar(
+            manifest = manifest,
+            takeManifestSha256 = sha256Hex(manifestBytes),
+            calibrationSession = requireNotNull(calibrationSession),
+            device = CaptureDeviceRecord(
+                manufacturer = Build.MANUFACTURER.ifBlank { UNKNOWN },
+                model = Build.MODEL.ifBlank { UNKNOWN },
+                osName = "Android",
+                osVersion = Build.VERSION.RELEASE.ifBlank { UNKNOWN },
+            ),
+            // The session binds DEFAULT_FRONT_CAMERA and does not read back a camera id.
+            camera = CaptureCameraRecord(CaptureCameraRecord.FRONT, cameraId = null),
+            startGate = requireNotNull(active.startGate),
+            scoredLuma = synchronized(active.lock) { requireNotNull(active.quality).scoredLuma() },
+            quality = quality,
+        )
+        writeSynced(
+            File(active.dir, TakeConditionSidecar.FILE_NAME),
+            TakeConditionSidecar.encode(sidecar).encodeToByteArray(),
+        )
+    }
+
+    private fun sha256Hex(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes)
+        .joinToString("") { byte -> "%02x".format(byte.toInt() and BYTE_MASK) }
+
+    /** The post-take check for a protocol that has one, read under the lock the results were fed under. */
+    private fun takeQuality(active: ActiveTake): TakeQualityReport? {
+        val policy = studyProtocol.takeQualityPolicy ?: return null
+        return synchronized(active.lock) { requireNotNull(active.quality).report(active.scenario, policy) }
+    }
+
+    /** Discards a take the check sent back, before a manifest exists, so it never lists as a take. */
+    private fun discardForRetake(active: ActiveTake, quality: TakeQualityReport?): TakeOutcome? {
+        if (quality == null || quality.verdict != TakeQualityVerdict.RETAKE) return null
+        store.discard(active.dir)
+        return quality.retakeOutcome(active.scenario)
     }
 
     /** What the take says about itself, read under the lock the results were counted under. */
@@ -919,5 +1026,7 @@ public class AndroidCaptureSession(
         // Long enough for results already inside MediaPipe to come back, so the last frames of a
         // take are not reported as dropped by the shutdown rather than by the engine.
         private const val DRAIN_MS = 400L
+        private const val UNKNOWN = "unknown"
+        private const val BYTE_MASK = 0xff
     }
 }

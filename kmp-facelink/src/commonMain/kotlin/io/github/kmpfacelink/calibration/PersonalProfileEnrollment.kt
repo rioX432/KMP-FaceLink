@@ -149,9 +149,26 @@ internal object PersonalProfileFitter {
      * Highest estimator neutral baseline accepted as rest. A neutral take whose (upper-median) baseline is at least
      * half of the estimator's declared 0..1 range is treated as a held expression, and that channel is refused, so a
      * sustained smile or puff is never frozen as "neutral". It applies to estimator coefficients only, because
-     * aperture geometry has no declared scale. Predeclared before any replay; not tuned on any result.
+     * aperture geometry has no declared scale. Predeclared before any replay; not tuned on any result. It stays a hard
+     * upper bound for every estimator arm, whatever [HELD_EXPRESSION_RATIO_THRESHOLD] says.
      */
     const val NEUTRAL_BASELINE_CEILING: Float = 0.5f
+
+    /**
+     * Pre-registered person-relative held-expression threshold (#1042; rule text in
+     * `docs/evaluation/personal-profile-lifecycle.md`, "Pre-registered held-expression check").
+     *
+     * For an estimator channel fitted by a neutral+activation arm, the profile range holds the person's own neutral
+     * baseline `b` (upper median of the neutral take) and span `s` to the activation anchor `a = b + s` (the
+     * activation take's 20th percentile). The channel is refused as a held expression when `b / a` is at or above
+     * this value (ties refuse), in addition to the ceiling. A neutral-only arm has no activation anchor, so only the
+     * ceiling applies and a held expression below it is reported as not detectable, never as passed.
+     *
+     * The value was chosen after looking at exploratory ratios on the existing replay seed 1042 (largest honest
+     * channel 0.371, smallest held jaw 0.564): it is a round value inside that gap. That is why it must be confirmed
+     * on a fresh seed and must not be changed after that result.
+     */
+    const val HELD_EXPRESSION_RATIO_THRESHOLD: Float = 0.45f
 
     fun fit(enrollment: PersonalProfileEnrollment, revision: ULong, nowEpochMs: Long, ttlMs: Long): PersonalProfileFit {
         val (neutral, activation) = enrollment.takes()

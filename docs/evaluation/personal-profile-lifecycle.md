@@ -66,6 +66,69 @@ arm passes the predeclared rule: every committed arm loses to the baseline for a
 expression stratum, and the neutral ceiling catches a held jaw only when the estimator reports it at or above the
 ceiling. No default is promoted.
 
+## Pre-registered held-expression check
+
+Written and committed before any evaluation of the rule below (owner decision on #1046: judge a held expression
+against the same person's own expression level instead of one population-wide neutral ceiling). Work order:
+(1) this pre-registration, (2) neutral-only arms report `NOT_DETECTABLE`, (3) a wider synthetic fixture,
+(4) one evaluation on a fresh seed, reported as it comes out. Nothing below may be tuned after step 4.
+
+### Why
+
+`NEUTRAL_BASELINE_CEILING = 0.5` refuses a channel only when its neutral baseline reaches half the estimator range.
+On the existing replay (seed 1042) it left 24 of 48 held-jaw cases unrefused: the generator's curvature compresses a
+held jaw of 0.6 below 0.5 for two of the four held persons. A neutral value alone cannot separate a held expression
+from a high genuine rest.
+
+### Rule
+
+- **Statistic.** For each estimator channel the existing `fitArm` fitted, `b` is the neutral baseline (upper median of
+  the neutral take) and `s` the span stored in the profile range. For a neutral+activation arm the upper anchor
+  `a = b + s` is the activation take's 20th percentile, so the per-channel ratio is `r = b / a`. Because `fitArm`
+  keeps only spans above its minimum and estimator values are in 0..1, `a > 0` always.
+- **Threshold.** `HELD_EXPRESSION_RATIO_THRESHOLD = 0.45`. The channel is refused as
+  `HELD_EXPRESSION_AS_NEUTRAL` when `r >= 0.45` (a tie refuses, as for the ceiling).
+- **Ceiling.** `NEUTRAL_BASELINE_CEILING = 0.5` stays a hard upper bound for every estimator arm: `b >= 0.5` refuses
+  whatever `r` is. A channel is refused when either test fires.
+- **No activation sample (neutral-only arms).** The upper anchor is the estimator's declared maximum, not the
+  person's activation, so `r` is not computed. Only the ceiling applies; a channel below it is reported as
+  `NOT_DETECTABLE`, never as passed. The activation frames that such an arm does not fit are not read either.
+- **Aperture source.** MediaPipe aperture geometry has no declared zero or scale (eyelid apertures are negated
+  distances), so neither test applies and every channel is `NOT_DETECTABLE`.
+- **Reporting.** Every channel with a fitted range gets a status: `DETECTED` (refused by either test),
+  `NOT_DETECTED` (ratio computed, both tests below their bound) or `NOT_DETECTABLE`. A channel without a fitted range
+  (`INSUFFICIENT_RANGE`) has nothing to check and no status. The status is a commit-time result and is not persisted.
+
+### How the threshold was chosen (honest disclosure)
+
+The value was chosen **after** looking at exploratory numbers on the existing seed 1042, for the activation arms'
+P30s and P90s protocols. A read-only analysis reported held-jaw ratios of 0.564..0.765 and at most 0.328 for every
+honest channel; re-computed here, the held-jaw range is confirmed (0.5637..0.7652) but the largest honest ratio is
+0.3711 (a blink channel of a held-neutral person; 0.3284 over the varied and accurate cohorts only). 0.45 is a round
+value inside the gap 0.371..0.564. Because the value saw seed 1042, seed 1042 cannot confirm it.
+
+The generator's own ranges (rest 0.02..0.30, gain at least 0.45, curvature 0.6..1.6) allow an honest ratio up to
+about 0.40 and a held jaw of 0.6 down to about 0.45, and a held truth below 0.5 with strong curvature can look like an
+ordinary rest. Misses near the threshold are therefore expected and will be reported, not tuned away.
+
+### Confirmation (fixed before running)
+
+- **Fresh seed: 970690**, drawn at random once and checked absent from the repository before this commit. It is
+  run exactly once after steps (2) and (3); the seed 1042 result is reported next to it.
+- **Fixture extension (step 3).** Existing cohorts and their generation stay unchanged. A separate held-expression
+  panel, generated from its own random stream of the same seed with the same estimator model ranges, enrolls one of
+  two three-channel groups so the 1 s / 30 s / 90 s protocols keep their durations and fit the sample bound:
+  `eyeBlinkLeft, eyeBlinkRight, jawOpen` or `mouthSmileLeft, mouthSmileRight, cheekPuff`. Held truth through the
+  whole neutral take only: both eyes 0.4 and 0.7, left eye only 0.45, jaw 0.3, both smiles 0.35 and 0.6, left smile
+  only 0.45, cheek puff 0.4 and 0.75; three persons each, plus six honest persons per group.
+- **Counted cases.** Over the existing replay cohorts (the held-neutral jaw) and the panel together, a held case is
+  one held channel of one person under one protocol and arm; an honest case is any other enrolled channel. A held case is **caught** when the channel is not in the committed profile (any refusal);
+  it is a **miss** when it is committed. An honest case is **wrongly refused** when it is refused as
+  `HELD_EXPRESSION_AS_NEUTRAL`.
+- **PASS** if and only if, on the fresh seed: zero misses among held cases of neutral+activation arms with activation
+  takes (P30s, P90s), and zero wrongly refused honest cases in any arm or protocol. Otherwise **FAIL**. Neutral-only
+  held cases that the ceiling does not catch are reported as `NOT_DETECTABLE` counts and are not a pass.
+
 ## Evidence gates not met here
 
 | Gate | Status |

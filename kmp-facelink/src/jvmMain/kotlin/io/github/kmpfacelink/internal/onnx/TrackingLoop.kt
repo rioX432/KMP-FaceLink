@@ -31,7 +31,8 @@ internal suspend fun OnnxFaceTracker.runTrackingLoop() {
             val acquiredAt = context.observe()
             val image = ImagePreprocessor.frameToBufferedImage(frame) ?: continue
             // The converted image is what is inferred, so its size, not the camera's startup size, is the truth.
-            processFrame(image, context.snapshot(acquiredAt, image.width, image.height), det, lm, context, stats)
+            val snapshot = context.snapshot(acquiredAt, image.width, image.height)
+            emitTrackingData(context.inferOnnxFrame(image, snapshot, det, lm, stats))
         } catch (expected: Exception) {
             if (expected is kotlinx.coroutines.CancellationException) throw expected
             FaceLinkLogger.w(TAG, "Frame processing error: ${expected.message}")
@@ -40,14 +41,21 @@ internal suspend fun OnnxFaceTracker.runTrackingLoop() {
     }
 }
 
-private suspend fun OnnxFaceTracker.processFrame(
+/**
+ * Runs detection and landmark inference on one converted image and assembles its observation.
+ *
+ * This is the whole per-frame estimator path of the desktop tracker. The live loop and the offline
+ * same-input replay adapter both call it, so a replayed frame goes through exactly the code a camera
+ * frame does. Latency is recorded in [stats] only when a face was detected, as before. The receiver
+ * stamps epochs and assembles the observation.
+ */
+internal fun JvmObservationContext.inferOnnxFrame(
     image: java.awt.image.BufferedImage,
     snapshot: JvmObservationSnapshot,
     det: FaceDetector,
     lm: LandmarkInference,
-    context: JvmObservationContext,
-    stats: InferenceLatencyStats,
-) {
+    stats: InferenceLatencyStats?,
+): FaceTrackingData {
     val inferenceStart = System.nanoTime()
     val detectionInput = ImagePreprocessor.preprocessForDetection(image, DETECTION_INPUT_SIZE)
 
@@ -55,18 +63,15 @@ private suspend fun OnnxFaceTracker.processFrame(
     val faces = det.detect(detectionInput, snapshot.imageWidth, snapshot.imageHeight)
     val detectNs = System.nanoTime() - detectStart
 
-    if (faces.isEmpty()) {
-        emitTrackingData(context.noFace(snapshot))
-        return
-    }
+    if (faces.isEmpty()) return noFace(snapshot)
 
     val landmarkStart = System.nanoTime()
-    val trackingData = processDetectedFace(faces.first(), image, snapshot, lm, context)
+    val trackingData = processDetectedFace(faces.first(), image, snapshot, lm, this)
     val landmarkNs = System.nanoTime() - landmarkStart
     val inferenceNs = System.nanoTime() - inferenceStart
 
-    stats.record(detectNs, landmarkNs, inferenceNs)
-    emitTrackingData(trackingData)
+    stats?.record(detectNs, landmarkNs, inferenceNs)
+    return trackingData
 }
 
 private fun processDetectedFace(

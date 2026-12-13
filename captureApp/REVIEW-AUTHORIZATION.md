@@ -121,3 +121,43 @@ perform a separately reviewed, non-destructive active-run transition before requ
 No issuer or approved Session-C exact-binary packet is supplied by this source change. A signed
 `PRODUCTION` file therefore cannot be created from this repository alone and source/tests do not
 authorize a Session-C device run.
+
+## 4. RGB-D research capture authorization
+
+`CaptureStorageProfile.RESEARCH_RGBD_V1` with protocol `IOS_RESEARCH_RGBD_17_V1` is an opt-in,
+default-off research path. No guided-capture route selects it: the Android and iOS guided sessions
+refuse it with `configuration`, and the protocol has no public factory. It does not reuse the
+performance-diagnostic or Session-C files. Before a research recorder is constructed, and again
+before a stored research take is reopened, common code requires a canonical LF
+`facelink-rgbd-research-authorization-v1` file whose signature covers, in order:
+
+```properties
+schema=facelink-rgbd-research-authorization-v1
+protocolId=IOS_RESEARCH_RGBD_17_V1
+storageProfile=RESEARCH_RGBD_V1
+runId=<one approved research run identity>
+purpose=RGBD_RESEARCH_REPLAY_ONLY
+rightsReceiptSha256=<reviewed rights/consent receipt SHA-256>
+faceDataPolicyReviewSha256=<reviewed Apple Face Data restrictions review SHA-256>
+storageScope=APP_CONTAINER_LOCAL_ONLY
+accessScope=<named local access scope, no whitespace>
+retentionExpiresAt=<UTC yyyy-MM-ddTHH:mm:ssZ>
+transfer=NONE
+maxTakeBytes=<positive per-take byte cap>
+fixture=PRODUCTION
+signingKeyId=<reviewed public-key SHA-256>
+signatureDerHex=<lowercase DER signature over the preceding fourteen LF-terminated lines>
+```
+
+`purpose`, `storageScope` and `transfer` accept exactly one value each, so a file cannot widen them.
+An expired retention date, another run ID, a non-reviewed key, a malformed line, CRLF, a missing
+terminal LF or a rejected signature is denied before any store method runs: neither the research
+manifest nor any payload is opened. A granted reopen also requires the take manifest to carry the
+SHA-256 of the same authorization bytes. `SYNTHETIC_TEST_ONLY` is accepted only when a caller passes
+`permitSyntheticFixture = true`, which only the common synthetic tests do.
+
+Common code carries no signing key and no accepting verifier. The platform P-256 verifier, the
+reviewed key ID, a file-backed research store and any device recorder are not supplied by this
+source change, so a `PRODUCTION` research take cannot be recorded or reopened from this repository
+alone. The authorization never covers Face ID authentication or enrollment data, which no capture
+code reads.

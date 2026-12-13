@@ -400,8 +400,10 @@ public class AndroidCaptureSession(
                             throw captureFailure(CaptureFailureCategory.STREAM_WRITE, failure)
                         }
                     }
-                    CaptureStorageProfile.LEGACY_DIAGNOSTIC_ONLY ->
-                        throw captureFailure(CaptureFailureCategory.CONFIGURATION)
+                    // Research RGB-D takes are written only by the research recorder, never by guided capture.
+                    CaptureStorageProfile.LEGACY_DIAGNOSTIC_ONLY,
+                    CaptureStorageProfile.RESEARCH_RGBD_V1,
+                    -> throw captureFailure(CaptureFailureCategory.CONFIGURATION)
                 },
                 results = try {
                     openInferenceRecordSink(dir.absolutePath)

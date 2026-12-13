@@ -241,8 +241,10 @@ public class IosCaptureSession(
                     CaptureStorageProfile.COEFFICIENTS_ONLY_V1 -> null
                     // V2 intentionally fails closed until the Swift canonicalizer is added and its
                     // asymmetric orientation fixture is source-tested. Native ARKit bytes are never a fallback.
+                    // Research RGB-D takes are written only by the research recorder, never by guided capture.
                     CaptureStorageProfile.CANONICAL_RGBA_240X320_V1,
                     CaptureStorageProfile.LEGACY_DIAGNOSTIC_ONLY,
+                    CaptureStorageProfile.RESEARCH_RGBD_V1,
                     -> throw captureFailure(CaptureFailureCategory.CONFIGURATION)
                 },
                 results = try {

@@ -13,6 +13,13 @@ public enum class CaptureStorageProfile {
 
     /** Decoded only to inspect historical schema-3 takes; never eligible for replay. */
     LEGACY_DIAGNOSTIC_ONLY,
+
+    /**
+     * Opt-in RGB-D research take: source-resolution lossless RGB plus optional depth, written only
+     * by the research recorder after a granted research authorization. No guided-capture route
+     * selects it, and the platform guided sessions refuse it.
+     */
+    RESEARCH_RGBD_V1,
 }
 
 /** Pixel relationship to the platform's live estimator, recorded instead of inferred by readers. */
@@ -22,6 +29,9 @@ public enum class CapturePixelSemantics {
     EXACT_ANDROID_INFERENCE_INPUT,
     CANONICALIZED_IOS_CAPTURE_COPY,
     LEGACY_DIAGNOSTIC_ONLY,
+
+    /** Source-resolution pixels in their original planar format; no resize, rotation or mirroring. */
+    RESEARCH_SOURCE_LOSSLESS,
 }
 
 /** Required schema-4 storage identity. Geometry is source → stored; no implicit resize is allowed. */
@@ -78,7 +88,18 @@ public data class CaptureStorageReceipt(
                     framesStored in 0..MAX_CANONICAL_FRAMES,
             ) { "canonical takes must retain at most 873 240x320 RGBA frames" }
             CaptureStorageProfile.LEGACY_DIAGNOSTIC_ONLY -> error("legacy storage is diagnostic only")
+            CaptureStorageProfile.RESEARCH_RGBD_V1 -> requireResearchConsistency(framesStored)
         }
+    }
+
+    /** Research takes keep source resolution: no resize, and never more frames than the record cap. */
+    private fun requireResearchConsistency(framesStored: Int) {
+        require(
+            pixelSemantics == CapturePixelSemantics.RESEARCH_SOURCE_LOSSLESS &&
+                sourceWidth > 0 && sourceHeight > 0 &&
+                storedWidth == sourceWidth && storedHeight == sourceHeight &&
+                framesStored in 0..MAX_RECORDS_PER_TAKE,
+        ) { "research RGB-D takes must retain source-resolution frames within the record cap" }
     }
 
     /** Fail before admitting the 874th 240×320 payload (256 MiB per take). */

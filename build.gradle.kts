@@ -517,6 +517,18 @@ val testSdkDocumentation by tasks.registering(Exec::class) {
     commandLine("python3", "-m", "unittest", "scripts/test_verify_sdk_documentation.py")
 }
 
+val verifyTrackingScopeInventory by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Bind the tracking-scope module inventory to settings, publication, BOM, SPM and references"
+    commandLine("python3", "scripts/verify_tracking_scope_inventory.py")
+}
+
+val testTrackingScopeInventory by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Mutation controls for the tracking-scope module inventory"
+    commandLine("python3", "-m", "unittest", "scripts/test_verify_tracking_scope_inventory.py")
+}
+
 val testCalibrationTooling by tasks.registering(Exec::class) {
     group = "verification"
     description = "Run dependency-free paired-calibration parser and metric contract tests"
@@ -684,6 +696,8 @@ tasks.register("sdkQualityCheck") {
         testFaceLandmarkerAssetContract,
         verifySdkDocumentation,
         testSdkDocumentation,
+        verifyTrackingScopeInventory,
+        testTrackingScopeInventory,
         testCalibrationTooling,
         "sampleQualityCheck",
     )

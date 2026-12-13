@@ -145,10 +145,10 @@ class _Accounting:
 # Identity and runtime
 
 
-def evaluator_sha256(root: Path = REPO_ROOT) -> str:
+def evaluator_sha256(root: Path = REPO_ROOT, sources: Sequence[str] = EVALUATOR_SOURCES) -> str:
     """Digest over (relative path, file SHA-256) of every scoring source, in fixed order."""
     digest = hashlib.sha256()
-    for relative in EVALUATOR_SOURCES:
+    for relative in sources:
         file_digest = hashlib.sha256((root / relative).read_bytes()).hexdigest()
         digest.update(f"{relative}\0{file_digest}\n".encode("utf-8"))
     return digest.hexdigest()

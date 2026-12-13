@@ -73,7 +73,10 @@ signal but is not physical ground truth.
 
 The draft machine-readable protocol, its owner freeze rule and the protocol-bound event evaluator
 are described in [evaluation/face-quality-protocol-v1.md](evaluation/face-quality-protocol-v1.md).
-They are exercised only with a synthetic fixture; no Tier 3 result exists yet.
+They are exercised only with a synthetic fixture; no Tier 3 result exists yet. The v2 extension for
+continuous signals against an independent reference, paired held-out decisions and the frozen-threshold
+gate is in [evaluation/face-quality-protocol-v2.md](evaluation/face-quality-protocol-v2.md); its human
+pilot and locked runs are NOT_RUN.
 
 Physical qualification is platform-specific and must cover exact-binary launch, camera permission,
 preview/mesh visibility, callback continuity and tail behavior, lifecycle, no-write preview mode,

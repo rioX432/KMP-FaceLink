@@ -1,0 +1,1464 @@
+{
+  "title": "RGB face tracking source catalog",
+  "checked_as_of": "2026-12-11",
+  "timezone": "Asia/Tokyo",
+  "priority_period": {
+    "from": "2026-09-11",
+    "through": "2026-12-11"
+  },
+  "record_count": 57,
+  "scope_note": "57 records include foundational research, multiple releases of the same technology, products and inference runtimes; not 57 new studies in the priority window.",
+  "verification_note": "Primary documents and artifact availability checked; no inference, training or device benchmark executed. Publication dates use source bibliographic dates; UTC metadata retained where available. Artifact identity, availability and rights must be rechecked before acquisition, redistribution, training or commercial use.",
+  "records": [
+    {
+      "id": "F01",
+      "name": "QLOT",
+      "category": "face landmarks / temporal inference",
+      "primary_url": "https://arxiv.org/abs/2612.04692",
+      "related_urls": [
+        "https://arxiv.org/pdf/2612.04692",
+        "https://github.com/N3xed/qlot-face-landmark-tracking"
+      ],
+      "publication_date": "2026-12-02",
+      "date_type_and_confidence": "Primary event: arXiv v1; date=2026-12-02 | Original period classification: new paper in window",
+      "period_status": "in window: initial paper publication",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0 explicitly",
+      "data_license": "300-W/WFLW/WFLW-V/FaceSynthetics separate; not bundled",
+      "paper_license": "CC-BY-4.0, arXiv paper; code/weights separately Apache-2.0",
+      "reproducibility": "code+PTH+ONNX+training/eval/export+ablations available; not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "author ~2ms RTX3080 CUDA/~8ms unspecified CPU,224²,98 landmarks,1 iteration; no phone test",
+      "takeaway": "New temporal landmark paper in the research window, with source, inference weights and training/evaluation assets. Smartphone performance is unverified.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2612.04692",
+        "https://arxiv.org/pdf/2612.04692",
+        "https://github.com/N3xed/qlot-face-landmark-tracking"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "F02",
+      "name": "RealDenseFace",
+      "category": "dense face / identity-expression model",
+      "primary_url": "https://arxiv.org/abs/2608.09238",
+      "related_urls": [
+        "https://arxiv.org/html/2608.09238v1",
+        "https://github.com/LinzhouLi/RealDenseFace",
+        "https://huggingface.co/LinzhouLi/RealDenseFace",
+        "https://huggingface.co/datasets/LinzhouLi/RealDenseFace-Ava256"
+      ],
+      "publication_date": "2026-08-10",
+      "date_type_and_confidence": "Reported primary date=2026-08-10; original metadata must be interpreted with the qualifications below | 2026-08-10 is paper first-publication date; artifact releases are separate events | Separate event: 2026-10-27 — HF weights + Ava256 dataset release | Separate event: 2026-11-03 — HF demo release | Original period classification: artifact releases in window; paper outside",
+      "period_status": "in window: weights, dataset and demo releases; initial paper outside window",
+      "code_license": "MIT",
+      "weights_license": "MIT model card; third-party licenses retained",
+      "data_license": "CC-BY-NC-4.0 Ava256; FLAME separate",
+      "paper_license": "unverified",
+      "reproducibility": "CUDA inference/fitting+weights+processed data; full original training pipeline not verified; not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "author online84FPS RTX4090; not mobile",
+      "takeaway": "Initial paper outside window; weights, derived Ava256 data and demo published in window. Dataset has noncommercial terms.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2608.09238",
+        "https://arxiv.org/html/2608.09238v1",
+        "https://github.com/LinzhouLi/RealDenseFace",
+        "https://huggingface.co/LinzhouLi/RealDenseFace",
+        "https://huggingface.co/datasets/LinzhouLi/RealDenseFace-Ava256"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "F03",
+      "name": "FLAME 2023 Open",
+      "category": "parametric face geometry / licensing",
+      "primary_url": "https://flame.is.tue.mpg.de/",
+      "related_urls": [
+        "https://flame.is.tue.mpg.de/modellicense.html",
+        "https://github.com/Suraj-Bhor/flame_to_flame_open_converter"
+      ],
+      "publication_date": "2025-11",
+      "date_type_and_confidence": "Reported primary date=2025-11; original metadata must be interpreted with the qualifications below | month from official news | 2025-11 is official news month for the Open variant; exact day unverified | Original period classification: foundation outside",
+      "period_status": "outside window: foundational work",
+      "code_license": "variant-specific",
+      "weights_license": "FLAME2023 Open CC-BY-4.0; legacy 2017/19/20/23 noncommercial academic",
+      "data_license": "D3DFACS/texture/backbones separate",
+      "paper_license": "unverified",
+      "reproducibility": "Open geometry download and converter available; not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Distinguish the FLAME2023 Open license from legacy FLAME. Switching geometry alone does not clear dependent model or data rights.",
+      "evidence_urls": [
+        "https://flame.is.tue.mpg.de/",
+        "https://flame.is.tue.mpg.de/modellicense.html",
+        "https://github.com/Suraj-Bhor/flame_to_flame_open_converter"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "F04",
+      "name": "MediaPipe Face Landmarker",
+      "category": "baseline / landmarks and blendshapes",
+      "primary_url": "https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker",
+      "related_urls": [
+        "https://huggingface.co/litert-community/MediaPipe-FaceLandmarker"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Reported primary date=2023-05-03; original metadata must be interpreted with the qualifications below | bundle upstream Last-Modified; FaceMeshV2 card2022-09-15 and BlendshapeV2 card2022-11-11 | publication_date is unverified because the reported date is bundle Last-Modified or journal issue month, not a verified first-publication date | Separate event: 2026-12-03 — documentation update, not model release | Original period classification: foundational model; doc update in window",
+      "period_status": "foundational model outside window; documentation update only in window",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0 per linked upstream model cards",
+      "data_license": "complete training set not released",
+      "paper_license": "unverified",
+      "reproducibility": "official samples+task weights; full retraining not available; not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "No full pipeline Pixel6 table found; detector-only2.94msCPU/7.41msGPU must not be used as tracker latency",
+      "takeaway": "Established baseline. Separate documentation revisions from actual model releases and use exact task-bundle metadata.",
+      "evidence_urls": [
+        "https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker",
+        "https://huggingface.co/litert-community/MediaPipe-FaceLandmarker"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "F05",
+      "name": "OpenSeeFace",
+      "category": "baseline / CPU face tracking",
+      "primary_url": "https://github.com/emilianavt/OpenSeeFace",
+      "related_urls": [],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "initial exact publication day not established | Original period classification: foundation, current repository inspected",
+      "period_status": "established baseline; initial public date unverified; in-window release is PR01",
+      "code_license": "BSD-2-Clause",
+      "weights_license": "BSD-2-Clause explicitly",
+      "data_license": "original training-data rights/recipe not verified",
+      "paper_license": "unverified",
+      "reproducibility": "ONNX models+Python+Unity receiver; not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "author30–60FPS one face CPU,hardware unspecified",
+      "takeaway": "Desktop reference estimator, with separate qualification of expression quality, runtime and model/data rights.",
+      "evidence_urls": [
+        "https://github.com/emilianavt/OpenSeeFace"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "F06",
+      "name": "SMIRK",
+      "category": "expression reconstruction",
+      "primary_url": "https://arxiv.org/abs/2404.04104",
+      "related_urls": [
+        "https://github.com/georgeretsi/smirk"
+      ],
+      "publication_date": "2024-04-05",
+      "date_type_and_confidence": "Reported primary date=2024-04-05; original metadata must be interpreted with the qualifications below | Primary date refers to original paper publication, not current repository freshness | Separate event: 2025-03-13 — arxiv v2 | Original period classification: foundation outside",
+      "period_status": "outside window: foundational work",
+      "code_license": "MIT",
+      "weights_license": "downloadable; separate explicit checkpoint grant not confirmed",
+      "data_license": "FLAME/MICA/EMOCA dependencies separately licensed",
+      "paper_license": "unverified",
+      "reproducibility": "train+image/video demo+checkpoint; not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Expression-aware reconstruction and geometric supervision research; verify upstream dependency and weight terms before use.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2404.04104",
+        "https://github.com/georgeretsi/smirk"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "F07",
+      "name": "SPARK",
+      "category": "personalized monocular tracking",
+      "primary_url": "https://arxiv.org/abs/2409.07984",
+      "related_urls": [
+        "https://kelianb.github.io/SPARK/",
+        "https://github.com/KelianB/SPARK"
+      ],
+      "publication_date": "2024-09-12",
+      "date_type_and_confidence": "Reported primary date=2024-09-12; original metadata must be interpreted with the qualifications below | Primary date refers to original paper publication, not current repository freshness | Original period classification: foundation outside",
+      "period_status": "outside window: foundational work",
+      "code_license": "CC-BY-NC-SA-4.0 plus specified MPI research-only subtrees",
+      "weights_license": "pretrained upstream models separate",
+      "data_license": "FLAME2020/BFM/EMOCA separate; own videos possible",
+      "paper_license": "unverified",
+      "reproducibility": "personalization scripts+preprocess; assets registration; not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "tested training on RTX A5000 24GB/A4000 16GB; no verified mobile results",
+      "takeaway": "Personalized fitting research; research-only/noncommercial terms require care.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2409.07984",
+        "https://kelianb.github.io/SPARK/",
+        "https://github.com/KelianB/SPARK"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "F08",
+      "name": "FaceSnap / Multi4D",
+      "category": "personalized facial capture / benchmark",
+      "primary_url": "https://arxiv.org/abs/2608.31033",
+      "related_urls": [
+        "https://ubisoft-laforge.github.io/character/facesnap/",
+        "https://github.com/ubisoft/ubisoft-laforge-facesnap/"
+      ],
+      "publication_date": "2026-08-31",
+      "date_type_and_confidence": "Reported primary date=2026-08-31; original metadata must be interpreted with the qualifications below | Primary date refers to original paper publication, not current repository freshness | Original period classification: paper outside; benchmark release date unconfirmed",
+      "period_status": "initial paper outside window; benchmark release date eligibility unverified",
+      "code_license": "Multi4D Ubisoft Machine Learning License Research-Only Copyleft; full tracker code not verified released",
+      "weights_license": "full FaceSnap weights not established available",
+      "data_license": "Multi4D research-only + Multiface terms",
+      "paper_license": "unverified",
+      "reproducibility": "benchmark/mesh metrics available; full tracker reproduction incomplete | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "author83FPS after multi-view lightstage personalization; not ordinary single-camera calibration",
+      "takeaway": "Face tracking and multi-view data research; availability and research-use restrictions must be assessed separately.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2608.31033",
+        "https://ubisoft-laforge.github.io/character/facesnap/",
+        "https://github.com/ubisoft/ubisoft-laforge-facesnap/"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "F09",
+      "name": "Face Anything",
+      "category": "unified face reconstruction",
+      "primary_url": "https://arxiv.org/abs/2604.19702",
+      "related_urls": [
+        "https://github.com/kocasariumut/FaceAnything"
+      ],
+      "publication_date": "2026-04-21",
+      "date_type_and_confidence": "Reported primary date=2026-04-21; original metadata must be interpreted with the qualifications below | Primary date refers to original paper publication, not current repository freshness | Separate event: 2026-06-29 — arxiv v2 | Original period classification: paper outside",
+      "period_status": "outside window: paper and revision",
+      "code_license": "CC-BY-NC-4.0",
+      "weights_license": "work license CC-BY-NC-4.0; third parties separate",
+      "data_license": "canonical NeRSemble maps by access request; separate source terms",
+      "paper_license": "unverified",
+      "reproducibility": "CUDA inference+~15GB checkpoint; complete training not verified; not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "causal/mobile inference not established",
+      "takeaway": "Dense correspondence/reconstruction research; noncommercial restrictions and separate dataset terms.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2604.19702",
+        "https://github.com/kocasariumut/FaceAnything"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "F10",
+      "name": "FaceTrackingKit",
+      "category": "medical transfer / capture framework",
+      "primary_url": "https://github.com/digital-medicine/FaceTrackingKit",
+      "related_urls": [
+        "https://www.sciencedirect.com/science/article/pii/S2352711026002529"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Reported primary date=2026-09; original metadata must be interpreted with the qualifications below | journal issue only; exact online day unverified | publication_date is unverified because the reported date is bundle Last-Modified or journal issue month, not a verified first-publication date | Original period classification: cannot confirm focus-window first publication",
+      "period_status": "window eligibility unverified: September 2026 issue, exact first-publication date unknown",
+      "code_license": "Apache-2.0",
+      "weights_license": "no new weights; upstream providers separate",
+      "data_license": "research capture framework; captured data user controlled",
+      "paper_license": "unverified",
+      "reproducibility": "Swift6/iOS17 framework+analysis; not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "paper describes3-device benchmark; numeric table not retrieved",
+      "takeaway": "Capture/evaluation infrastructure reference, not proof of a new independent tracking model.",
+      "evidence_urls": [
+        "https://github.com/digital-medicine/FaceTrackingKit",
+        "https://www.sciencedirect.com/science/article/pii/S2352711026002529"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "F11",
+      "name": "FreqFLD",
+      "category": "face landmarks / frequency representation",
+      "primary_url": "https://arxiv.org/pdf/2609.10278",
+      "related_urls": [
+        "https://www.sciencedirect.com/science/article/pii/S0893608026010610",
+        "https://github.com/jkj1059657014/FreqFLD"
+      ],
+      "publication_date": "2026-09-09",
+      "date_type_and_confidence": "Reported primary date=2026-09-09; original metadata must be interpreted with the qualifications below | arxiv PDF margin; journal online/article metadata boundary conflicting | Date is provisional and conflicting boundary evidence must not be promoted to confirmed in-period publication | Original period classification: not verified in-window; likely just before",
+      "period_status": "window eligibility unverified: provisional date just before start",
+      "code_license": "unverified (repository unavailable)",
+      "weights_license": "unverified",
+      "data_license": "multi-dataset separate",
+      "paper_license": "unverified",
+      "reproducibility": "paper accessible; code announced but access failed; not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Frequency-aware landmark research; repository and exact publication eligibility unverified.",
+      "evidence_urls": [
+        "https://arxiv.org/pdf/2609.10278",
+        "https://www.sciencedirect.com/science/article/pii/S0893608026010610",
+        "https://github.com/jkj1059657014/FreqFLD"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E01",
+      "name": "SeetaPsych v1.0",
+      "category": "toolkit/AU/gaze",
+      "primary_url": "https://arxiv.org/abs/2609.19719",
+      "related_urls": [
+        "https://github.com/seetapsych/seetapsych-lib",
+        "https://vipl.ict.ac.cn/news/research/202609/t20260921_857821.html",
+        "https://pypi.org/project/seetapsych-lib/"
+      ],
+      "publication_date": "2026-09-17",
+      "date_type_and_confidence": "arXiv primary search metadata; lab announcement directly opened 2026-09-21 | 2026-09-17 paper metadata and 2026-09-21 lab announcement are distinct events",
+      "period_status": "in window: SDK/toolkit publication",
+      "code_license": "BSD-3-Clause",
+      "weights_license": "Not independently verified; per-module/third-party terms required",
+      "data_license": "Not independently verified",
+      "paper_license": "unverified",
+      "reproducibility": "Installable Python package + model/config download + WebUI/camera examples; complete retraining not verified; not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: No comparable mobile measurements verified",
+      "takeaway": "Reusable AU/gaze evaluation modules, shared dependency graph; not a universal phone face tracker",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2609.19719",
+        "https://vipl.ict.ac.cn/news/research/202609/t20260921_857821.html",
+        "https://pypi.org/project/seetapsych-lib/"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E02",
+      "name": "SeetaPsych Gaze Screen / AFFNet and TdGazeNet",
+      "category": "gaze",
+      "primary_url": "https://github.com/seetapsych/seetapsych-gaze-screen",
+      "related_urls": [
+        "https://github.com/seetapsych/seetapsych-gaze-screen",
+        "https://github.com/seetapsych/seetapsych-gaze-screen/blob/main/LICENSE",
+        "https://github.com/seetapsych/seetapsych-configs/blob/main/CONFIGS.md"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "In catalog generated 2026-09-18; exact component release unknown; AFFNet prior method ICPR 2020",
+      "period_status": "integration evidence only",
+      "code_license": "BSD-3-Clause wrapper; external open-gaze-estimation terms unresolved",
+      "weights_license": "Unverified external-model terms",
+      "data_license": "Unverified",
+      "paper_license": "unverified",
+      "reproducibility": "Documented model filenames and live camera example; no training reproduced | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: No mobile timing",
+      "takeaway": "AFFNet shared gaze vector vs TdGazeNet distinct per-eye vectors and explicit camera/screen calibration",
+      "evidence_urls": [
+        "https://github.com/seetapsych/seetapsych-gaze-screen",
+        "https://github.com/seetapsych/seetapsych-gaze-screen/blob/main/LICENSE",
+        "https://github.com/seetapsych/seetapsych-configs/blob/main/CONFIGS.md"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E03",
+      "name": "SeetaEmoNet / SeetaPsych Emo",
+      "category": "AU/subtle expression",
+      "primary_url": "https://github.com/seetapsych/seetapsych-emo",
+      "related_urls": [
+        "https://github.com/seetapsych/seetapsych-emo",
+        "https://github.com/seetapsych/seetapsych-emo/blob/main/LICENSE"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "2026-09-18 catalog; 2026-09-21 official toolkit announcement; exact component first release unknown",
+      "period_status": "integration evidence only",
+      "code_license": "BSD-3-Clause",
+      "weights_license": "Separate terms not verified",
+      "data_license": "Not verified",
+      "paper_license": "unverified",
+      "reproducibility": "Inference module/config available, complete training not verified | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: Not verified",
+      "takeaway": "16 AUs + 7 expression categories + valence/arousal; AU outputs useful, no inference of true inner emotion established",
+      "evidence_urls": [
+        "https://github.com/seetapsych/seetapsych-emo",
+        "https://github.com/seetapsych/seetapsych-emo/blob/main/LICENSE"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E04",
+      "name": "MultiNet: Improving Gaze Estimation via Face-to-Camera Distance and Multi-Branch Learning",
+      "category": "gaze/calibration",
+      "primary_url": "https://www.mdpi.com/1424-8220/26/19/6265",
+      "related_urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13667471/"
+      ],
+      "publication_date": "2026-10-02",
+      "date_type_and_confidence": "Publisher and PMC directly opened",
+      "period_status": "in window: paper publication",
+      "code_license": "No public release/license located",
+      "weights_license": "No public release/license located",
+      "data_license": "NLGaze public license/release not located; paper says inquiries to author",
+      "paper_license": "CC BY",
+      "reproducibility": "Paper-level implementation description; code/weights/data not verified available | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: MultiNet-Base: 15fps, 43.01px RMSE; i5-13400 + RTX4070 12GB + RAM16GB + C920 30fps; full model metrics must not be attached to light Base | Accuracy: Full MultiNet best angular errors: MPIIFaceGaze 2.94deg; Gaze360 7.47deg; NLGaze 7.58deg; protocol-specific",
+      "takeaway": "Single RGB face/eye/pose/distance fusion; useful ablation design, not ready mobile deployment",
+      "evidence_urls": [
+        "https://www.mdpi.com/1424-8220/26/19/6265",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13667471/"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E05",
+      "name": "Adapting Appearance-Based Gaze Estimation to Narrow-Range, Long-Duration Screen Viewing",
+      "category": "differential gaze/temporal evaluation",
+      "primary_url": "https://arxiv.org/abs/2610.11036",
+      "related_urls": [
+        "https://www.isi.edu/directory/shrikanth-narayanan/publications/"
+      ],
+      "publication_date": "2026-10-08",
+      "date_type_and_confidence": "Date from indexed PDF mirrors, primary arXiv search establishes paper/abstract but direct abs/pdf unavailable; mark date provisional until independently retrieved",
+      "period_status": "indexed within window; exact initial publication date provisional",
+      "code_license": "Unknown/no release verified",
+      "weights_license": "Unknown",
+      "data_license": "PRECOG access/terms not verified",
+      "paper_license": "unverified",
+      "reproducibility": "Paper-level concept, no executable artifacts verified | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: No causal mobile claim verified; do not reuse secondary 6.4s-window numbers",
+      "takeaway": "140 recordings, common calibration budget; mean-gaze can look good by angular error, evaluate fixations/saccades and drift",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2610.11036",
+        "https://www.isi.edu/directory/shrikanth-narayanan/publications/"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E06",
+      "name": "SaccadeJS",
+      "category": "individual/developer gaze implementation",
+      "primary_url": "https://www.npmjs.com/package/%40saccadejs/core",
+      "related_urls": [
+        "https://github.com/jspsych/saccadejs",
+        "https://github.com/jspsych",
+        "https://github.com/jspsych/",
+        "https://api.github.com/repos/jspsych/saccadejs/releases?per_page=100",
+        "https://github.com/jspsych/saccadejs/releases/tag/%40saccadejs/core%401.0.0",
+        "https://github.com/jspsych/saccadejs/blob/main/packages/core/models/releases.json",
+        "https://github.com/jspsych/saccadejs/blob/main/packages/core/README.md",
+        "https://github.com/jspsych/saccadejs-model/blob/main/README.md",
+        "https://github.com/jspsych/saccadejs-model/blob/main/web/export/README.md",
+        "https://github.com/jspsych/saccadejs/blob/main/LICENSE",
+        "https://api.github.com/repos/jspsych/saccadejs-model/contents"
+      ],
+      "publication_date": "2026-11-06",
+      "date_type_and_confidence": "Core SDK v1.0.0 published_at 2026-11-06T16:06:28Z via GitHub Releases API. Repo created 2026-09-06T01:57:24Z is not public-release date. Model manifest explicitly dates first public eye-embedding 1.0.0 to 2026-09-09 (before focus window); training repo created 2026-11-09T20:32:27Z.",
+      "period_status": "in window: SDK v1.0.0; first model release before window; repository creation is not first publication",
+      "code_license": "Browser/core SDK MIT, LICENSE text verified. Separate saccadejs-model training repository has no LICENSE in root and no license in pyproject; GitHub license=null, so reuse permission unresolved.",
+      "weights_license": "eye_embedding.onnx 20,626,568 bytes bundled under MIT SDK repository; no separate explicit model license found, preserve caveat. First model 1.0.0 2026-09-09; sha256 5a1a111e37f97bd50fcffccbf6498bf377700d27cd4e3ea5bc5d237541a3c73a.",
+      "data_license": "Released videos/eye crops: Zenodo DOI 10.5281/zenodo.23817713 under a data use agreement per training README; exact agreement not opened. Original training records/raw videos in private lab storage.",
+      "paper_license": "unverified",
+      "reproducibility": "Inference package + ONNX + preprocessing fixtures available. Training/export code verified; defaults differ from released-model recipe and the 50-epoch extension script is absent (README explicit), private original records and DUA limit exact retraining. Not executed. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: README says without WebGPU model can take one to several hundred ms/frame. Deferred mode collects camera crops then computes asynchronously and is not low-latency avatar inference. No comparable native-phone benchmark.",
+      "takeaway": "Verified SDK 1.0 in window. Strong per-user weighted ridge, timing loopback and cross-platform preprocessing parity design; ~20.6 MB eye model plus MediaPipe; avoid calling entire system tiny/60fps.",
+      "evidence_urls": [
+        "https://www.npmjs.com/package/%40saccadejs/core",
+        "https://github.com/jspsych",
+        "https://github.com/jspsych/",
+        "https://api.github.com/repos/jspsych/saccadejs/releases?per_page=100",
+        "https://github.com/jspsych/saccadejs/releases/tag/%40saccadejs/core%401.0.0",
+        "https://github.com/jspsych/saccadejs/blob/main/packages/core/models/releases.json",
+        "https://github.com/jspsych/saccadejs/blob/main/packages/core/README.md",
+        "https://github.com/jspsych/saccadejs-model/blob/main/README.md",
+        "https://github.com/jspsych/saccadejs-model/blob/main/web/export/README.md",
+        "https://github.com/jspsych/saccadejs/blob/main/LICENSE",
+        "https://api.github.com/repos/jspsych/saccadejs-model/contents"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E07",
+      "name": "Seeing Speech: Learning Visible Articulatory Dynamics for Speech-Driven 3D Facial Animation",
+      "category": "speech prior/mouth representation",
+      "primary_url": "https://arxiv.org/abs/2609.30517",
+      "related_urls": [
+        "https://github.com/kimhyungkyu-1208/NeurIPS26-SeeingSpeech",
+        "https://irislab.cau.ac.kr/NeurIPS2026-SeeingSpeech/"
+      ],
+      "publication_date": "2026-09-24",
+      "date_type_and_confidence": "Directly opened arXiv v1; NeurIPS 2026 accepted",
+      "period_status": "in window: paper publication",
+      "code_license": "Apache-2.0",
+      "weights_license": "No pretrained weights released in repository (README explicit)",
+      "data_license": "No datasets supplied; VOCASET/TFHP/FLAME separately governed",
+      "paper_license": "unverified",
+      "reproducibility": "Training and evaluation code available; obtain data then train; not ready downloadable inference and not executed | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: 15-frame centered memory window Omega=7; no zero-lookahead/mobile timing established",
+      "takeaway": "Opening/spreading/protrusion factors + topology composition; transfer metrics/losses, not a measured RGB tracker",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2609.30517",
+        "https://irislab.cau.ac.kr/NeurIPS2026-SeeingSpeech/",
+        "https://github.com/kimhyungkyu-1208/NeurIPS26-SeeingSpeech"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E08",
+      "name": "The Shape of Speech: A Geometric Measure of Coarticulation for Speech-Driven 3D Facial Animation",
+      "category": "mouth dynamics benchmark",
+      "primary_url": "https://arxiv.org/abs/2610.03436",
+      "related_urls": [],
+      "publication_date": "2026-10-02",
+      "date_type_and_confidence": "Directly opened arXiv v1; under review",
+      "period_status": "in window: paper publication",
+      "code_license": "Unknown/no release verified",
+      "weights_license": "N/A for proposed metric; evaluated models separate",
+      "data_license": "Not verified",
+      "paper_license": "unverified",
+      "reproducibility": "Metric reimplementation possible from paper; original scripts/data not verified | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: Evaluation method, not runtime tracker",
+      "takeaway": "Consonant-aware V-C-V lip trajectory metric detects flattened coarticulation; use as complement to jitter/RMSE",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2610.03436"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E09",
+      "name": "Beyond Lip Sync: Reference-Grounded Oral Refinement (RGOR)",
+      "category": "oral personalization prior",
+      "primary_url": "https://arxiv.org/abs/2609.38019",
+      "related_urls": [],
+      "publication_date": "2026-09-29",
+      "date_type_and_confidence": "Primary arXiv search metadata",
+      "period_status": "in window: paper publication",
+      "code_license": "Unknown",
+      "weights_license": "Unknown",
+      "data_license": "Unknown",
+      "paper_license": "unverified",
+      "reproducibility": "Paper only in this audit; no runnable artifact verified | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: No real-time/mobile evidence",
+      "takeaway": "Separate enrollment and HD mouth references preserve dental identity in generation; not hidden-teeth tracking",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2609.38019"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E10",
+      "name": "IUFace: Identity-Aware AU Conditioning and Neutral-Reference Debiasing",
+      "category": "identity-expression transfer",
+      "primary_url": "https://arxiv.org/abs/2611.39332",
+      "related_urls": [],
+      "publication_date": "2026-11-29",
+      "date_type_and_confidence": "Directly opened arXiv v1; ICML F2S workshop noted",
+      "period_status": "in window: paper publication",
+      "code_license": "Unknown",
+      "weights_license": "Unknown",
+      "data_license": "Unknown",
+      "paper_license": "unverified",
+      "reproducibility": "Paper only, no runnable artifact verified | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: No mobile/real-time tracking evidence",
+      "takeaway": "Continuous AU and neutral reference for identity-separated generation; useful training idea, not a tracking result",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.39332"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E11",
+      "name": "MediaPipe Iris",
+      "category": "iris/eyelid/geometry",
+      "primary_url": "https://research.google/blog/mediapipe-iris-real-time-iris-tracking-depth-estimation/",
+      "related_urls": [
+        "https://github.com/google-ai-edge/mediapipe",
+        "https://github.com/google-ai-edge/mediapipe/blob/master/docs/solutions/iris.md?plain=1"
+      ],
+      "publication_date": "2020-08-06",
+      "date_type_and_confidence": "Official announcement",
+      "period_status": "outside window: established foundational work",
+      "code_license": "Apache-2.0 framework",
+      "weights_license": "Asset-specific terms need manifest check",
+      "data_license": "Original full training data not verified",
+      "paper_license": "unverified",
+      "reproducibility": "Released cross-platform pipeline; inference reproducible, training not established here | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: Official real-time desktop/mobile/web claim; same-device benchmark still required",
+      "takeaway": "Iris landmarks do not equal gaze direction; iris size prior gives approximate distance, not arbitrary pupil diameter accuracy",
+      "evidence_urls": [
+        "https://research.google/blog/mediapipe-iris-real-time-iris-tracking-depth-estimation/",
+        "https://github.com/google-ai-edge/mediapipe/blob/master/docs/solutions/iris.md?plain=1"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E12",
+      "name": "OpenFace 3.0",
+      "category": "AU/gaze benchmark",
+      "primary_url": "https://arxiv.org/abs/2506.02891",
+      "related_urls": [
+        "https://github.com/CMU-MultiComp-Lab/OpenFace-3.0",
+        "https://github.com/CMU-MultiComp-Lab/OpenFace-3.0/blob/main/LICENSE"
+      ],
+      "publication_date": "2025-06-03",
+      "date_type_and_confidence": "Directly opened arXiv v1",
+      "period_status": "outside window: established foundational work",
+      "code_license": "CMU academic/nonprofit noncommercial research license; not permissive commercial OSS",
+      "weights_license": "Covered/limited by project distribution and third-party terms; no commercial clearance",
+      "data_license": "Each source dataset separately governed",
+      "paper_license": "unverified",
+      "reproducibility": "Source/model/demo/evaluation present; not executed; paper claims training code | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: Real-time claim; no apples-to-apples mobile benchmark here",
+      "takeaway": "Multitask AU/gaze teacher comparator only under permitted license; do not recommend shipping it",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2506.02891",
+        "https://github.com/CMU-MultiComp-Lab/OpenFace-3.0",
+        "https://github.com/CMU-MultiComp-Lab/OpenFace-3.0/blob/main/LICENSE"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E13",
+      "name": "Glossography",
+      "category": "medical transfer/visible tongue",
+      "primary_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13046557/",
+      "related_urls": [],
+      "publication_date": "2026-03-20",
+      "date_type_and_confidence": "Publisher/PMC first publication",
+      "period_status": "outside window: established foundational work",
+      "code_license": "Study-specific code not verified; DeepLabCut separately governed",
+      "weights_license": "Patient-specific model not located",
+      "data_license": "No open license verified",
+      "paper_license": "CC BY",
+      "reproducibility": "Described small-label DeepLabCut workflow; exact one-patient replication assets unavailable | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: Not a real-time benchmark",
+      "takeaway": "Standard camera, 4 landmarks, ~200 annotated frames, 1 patient/4 days; transfer tongue-tip local tracking only",
+      "evidence_urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13046557/"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E14",
+      "name": "Project Babble",
+      "category": "community oral tracking",
+      "primary_url": "https://github.com/Project-Babble/ProjectBabble",
+      "related_urls": [
+        "https://github.com/Project-Babble/ProjectBabble",
+        "https://github.com/Project-Babble/ProjectBabble/blob/main/LICENSE.md"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Exact first release/window release not verified; topic index update 2026-11-24 is not release evidence",
+      "period_status": "not established",
+      "code_license": "Babble Software Distribution License 1.0; noncommercial restriction + copyleft; commercial license on request",
+      "weights_license": "Separate model rights need verification",
+      "data_license": "Not verified",
+      "paper_license": "unverified",
+      "reproducibility": "Installer/source and desktop instructions available; training reproduction not verified | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: Source claims fast; no matched RGB frontal webcam test",
+      "takeaway": "Close-up VR mouth camera domain differs from ordinary full-face webcam; mouth taxonomy helpful, deployability restricted",
+      "evidence_urls": [
+        "https://github.com/Project-Babble/ProjectBabble",
+        "https://github.com/Project-Babble/ProjectBabble/blob/main/LICENSE.md"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E15",
+      "name": "NVIDIA Audio2Face-3D v3.0",
+      "category": "audio facial motion prior",
+      "primary_url": "https://huggingface.co/nvidia/Audio2Face-3D-v3.0",
+      "related_urls": [
+        "https://github.com/NVIDIA/Audio2Face-3D",
+        "https://github.com/NVIDIA/Audio2Face-3D/blob/release/README.md",
+        "https://github.com/NVIDIA/Audio2Face-3D-SDK"
+      ],
+      "publication_date": "2025-09-24",
+      "date_type_and_confidence": "Official model card release date; do not substitute NGC last-update date",
+      "period_status": "outside window: established foundational work",
+      "code_license": "SDK MIT; training framework Apache; NIM container separate NVIDIA Software/Product terms",
+      "weights_license": "NVIDIA Open Model License",
+      "data_license": "Full internal captured training dataset not public; sample dataset distinct",
+      "paper_license": "unverified",
+      "reproducibility": "Public weights/SDK and training framework; inference reproducible on supported NVIDIA systems; full original training data unavailable | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: 180M parameters; Windows/Linux NVIDIA GPU-oriented; no iOS/Android/macOS measurements established",
+      "takeaway": "Audio generation includes skin/tongue/jaw/eyes; teacher/comparison candidate, does not observe real gaze/emotion/tongue",
+      "evidence_urls": [
+        "https://huggingface.co/nvidia/Audio2Face-3D-v3.0",
+        "https://github.com/NVIDIA/Audio2Face-3D/blob/release/README.md",
+        "https://github.com/NVIDIA/Audio2Face-3D-SDK"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "E16",
+      "name": "AV-HuBERT",
+      "category": "audiovisual representation foundation",
+      "primary_url": "https://github.com/facebookresearch/av_hubert",
+      "related_urls": [
+        "https://github.com/facebookresearch/av_hubert",
+        "https://github.com/facebookresearch/av_hubert/blob/main/LICENSE"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Established 2022 work; exact v1 not audited; archive date 2024-09-01 verified",
+      "period_status": "outside window: established foundational work",
+      "code_license": "AV-HuBERT custom noncommercial research license; commercial/production and some other uses prohibited",
+      "weights_license": "AV-HuBERT license/associated release terms",
+      "data_license": "Third-party datasets separate; license also restricts uses of produced data",
+      "paper_license": "unverified",
+      "reproducibility": "Archived code and model ecosystem; no execution in audit | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Latency / deployment: Not direct geometry output; no phone tracking evidence",
+      "takeaway": "Learn from multimodal robustness method; cannot assume distillation clears restrictions",
+      "evidence_urls": [
+        "https://github.com/facebookresearch/av_hubert",
+        "https://github.com/facebookresearch/av_hubert/blob/main/LICENSE"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR01",
+      "name": "OpenSeeFace v1.20.5",
+      "category": "period release / CPU face tracker",
+      "primary_url": "https://github.com/emilianavt/OpenSeeFace/releases/tag/v1.20.5",
+      "related_urls": [
+        "https://github.com/emilianavt/OpenSeeFace/releases",
+        "https://github.com/emilianavt/OpenSeeFace",
+        "https://api.github.com/repos/emilianavt/OpenSeeFace/releases/tags/v1.20.5",
+        "https://github.com/emilianavt/OpenSeeFace/commit/e09301e6e0cd214cdf16334178b4d3c916c0ca69"
+      ],
+      "publication_date": "2026-09-14T10:29:18Z",
+      "date_type_and_confidence": "release published_at from GitHub API | Observed event timestamp/date: 2026-09-14T10:29:18Z | Primary release metadata confirmed via connected GitHub fetch.",
+      "period_status": "in window: verified version/product release",
+      "code_license": "BSD-2-Clause",
+      "weights_license": "BSD-2-Clause explicitly stated by author",
+      "data_license": "LS3D-W is the stated training set; data rights not resolved here",
+      "paper_license": "unverified",
+      "reproducibility": "Source, ONNX weights, Windows binaries, uv.lock and benchmark CLI available. Full training reproduction not established; no execution performed in this research. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Maintenance/security and packaging release: validation fixes, updated dshowcapture DLLs, poetry to uv; facetracker.exe unchanged from prior release. Not a new facial model.",
+      "evidence_urls": [
+        "https://github.com/emilianavt/OpenSeeFace/releases/tag/v1.20.5",
+        "https://github.com/emilianavt/OpenSeeFace/releases",
+        "https://github.com/emilianavt/OpenSeeFace",
+        "https://api.github.com/repos/emilianavt/OpenSeeFace/releases/tags/v1.20.5",
+        "https://github.com/emilianavt/OpenSeeFace/commit/e09301e6e0cd214cdf16334178b4d3c916c0ca69"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR02",
+      "name": "VTube Studio MediaPipe webcam tracking",
+      "category": "product comparator / MediaPipe backend",
+      "primary_url": "https://github.com/DenchiSoft/VTubeStudio/wiki/Mediapipe-Webcam-Tracker",
+      "related_urls": [],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "wiki last edited; original feature publication not independently established | Observed event timestamp/date: 2023-06-09 | publication_date is unverified: the observed date is a documentation edit/update, not original publication",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "VTube Studio proprietary EULA; do not infer app is OSS from public API/wiki repo",
+      "weights_license": "Backend-dependent; not separately distributed as VTS training assets",
+      "data_license": "Not published",
+      "paper_license": "unverified",
+      "reproducibility": "Binary product evaluation reproducible; estimator training not reproducible. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "VTS supports OpenSeeFace, NVIDIA RTX and Google MediaPipe webcam backends. Benchmark these as separate configurations, with retargeting/parameter calibration also recorded.",
+      "evidence_urls": [
+        "https://github.com/DenchiSoft/VTubeStudio/wiki/Mediapipe-Webcam-Tracker"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR03",
+      "name": "VTube Studio NVIDIA webcam tracker",
+      "category": "product comparator / NVIDIA backend",
+      "primary_url": "https://github.com/DenchiSoft/VTubeStudio/wiki/NVIDIA-Webcam-Tracker",
+      "related_urls": [],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "wiki last edited | Observed event timestamp/date: 2025-02-04 | publication_date is unverified: the observed date is a documentation edit/update, not original publication",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "Proprietary VTS/NVIDIA terms",
+      "weights_license": "Closed NVIDIA models",
+      "data_license": "Not published",
+      "paper_license": "unverified",
+      "reproducibility": "Free product DLC can be tested on supported Windows RTX systems; no training reproduction. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Windows-only RTX path. Vendor reports 60 fps but no controlled latency comparison. Cheek puff and tongue unavailable according to wiki. The RTX GPU makes this desktop comparison, not mobile candidate.",
+      "evidence_urls": [
+        "https://github.com/DenchiSoft/VTubeStudio/wiki/NVIDIA-Webcam-Tracker"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR04",
+      "name": "Warudo MediaPipe tracker",
+      "category": "product comparator / tracking and retargeting host",
+      "primary_url": "https://docs.warudo.app/docs/mocap/mediapipe",
+      "related_urls": [
+        "https://docs.warudo.app/docs/mocap/overview",
+        "https://docs.warudo.app/docs/mocap/face-tracking"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "MediaPipe page exact date not verified; overview footer last updated 2026-01-13",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "Warudo proprietary product; MediaPipe backend has separate upstream terms",
+      "weights_license": "Embedded backend; model training assets not furnished by Warudo",
+      "data_license": "Not published",
+      "paper_license": "unverified",
+      "reproducibility": "Product/blueprint calibration reproducible, underlying new-model training not provided. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Warudo is an integration/retargeting host supporting MediaPipe, OpenSeeFace, iFacialMocap etc. MediaPipe page claims 40+ ARKit shapes and notes cheek puff/tongue unavailable; gameplay GPU contention can reduce tracker FPS.",
+      "evidence_urls": [
+        "https://docs.warudo.app/docs/mocap/mediapipe",
+        "https://docs.warudo.app/docs/mocap/overview",
+        "https://docs.warudo.app/docs/mocap/face-tracking"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR05",
+      "name": "ARKit ARFaceTrackingConfiguration",
+      "category": "Apple API / reference tracker",
+      "primary_url": "https://developer.apple.com/documentation/arkit/arfacetrackingconfiguration.md",
+      "related_urls": [],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Current API page; available since iOS 11; page publication date unspecified",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "Apple SDK / Developer Program License Agreement",
+      "weights_license": "Closed, not downloadable/retrainable",
+      "data_license": "Closed",
+      "paper_license": "unverified",
+      "reproducibility": "Supported Apple device binary API evaluation only. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "iOS14+ supports devices with Apple Neural Engine; iOS13 and earlier requires TrueDepth. Therefore ARKit is not universally depth-only. Record actual hardware/sensor conditions and do not assume RGB-only merely from API output.",
+      "evidence_urls": [
+        "https://developer.apple.com/documentation/arkit/arfacetrackingconfiguration.md"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR06",
+      "name": "Animaze Multi Camera Tracker / Animaze Link",
+      "category": "period product update / browser and mobile tracking",
+      "primary_url": "https://store.steampowered.com/news/app/1364390/view/688648770285471618",
+      "related_urls": [
+        "https://steamcommunity.com/app/1364390/workshop/",
+        "https://holotecheu.github.io/AnimazeDocs/manual/appmanual/animaze-live-link/index.html"
+      ],
+      "publication_date": "2026-11-20",
+      "date_type_and_confidence": "Official Steam announcement; primary Workshop event lists Fri November 20 2026 | Observed event timestamp/date: 2026-11-20",
+      "period_status": "in window: verified version/product release",
+      "code_license": "Proprietary product; web app source/redistribution grant not established",
+      "weights_license": "Google MediaPipe upstream plus unspecified product additions",
+      "data_license": "Not published",
+      "paper_license": "unverified",
+      "reproducibility": "Product and browser/PWA available; controlled quality benchmark and retraining not provided. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Improved webcam tracking, browser/mobile offload, direct-expression/audio-lipsync combination. Official manual explicitly identifies Google MediaPipe foundation. ARKit-comparable quality is vendor claim, not independently measured superiority.",
+      "evidence_urls": [
+        "https://store.steampowered.com/news/app/1364390/view/688648770285471618",
+        "https://steamcommunity.com/app/1364390/workshop/",
+        "https://holotecheu.github.io/AnimazeDocs/manual/appmanual/animaze-live-link/index.html"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR07",
+      "name": "Driver4VR 5.16.0.0",
+      "category": "period product update / webcam face calibration",
+      "primary_url": "https://steamcommunity.com/app/1366950/announcements/?l=koreana",
+      "related_urls": [
+        "https://steamcommunity.com/games/1366950/announcements/detail/676264505051712431"
+      ],
+      "publication_date": "2026-11-30",
+      "date_type_and_confidence": "Official Steam announcement; experimental beta 2026-10-30 | Observed event timestamp/date: 2026-11-30",
+      "period_status": "in window: verified version/product release",
+      "code_license": "Proprietary",
+      "weights_license": "Not published",
+      "data_license": "Not published",
+      "paper_license": "unverified",
+      "reproducibility": "Released product evaluation; no model/training reproduction. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Experimental webcam facial/eye data to VRChat OSC; per-expression calibration added, steadier head estimate under talking/jaw opening/hand occlusion. No controlled accuracy/latency published.",
+      "evidence_urls": [
+        "https://steamcommunity.com/app/1366950/announcements/?l=koreana",
+        "https://steamcommunity.com/games/1366950/announcements/detail/676264505051712431"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR08",
+      "name": "Webcam Motion Capture 1.12.2",
+      "category": "period product update / mocap integration",
+      "primary_url": "https://webcammotioncapture.info/ja/index.php",
+      "related_urls": [
+        "https://webcammotioncapture.info/ja/history.php"
+      ],
+      "publication_date": "2026-10-12",
+      "date_type_and_confidence": "Official Japanese download page | Observed event timestamp/date: 2026-10-12",
+      "period_status": "in window: verified version/product release",
+      "code_license": "Proprietary subscription product",
+      "weights_license": "Closed",
+      "data_license": "Closed",
+      "paper_license": "unverified",
+      "reproducibility": "Windows/macOS binaries can be evaluated; external VMC/FBX use governed by subscription. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Period release primarily VRChat hand integration, model handling and Perfect Sync fixes; not evidence of a new face estimator.",
+      "evidence_urls": [
+        "https://webcammotioncapture.info/ja/index.php",
+        "https://webcammotioncapture.info/ja/history.php"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR09",
+      "name": "likeness",
+      "category": "individual implementation / geometry-neural hybrid",
+      "primary_url": "https://github.com/raincrash/likeness",
+      "related_urls": [
+        "https://github.com/raincrash/likeness/commit/8fce1528422bfdca9b80a11bd5324e290bbf7a0c",
+        "https://github.com/raincrash/likeness/blob/main/docs/how-it-works.md",
+        "https://github.com/raincrash/likeness/blob/main/docs/benchmarks.md"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Earliest public repository commit, explicitly Initial release; retrieved GitHub API (not proof of first-ever private work) | Observed event timestamp/date: 2026-11-27T13:19:09Z | publication_date is unverified: an initial repository commit is dated, but that timestamp does not establish when the repository first became public; repository creation is also not a release date",
+      "period_status": "in-window initial code commit observed; exact first-publication date unverified",
+      "code_license": "MIT",
+      "weights_license": "ICT-FaceKit derived face asset MIT per README; MediaPipe runtime/model Apache-2.0 claimed by README, verify official individual model card before redistribution",
+      "data_license": "No own estimator training set; inherited MediaPipe training not reproduced; demo VRM is VRM Public License 1.0",
+      "paper_license": "unverified",
+      "reproducibility": "Runnable TypeScript browser project, source, synthetic benchmark and raw JSON available; not independently executed here. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Author M5 Pro 48GB macOS27.0.1 Chromium156 720p30, face worker video-frame-to-output avg13.8ms p9516.8ms; solver avg0.15ms. Not camera-to-photon latency.",
+      "takeaway": "MediaPipe + identity/neutral-calibrated ICT morphable model, stable upper-face head solve, constrained lip/jaw fitting, One Euro filtering and optional speech-energy assist. Strong reference architecture. Synthetic test uses same ICT model as solver and best-lag alignment, not human ground truth.",
+      "evidence_urls": [
+        "https://github.com/raincrash/likeness",
+        "https://github.com/raincrash/likeness/commit/8fce1528422bfdca9b80a11bd5324e290bbf7a0c",
+        "https://github.com/raincrash/likeness/blob/main/docs/how-it-works.md",
+        "https://github.com/raincrash/likeness/blob/main/docs/benchmarks.md"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR10",
+      "name": "Webcam Avatar Studio / vtuber-tracker-with-fingers",
+      "category": "individual implementation / personalization and AV rules",
+      "primary_url": "https://github.com/JackLongman12/vtuber-tracker-with-fingers",
+      "related_urls": [
+        "https://github.com/JackLongman12/vtuber-tracker-with-fingers/commit/f120b5662b9f8403a331040bd42e29b2f2acf70b",
+        "https://github.com/JackLongman12/vtuber-tracker-with-fingers/blob/main/docs/TECHNICAL.md",
+        "https://github.com/JackLongman12/vtuber-tracker-with-fingers/blob/main/THIRD_PARTY_NOTICES.md"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Earliest repository commit; version1.2.1 commit 2026-11-08; latest observed change 2026-11-18 | Observed event timestamp/date: 2026-11-06T17:08:42Z | publication_date is unverified: an initial repository commit is dated, but that timestamp does not establish when the repository first became public; repository creation is also not a release date",
+      "period_status": "in-window initial code commit observed; exact first-publication date unverified",
+      "code_license": "MIT",
+      "weights_license": "MediaPipe converted weights Apache-2.0; RTMW Apache-2.0 with upstream training-set restrictions; ImageNet-pretrained MobileNetV3 cited; optional WiLoR CC BY-NC-ND4.0 / MANO noncommercial",
+      "data_license": "Author explicitly flags noncommercial COCO-WholeBody/ImageNet data and limits whole app to personal noncommercial use",
+      "paper_license": "unverified",
+      "reproducibility": "Source and Windows binary, models download, calibration/training scripts; Mac/Linux source paths explicitly not tested on real devices; no execution here. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Neutral/vowel/gaze calibration, per-user cross-talk correction and mouth-crop tongue/cheek/funnel classifier. Audio uses formants plus VAD/noise reduction. Personal-face results simulated-user; tongue96% recall/98% precision synthetic-painted tongue only. Useful engineering reference, not validated human tracking result.",
+      "evidence_urls": [
+        "https://github.com/JackLongman12/vtuber-tracker-with-fingers",
+        "https://github.com/JackLongman12/vtuber-tracker-with-fingers/commit/f120b5662b9f8403a331040bd42e29b2f2acf70b",
+        "https://github.com/JackLongman12/vtuber-tracker-with-fingers/blob/main/docs/TECHNICAL.md",
+        "https://github.com/JackLongman12/vtuber-tracker-with-fingers/blob/main/THIRD_PARTY_NOTICES.md"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR11",
+      "name": "owensantoso/webcam-avatar",
+      "category": "individual implementation / webcam avatar integration",
+      "primary_url": "https://github.com/owensantoso/webcam-avatar",
+      "related_urls": [
+        "https://github.com/owensantoso/webcam-avatar/commit/930d5d9af976c2ee2a3a86cb475db20c9cdf89fe"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Earliest repository commit; README reports local Mac experiment on 2026-09-14 | Observed event timestamp/date: 2026-09-13T22:31:38Z | publication_date is unverified: an initial repository commit is dated, but that timestamp does not establish when the repository first became public; repository creation is also not a release date",
+      "period_status": "in-window initial code commit observed; exact first-publication date unverified",
+      "code_license": "No license visible at repository root; public code is not permission to reuse",
+      "weights_license": "MediaPipe upstream, independently check",
+      "data_license": "No own training data",
+      "paper_license": "unverified",
+      "reproducibility": "Runnable Node/browser setup and asset receipt; face/arms local verification claimed, OBS CEF unverified. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Integration prototype, not new estimator; lower priority than likeness.",
+      "evidence_urls": [
+        "https://github.com/owensantoso/webcam-avatar",
+        "https://github.com/owensantoso/webcam-avatar/commit/930d5d9af976c2ee2a3a86cb475db20c9cdf89fe"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR12",
+      "name": "LiteRT 2.3.0 / 2.4.0",
+      "category": "runtime / period releases",
+      "primary_url": "https://github.com/google-ai-edge/LiteRT/releases",
+      "related_urls": [
+        "https://github.com/google-ai-edge/LiteRT/releases/tag/v2.3.0",
+        "https://github.com/google-ai-edge/LiteRT/releases/tag/v2.4.0",
+        "https://github.com/google-ai-edge/LiteRT"
+      ],
+      "publication_date": "2026-10-07T21:26:22Z",
+      "date_type_and_confidence": "GitHub release published_at verified through API | Observed event timestamp/date: 2026-10-07T21:26:22Z | Separate second release published_at: 2026-11-23T19:19:36Z | Dates are SDK version releases, not invention dates or face-model release dates",
+      "period_status": "in window: verified version/product release",
+      "code_license": "Apache-2.0",
+      "weights_license": "Runtime has no face weights; vendor backend binaries have separate terms",
+      "data_license": "Not applicable",
+      "paper_license": "unverified",
+      "reproducibility": "Source, binary packages and platform samples; each model/backend conversion needs numerical and device validation. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Period releases add Swift iOS/macOS APIs/package and C++ packaging. CPU/GPU cross-platform supported; README still marks Apple ANE coming soon. Use native Core ML for guaranteed documented Apple Neural Engine path. Do not transfer LLM speedups to face CNNs.",
+      "evidence_urls": [
+        "https://github.com/google-ai-edge/LiteRT/releases",
+        "https://github.com/google-ai-edge/LiteRT/releases/tag/v2.3.0",
+        "https://github.com/google-ai-edge/LiteRT/releases/tag/v2.4.0",
+        "https://github.com/google-ai-edge/LiteRT"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR13",
+      "name": "ONNX Runtime mobile deployment and Execution Providers",
+      "category": "runtime / cross-platform execution",
+      "primary_url": "https://onnxruntime.ai/docs/tutorials/mobile/",
+      "related_urls": [
+        "https://github.com/microsoft/onnxruntime",
+        "https://onnxruntime.ai/docs/execution-providers/"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Current documentation checked 2026-12-11; original publish/update date not supplied",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "MIT",
+      "weights_license": "Runtime only; models separate",
+      "data_license": "Not applicable",
+      "paper_license": "unverified",
+      "reproducibility": "Open source; CPU/XNNPACK consistent baseline; CoreML and QNN etc must test supported operators and partition overhead. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Good common reference backend, not guarantee of identical accelerated execution on all devices. Same model may partition and transfer tensors at CPU/accelerator boundaries.",
+      "evidence_urls": [
+        "https://onnxruntime.ai/docs/tutorials/mobile/",
+        "https://github.com/microsoft/onnxruntime",
+        "https://onnxruntime.ai/docs/execution-providers/"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR14",
+      "name": "DirectML / WinML direction",
+      "category": "runtime / Windows acceleration",
+      "primary_url": "https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html",
+      "related_urls": [],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Current documentation checked 2026-12-11",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "ORT integration MIT; Windows components separate Microsoft terms",
+      "weights_license": "Not applicable",
+      "data_license": "Not applicable",
+      "paper_license": "unverified",
+      "reproducibility": "Windows binary/provider deployment supported. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "DirectML is in sustained engineering; new development moved to WinML. Keep ORT CPU reference and evaluate current WinML/optional RTX backend for Windows instead of assuming DirectML is strategic future.",
+      "evidence_urls": [
+        "https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR15",
+      "name": "NNAPI deprecation",
+      "category": "runtime / Android API migration",
+      "primary_url": "https://developer.android.com/ndk/guides/neuralnetworks/migration-guide",
+      "related_urls": [],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Documentation last updated; deprecation is Android15, not new in target period | Observed event timestamp/date: 2026-03-06 | publication_date is unverified: the observed date is a documentation edit/update, not original publication",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "Android SDK/AOSP component-specific terms",
+      "weights_license": "Not applicable",
+      "data_license": "Not applicable",
+      "paper_license": "unverified",
+      "reproducibility": "Current official migration guidance. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Do not make new common engine depend on NNAPI as future Android accelerator strategy.",
+      "evidence_urls": [
+        "https://developer.android.com/ndk/guides/neuralnetworks/migration-guide"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR16",
+      "name": "ExecuTorch",
+      "category": "runtime / PyTorch edge inference",
+      "primary_url": "https://docs.pytorch.org/executorch/stable/backends-overview.html",
+      "related_urls": [
+        "https://github.com/pytorch/executorch",
+        "https://github.com/pytorch/executorch/blob/main/LICENSE"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Current docs checked 2026-12-11; exact release date not verified in this branch",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "BSD-3-Clause",
+      "weights_license": "Runtime only; models and vendor SDKs separately licensed",
+      "data_license": "Not applicable",
+      "paper_license": "unverified",
+      "reproducibility": "Source/export path; backend-specific .pte artifact required for best performance. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Competitive alternative when training native PyTorch. XNNPACK across targets, CoreML iOS/macOS, QNN Android, Vulkan Android with desktop experimental. Not necessary to choose before model graph is fixed.",
+      "evidence_urls": [
+        "https://docs.pytorch.org/executorch/stable/backends-overview.html",
+        "https://github.com/pytorch/executorch",
+        "https://github.com/pytorch/executorch/blob/main/LICENSE"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR17",
+      "name": "NVIDIA Maxine AR SDK",
+      "category": "proprietary SDK / NVIDIA desktop comparator",
+      "primary_url": "https://docs.nvidia.com/maxine/ar/latest/index.html",
+      "related_urls": [
+        "https://docs.nvidia.com/maxine/ar/latest/WindowsARSDK/Windows.html",
+        "https://docs.nvidia.com/maxine/ar/latest/WindowsARSDK/PerformanceReference.html",
+        "https://developer.nvidia.com/topics/ai/generative-ai/ai-for-media"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Current guide checked 2026-12-11; precise current SDK release date not established",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "NVIDIA proprietary SDK / current AI for Media AI Enterprise/evaluation availability; negotiate redistribution",
+      "weights_license": "Closed feature-specific NGC downloads",
+      "data_license": "Not public",
+      "paper_license": "unverified",
+      "reproducibility": "SDK inference samples and vendor measurements available under access terms; training not reproducible. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "Vendor facial-expression feature 0.674ms RTX4090 /1.07ms RTX5090, feature latency only; input camera/preprocess/render and conditions must be measured separately.",
+      "takeaway": "NVIDIA GPU desktop comparator; Windows x64 and selected Arm64 platforms, not 4OS mobile core. Eye Contact can estimate gaze without redirection. LipSync animates video from audio and must not be equated to observed mouth estimation.",
+      "evidence_urls": [
+        "https://docs.nvidia.com/maxine/ar/latest/index.html",
+        "https://docs.nvidia.com/maxine/ar/latest/WindowsARSDK/Windows.html",
+        "https://docs.nvidia.com/maxine/ar/latest/WindowsARSDK/PerformanceReference.html",
+        "https://developer.nvidia.com/topics/ai/generative-ai/ai-for-media"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR18",
+      "name": "NVIDIA TensorRT support matrix",
+      "category": "runtime / NVIDIA acceleration",
+      "primary_url": "https://docs.nvidia.com/deeplearning/tensorrt/latest/getting-started/support-matrix.html",
+      "related_urls": [],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Current support matrix checked 2026-12-11",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "NVIDIA runtime terms; some OSS components have separate licenses",
+      "weights_license": "Not applicable",
+      "data_license": "Not applicable",
+      "paper_license": "unverified",
+      "reproducibility": "Supported NVIDIA systems; serialize/cache per platform/version/GPU compatibility settings. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Serialized engine is not cross-platform portable. Optional Windows NVIDIA specialization, not universal common artifact.",
+      "evidence_urls": [
+        "https://docs.nvidia.com/deeplearning/tensorrt/latest/getting-started/support-matrix.html"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR19",
+      "name": "Apple Core ML performance report",
+      "category": "measurement / Apple inference placement and timing",
+      "primary_url": "https://developer.apple.com/documentation/coreml/analyzing-a-core-ml-model-s-performance-in-xcode.md",
+      "related_urls": [],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Current documentation; no publish/update date in page",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "Apple SDK terms; coremltools separate BSD open-source converter if used",
+      "weights_license": "Models separately licensed",
+      "data_license": "Not applicable",
+      "paper_license": "unverified",
+      "reproducibility": "Xcode on-device reports compile/load/predict time and operation-to-compute-unit placement. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Supported-on-ANE is not same as executed-on-ANE. Report does not measure memory or power. Must collect Instruments/system measurements separately.",
+      "evidence_urls": [
+        "https://developer.apple.com/documentation/coreml/analyzing-a-core-ml-model-s-performance-in-xcode.md"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR20",
+      "name": "Android Power Profiler / ODPM",
+      "category": "measurement / Android power",
+      "primary_url": "https://developer.android.com/studio/profile/power-profiler",
+      "related_urls": [
+        "https://developer.android.com/reference/android/os/PowerMonitor"
+      ],
+      "publication_date": "2023-11",
+      "date_type_and_confidence": "Power Profiler introduced Android Studio Hedgehog; current page date unspecified | Observed event timestamp/date: 2023-11",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "Android Studio / SDK terms",
+      "weights_license": "Not applicable",
+      "data_license": "Not applicable",
+      "paper_license": "unverified",
+      "reproducibility": "ODPM supported on Pixel6+; power rail coverage device-specific, fallback battery/coulomb data. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Pixel9a useful for subsystem diagnosis. Same rail name is not guaranteed same physical meaning across vendors. Cross-device W comparisons need external/total-system measurements with fixed camera/display conditions.",
+      "evidence_urls": [
+        "https://developer.android.com/studio/profile/power-profiler",
+        "https://developer.android.com/reference/android/os/PowerMonitor"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "PR21",
+      "name": "UniFFI",
+      "category": "bindings / Rust foreign-language integration",
+      "primary_url": "https://mozilla.github.io/uniffi-rs/0.29/",
+      "related_urls": [
+        "https://github.com/mozilla/uniffi-rs/blob/main/LICENSE"
+      ],
+      "publication_date": "unverified",
+      "date_type_and_confidence": "Current guide checked 2026-12-11; version date not verified",
+      "period_status": "established technology/current documentation; not an in-window new technology release",
+      "code_license": "MPL-2.0",
+      "weights_license": "Not applicable",
+      "data_license": "Not applicable",
+      "paper_license": "unverified",
+      "reproducibility": "Open-source Swift/Kotlin bindings generator. | No code, model or product executed; literature and public-artifact review only.",
+      "reported_performance": "unverified",
+      "takeaway": "Optional ergonomic control/result bindings. Use explicit C ABI/native handles for camera/GPU buffers; UniFFI by itself is not proof of zero-copy.",
+      "evidence_urls": [
+        "https://mozilla.github.io/uniffi-rs/0.29/",
+        "https://github.com/mozilla/uniffi-rs/blob/main/LICENSE"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "R01",
+      "name": "PDB: semantic proxy-based facial expression retargeting",
+      "category": "retargeting/graphics",
+      "primary_url": "https://arxiv.org/abs/2610.08672",
+      "related_urls": [
+        "https://arxiv.org/html/2610.08672v1",
+        "https://github.com/chacorp/PDB",
+        "https://github.com/chacorp/PDB/blob/main/README.md",
+        "https://github.com/chacorp/PDB/releases/tag/v1.0",
+        "https://api.github.com/repos/chacorp/PDB/releases"
+      ],
+      "publication_date": "2026-10-06",
+      "date_type_and_confidence": "arXiv v1 date verified. Checkpoint v1.0 published_at 2026-10-25T16:27:09Z via GitHub API; repo created 2025-05-19 is a different event.",
+      "period_status": "new paper and checkpoint in priority window",
+      "code_license": "No LICENSE found at repository root; GitHub license=null. Permission unverified, not presumed permissive.",
+      "weights_license": "Downloadable PDB-model.zip; explicit license not located.",
+      "data_license": "ICT / NFR / Multiface and other source assets separately governed; not cleared by paper license.",
+      "paper_license": "CC-BY-4.0",
+      "reproducibility": "Training sources and ~6.43 MB checkpoint available. README evaluation/custom-dataloader TODOs remain; full evaluation reproduction unverified. Not executed. No code, model or product executed.",
+      "reported_performance": "Paper measures batches/sequences including one-time setup on RTX A5000, not isolated live camera-to-avatar latency. Do not convert sequence throughput to a live FPS claim.",
+      "takeaway": "Precompute target weights from neutral shape; map source expression through semantic proxies and lightweight linear target evaluation. Candidate for offline rig preparation, not face observation.",
+      "evidence_urls": [
+        "https://arxiv.org/html/2610.08672v1",
+        "https://github.com/chacorp/PDB/blob/main/README.md",
+        "https://api.github.com/repos/chacorp/PDB/releases"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "R02",
+      "name": "Blendshape generation for anime-style faces with disconnected parts (Khungurn / pixiv)",
+      "category": "anime rig authoring/graphics",
+      "primary_url": "https://arxiv.org/abs/2610.35076",
+      "related_urls": [
+        "https://arxiv.org/html/2610.35076v1"
+      ],
+      "publication_date": "2026-10-26",
+      "date_type_and_confidence": "arXiv v1; accepted WACV 2027, not a 2027 first publication",
+      "period_status": "new paper in priority window",
+      "code_license": "No executable public release/license verified",
+      "weights_license": "No public weights/license verified",
+      "data_license": "VRoid-derived training assets; redistribution and dataset release unverified",
+      "paper_license": "CC-BY-NC-SA-4.0",
+      "reproducibility": "Paper-level architecture and experiments. Complete source/checkpoints not verified; not executed. No code, model or product executed.",
+      "reported_performance": "Offline blendshape authoring; no end-to-end camera tracker/mobile timing established.",
+      "takeaway": "Part-aware deformation for disconnected anime face components; authoring 52 shapes with gating and grouping. Preserve expressive asymmetry in tracking despite symmetry priors in rig construction.",
+      "evidence_urls": [
+        "https://arxiv.org/html/2610.35076v1"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "R03",
+      "name": "OmniFaceRig / OmniBench",
+      "category": "rig authoring/graphics",
+      "primary_url": "https://arxiv.org/abs/2606.08043",
+      "related_urls": [
+        "https://omnifacerig.github.io/",
+        "https://github.com/facebookresearch/omnifacerig"
+      ],
+      "publication_date": "2026-06-06",
+      "date_type_and_confidence": "Original v1 outside window; v2 2026-10-30, v3 2026-11-05. Dataset initial release day not established.",
+      "period_status": "paper revisions in window; initial paper outside",
+      "code_license": "FAIR Noncommercial Research License v1 for released repository assets",
+      "weights_license": "Full authoring model checkpoints and entire pipeline availability not established",
+      "data_license": "OmniBench under FAIR Noncommercial Research License v1; third-party terms remain",
+      "paper_license": "See arXiv version; not used to infer software/data permission",
+      "reproducibility": "Dataset and scripts available; full automatic rigging system reconstruction not confirmed. Not executed. No code, model or product executed.",
+      "reported_performance": "Author 20–30 seconds per asset on A100; offline rig construction, not per-frame tracking.",
+      "takeaway": "155 FACS shapes and oral components can inform avatar authoring/evaluation. Does not observe a user's hidden teeth or tongue.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2606.08043",
+        "https://github.com/facebookresearch/omnifacerig"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "R04",
+      "name": "One Euro Filter",
+      "category": "causal temporal baseline",
+      "primary_url": "https://gery.casiez.net/1euro/",
+      "related_urls": [
+        "https://github.com/casiez/OneEuroFilter"
+      ],
+      "publication_date": "2012-05",
+      "date_type_and_confidence": "CHI 2012, conference May 5–12; exact first online day not established",
+      "period_status": "older foundation",
+      "code_license": "Implementation-specific: C MIT; C++/Python BSD in official repository. Verify chosen file.",
+      "weights_license": "Not applicable",
+      "data_license": "Not applicable",
+      "paper_license": "Publisher paper terms; software has separate grants",
+      "reproducibility": "Small reference implementations and tuning procedure available; not executed in this research. No code, model or product executed.",
+      "reported_performance": "No comparable hardware timing claimed here",
+      "takeaway": "Cheap causal smoothing baseline with adaptive cutoff; judge lag and weak-expression amplitude alongside jitter.",
+      "evidence_urls": [
+        "https://gery.casiez.net/1euro/",
+        "https://github.com/casiez/OneEuroFilter"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "R05",
+      "name": "OpenCV solvePnP / solvePnPRansac / pose refinement",
+      "category": "geometric head pose",
+      "primary_url": "https://docs.opencv.org/4.x/d5/d1f/calib3d_solvePnP.html",
+      "related_urls": [
+        "https://opencv.org/license/"
+      ],
+      "publication_date": null,
+      "date_type_and_confidence": "Current official documentation; original algorithm/library release date not assigned to this documentation",
+      "period_status": "older/current foundation, not asserted new",
+      "code_license": "OpenCV 4.5.0+ Apache-2.0; 4.4.0 and below BSD-3-Clause",
+      "weights_license": "Not applicable",
+      "data_license": "Calibration points and geometry supplied by application",
+      "paper_license": "Documentation terms separate",
+      "reproducibility": "Documented public implementations and samples; not executed here. No code, model or product executed.",
+      "reported_performance": "No benchmark run",
+      "takeaway": "Pose from calibrated intrinsics and stable facial correspondences with robust rejection/refinement. Physical translation needs known scale; nonrigid jaw/lips must not drive rigid head pose.",
+      "evidence_urls": [
+        "https://docs.opencv.org/4.x/d5/d1f/calib3d_solvePnP.html",
+        "https://opencv.org/license/"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "R06",
+      "name": "DDC: Apex is not a peak — deformation-detour coherence",
+      "category": "micro-expression dynamics/CV",
+      "primary_url": "https://link.springer.com/article/10.1007/s44443-026-01450-7",
+      "related_urls": [],
+      "publication_date": "2026-11-24",
+      "date_type_and_confidence": "Publisher Published date verified",
+      "period_status": "new paper in priority window",
+      "code_license": "No public implementation/license verified",
+      "weights_license": "No release verified; described method not a packaged tracker",
+      "data_license": "CASME II / SAMM / SMIC governed by source providers",
+      "paper_license": "CC-BY-NC-ND-4.0",
+      "reproducibility": "Paper-level method; evaluation assumes annotated onset–offset segments. Full executable reproduction unverified; not executed. No code, model or product executed.",
+      "reported_performance": "Author apex MAE on supplied segments is not online spotting performance; not compared numerically to live trackers here.",
+      "takeaway": "Separate rigid drift from local nonrigid trajectories and examine coherent patches. Transfer feature/evaluation ideas; do not claim open-stream causal micro-expression recognition or true-emotion inference.",
+      "evidence_urls": [
+        "https://link.springer.com/article/10.1007/s44443-026-01450-7"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "R07",
+      "name": "Occluded five-point facial landmark dataset",
+      "category": "occlusion labels/data",
+      "primary_url": "https://data.mendeley.com/datasets/dh8f2hjvmt/1",
+      "related_urls": [],
+      "publication_date": "2026-11-23",
+      "date_type_and_confidence": "Mendeley Data version 1 publication date",
+      "period_status": "new dataset version in priority window",
+      "code_license": "Not established for auxiliary scripts",
+      "weights_license": "Not applicable",
+      "data_license": "Repository states CC-BY-4.0; WIDER FACE-derived source image rights require separate provenance review",
+      "paper_license": "Not applicable",
+      "reproducibility": "Downloadable labels/images; independent annotation and duplicate-control quality not audited by execution. No code, model or product executed.",
+      "reported_performance": "38,342 images / 42,598 faces per data description; only five landmarks, not dense eye/mouth ground truth.",
+      "takeaway": "Visible, inferred and unannotated point states are useful schema references. Do not treat inferred hidden-point labels as direct observations.",
+      "evidence_urls": [
+        "https://data.mendeley.com/datasets/dh8f2hjvmt/1"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "RB01",
+      "name": "ROSE: A Shared Cross-Embodiment Facial-Motion Latent Space for Humanoid Robot Expression",
+      "category": "robotics / facial motion retargeting",
+      "primary_url": "https://arxiv.org/abs/2611.20950",
+      "related_urls": [
+        "https://arxiv.org/html/2611.20950v1"
+      ],
+      "publication_date": "2026-11-16",
+      "date_type_and_confidence": "arXiv v1: 2026-11-16T11:59:51Z. Primary submission history confirmed.",
+      "period_status": "In requested 2026-09-11..2026-12-11 window",
+      "code_license": "No public repository identified in targeted search or paper",
+      "weights_license": "Not verified",
+      "data_license": "Not verified",
+      "paper_license": "arXiv perpetual non-exclusive license (not an OSS license)",
+      "reproducibility": "Paper and described robot experiments; no runnable code/checkpoint identified. No code, model or product executed.",
+      "reported_performance": "Authors report physical execution rising 15 to 60 FPS; this is not camera-to-display latency or smartphone inference evidence.",
+      "takeaway": "Identity/motion separation across human, digital human and robot; shared motion latent decoded directly under calibration, position and rate constraints. Reference for canonical facial state plus character-specific constrained decoder. Limitations: Main deployment is text/audio-to-motion generation, not an available mobile RGB tracker. Audio context spans both past and future; causal streaming needs redesign. Eye/head stabilization accuracy not independently established.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.20950",
+        "https://arxiv.org/html/2611.20950v1"
+      ],
+      "checked_as_of": "2026-12-11"
+    },
+    {
+      "id": "RB02",
+      "name": "VividFace: Real-Time and Realistic Facial Expression Shadowing for Humanoid Robots",
+      "category": "robotics / facial motion retargeting",
+      "primary_url": "https://arxiv.org/abs/2602.07506",
+      "related_urls": [
+        "https://arxiv.org/html/2602.07506v2",
+        "https://lipzh5.github.io/VividFace/",
+        "https://github.com/lipzh5/VividFace",
+        "https://github.com/lipzh5/VividFace/blob/main/LICENSE",
+        "https://github.com/lipzh5/VividFace/blob/main/README.md",
+        "https://ieeexplore.ieee.org/abstract/document/11696970"
+      ],
+      "publication_date": "2026-02-07",
+      "date_type_and_confidence": "arXiv v1: 2026-02-07T11:51:50Z. Revision: 2026-02-14T10:07:17Z. IEEE Xplore indexing date is not first publication.",
+      "period_status": "Earlier foundation; IEEE Xplore addition on 2026-09-30 is not first publication",
+      "code_license": "MIT; Copyright 2026 Peizhen Li; official LICENSE read",
+      "weights_license": "Google Drive checkpoints linked; separate terms not verified",
+      "data_license": "X2C training data license/access not verified here",
+      "paper_license": "arXiv perpetual non-exclusive license",
+      "reproducibility": "Official inference code, dependencies, pretrained base/mapping model links and iOS VideoStreamer source available. README documents inference only; full training reproduction not established. Requires robot-specific mapping. No code, model or product executed.",
+      "reported_performance": "{\"hardware\": \"Intel i9-14900K and NVIDIA RTX 4090; Ameca/Tritium robot\", \"mean_ms_idle\": 34, \"p99_ms_idle\": 44.7, \"mean_ms_90pct_cpu_load\": 45.9, \"measurement_boundary\": \"Received human-motion input to robot-command send; excludes full photon-to-visible-motion path\", \"provenance\": \"Author-reported; not independently reproduced\"}",
+      "takeaway": "RGB facial motion to virtual robot image to control values; source-state caching, relative pose/expression, domain feature adaptation, asynchronous stream/command handling. Useful for character retargeting and variable-frame-rate pipelines. Limitations: Intermediate image generation and RTX 4090 server deployment are unsuitable as a ready-made phone engine. Gaze/head demonstrations are not calibrated angular-accuracy results.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2602.07506",
+        "https://arxiv.org/html/2602.07506v2",
+        "https://lipzh5.github.io/VividFace/",
+        "https://github.com/lipzh5/VividFace",
+        "https://github.com/lipzh5/VividFace/blob/main/LICENSE",
+        "https://github.com/lipzh5/VividFace/blob/main/README.md",
+        "https://ieeexplore.ieee.org/abstract/document/11696970"
+      ],
+      "checked_as_of": "2026-12-11"
+    }
+  ],
+  "status": "research_catalog_not_execution_or_license_clearance",
+  "excluded_claims_as_of_2026_12_12": [
+    {
+      "name": "DecoupleFace / DecoupleFace-Realtime",
+      "provided_url": "https://arxiv.org/abs/2610.08942",
+      "status": "citation_id_mismatch",
+      "finding": "The identifier points to matter-wave bistability research, not face tracking. Claimed performance, weights and license are unsupported."
+    },
+    {
+      "name": "OralPerception-V2",
+      "provided_url": "https://arxiv.org/abs/2611.19451",
+      "status": "citation_id_mismatch",
+      "finding": "The identifier points to training-data attribution validation, not oral reconstruction. Claimed performance, weights and license are unsupported."
+    },
+    {
+      "name": "Mamba-FaceTrack",
+      "provided_url": "https://github.com/mamba-facetrack/mamba-track",
+      "status": "public_artifact_unverified",
+      "finding": "Repository lookup returned 404; paper, code, weight and license claims unverified. Not evidence of nonexistence."
+    },
+    {
+      "name": "SyncLip-Zero",
+      "provided_url": "https://github.com/synclip/synclip-zero",
+      "status": "public_artifact_unverified",
+      "finding": "Repository lookup returned 404; paper, code, weight and license claims unverified. Not evidence of nonexistence."
+    }
+  ]
+}

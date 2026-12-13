@@ -11,6 +11,7 @@ import io.github.kmpfacelink.calibration.PersonalFaceCalibrationSource
 import io.github.kmpfacelink.calibration.PersonalProfileChannelRefusal
 import io.github.kmpfacelink.calibration.PersonalProfileCommitResult
 import io.github.kmpfacelink.calibration.PersonalProfileEnrollment
+import io.github.kmpfacelink.calibration.PersonalProfileHeldExpressionStatus
 import io.github.kmpfacelink.calibration.PersonalProfileLifecycle
 import io.github.kmpfacelink.calibration.PersonalProfileObservation
 import io.github.kmpfacelink.calibration.PersonalProfileOffer
@@ -87,6 +88,8 @@ internal object PersonalReplayComparison {
         val arm: Arm,
         val commitRefusal: PersonalProfileRefusal?,
         val refusedChannels: Map<BlendShape, PersonalProfileChannelRefusal>,
+        val committedChannels: Set<BlendShape>,
+        val heldExpression: Map<BlendShape, PersonalProfileHeldExpressionStatus>,
         val storageBytes: Int?,
         val mae: Double,
         val maeByStratum: Map<Stratum, Double>,
@@ -99,13 +102,27 @@ internal object PersonalReplayComparison {
         val committed: Boolean get() = arm.calibration != null && commitRefusal == null
     }
 
-    class Report(val persons: List<Person>, val runs: List<PersonRun>) {
+    /** One held-expression panel person enrolled under one protocol and calibration arm (no later session). */
+    class PanelRun(
+        val person: PersonalReplayHeldPanel.Person,
+        val protocol: Protocol,
+        val arm: Arm,
+        val result: EnrollmentResult,
+    )
+
+    class Report(
+        val seed: Int,
+        val persons: List<Person>,
+        val runs: List<PersonRun>,
+        val panelRuns: List<PanelRun>,
+    ) {
         fun run(person: Person, protocol: Protocol, arm: Arm): PersonRun =
             runs.single { it.person === person && it.protocol === protocol && it.arm === arm }
     }
 
-    fun run(): Report {
-        val persons = PersonalReplayScenario.persons()
+    /** Runs the replay for [seed]; [PersonalReplayScenario.SEED] is the original, exploratory seed. */
+    fun run(seed: Int = PersonalReplayScenario.SEED): Report {
+        val persons = PersonalReplayScenario.persons(seed)
         val runs = PersonalReplayScenario.PROTOCOLS.flatMap { protocol ->
             persons.flatMap { person ->
                 val enrollment = PersonalReplayScenario.enrollment(person, protocol)
@@ -113,7 +130,18 @@ internal object PersonalReplayComparison {
                 ARMS.map { arm -> runPerson(person, protocol, arm, enrollment, evaluation) }
             }
         }
-        return Report(persons, runs)
+        val panel = PersonalReplayHeldPanel.persons(seed)
+        val panelRuns = PersonalReplayScenario.PROTOCOLS.flatMap { protocol ->
+            panel.flatMap { person ->
+                val takes = PersonalReplayHeldPanel.enrollment(person, protocol)
+                val epoch = epoch(ENROLLMENT_SESSION, WIDTH, HEIGHT, person.spec.channels)
+                ARMS.mapNotNull { arm ->
+                    val calibration = arm.calibration ?: return@mapNotNull null
+                    PanelRun(person, protocol, arm, enroll(person.id, person.spec.channels, calibration, takes, epoch))
+                }
+            }
+        }
+        return Report(seed, persons, runs, panelRuns)
     }
 
     private class Clock(var now: Long) : ParticipantCalibrationClock {
@@ -127,12 +155,12 @@ internal object PersonalReplayComparison {
         enrollment: PersonalReplayScenario.Enrollment,
         evaluation: List<Frame>,
     ): PersonRun {
-        val calibration = arm.calibration
-        val commit = calibration?.let { enroll(person, it, enrollment) }
-        val text = (commit as? CommitOutcome.Committed)?.text
+        val channels = PersonalReplayScenario.CHANNELS
+        val commit = arm.calibration?.let { enroll(person.id, channels, it, enrollment, ENROLLMENT_EPOCH) }
+        val text = commit?.text
         val later = Clock(START_EPOCH_MS + LATER_SESSION_DELAY_MS)
         val restored = restoredLifecycle(later, text)
-        restored.bindRuntime(context(person, LATER_EPOCH))
+        restored.bindRuntime(context(person.id, LATER_EPOCH))
         val outputs = evaluation.map { frame -> restored.apply(observation(LATER_EPOCH, frame)) }
         val scored = score(evaluation, outputs.map { it.values })
         val cameraChange = refusalIn(person, text, START_EPOCH_MS + LATER_SESSION_DELAY_MS, CAMERA_CHANGED_EPOCH)
@@ -141,8 +169,10 @@ internal object PersonalReplayComparison {
             person = person,
             protocol = protocol,
             arm = arm,
-            commitRefusal = (commit as? CommitOutcome.Refused)?.reason,
-            refusedChannels = (commit as? CommitOutcome.Committed)?.refusedChannels.orEmpty(),
+            commitRefusal = commit?.refusal,
+            refusedChannels = commit?.refusedChannels.orEmpty(),
+            committedChannels = commit?.committedChannels.orEmpty(),
+            heldExpression = commit?.heldExpression.orEmpty(),
             storageBytes = text?.encodeToByteArray()?.size,
             mae = scored.overall,
             maeByStratum = scored.byStratum,
@@ -156,40 +186,53 @@ internal object PersonalReplayComparison {
         )
     }
 
-    private sealed interface CommitOutcome {
-        class Committed(val text: String, val refusedChannels: Map<BlendShape, PersonalProfileChannelRefusal>) :
-            CommitOutcome
-
-        class Refused(val reason: PersonalProfileRefusal) : CommitOutcome
-    }
+    /**
+     * What the production lifecycle's commit returned: the exported text and committed channels when it committed,
+     * or the refusal; per-channel refusals and held-expression statuses as the commit reported them.
+     */
+    class EnrollmentResult(
+        val text: String?,
+        val refusal: PersonalProfileRefusal?,
+        val committedChannels: Set<BlendShape>,
+        val refusedChannels: Map<BlendShape, PersonalProfileChannelRefusal>,
+        val heldExpression: Map<BlendShape, PersonalProfileHeldExpressionStatus>,
+    )
 
     private fun enroll(
-        person: Person,
+        personId: String,
+        channels: List<BlendShape>,
         arm: PersonalFaceCalibrationArm,
         takes: PersonalReplayScenario.Enrollment,
-    ): CommitOutcome {
+        epoch: TrackingContextEpoch,
+    ): EnrollmentResult {
         val lifecycle = PersonalProfileLifecycle(Clock(START_EPOCH_MS), PROFILE_TTL_MS)
         lifecycle.optIn()
-        val context = context(person, ENROLLMENT_EPOCH)
-        val channels = PersonalReplayScenario.CHANNELS.toSet()
-        check(lifecycle.beginEnrollment(context, PersonalFaceCalibrationSource.ESTIMATOR, arm, channels) == null)
+        val context = context(personId, epoch)
+        val source = PersonalFaceCalibrationSource.ESTIMATOR
+        check(lifecycle.beginEnrollment(context, source, arm, channels.toSet()) == null)
         val enrollment = checkNotNull(lifecycle.enrollment)
         check(enrollment.beginNeutral() == null)
-        offerAll(enrollment, takes.neutral)
+        offerAll(enrollment, takes.neutral, epoch)
         for ((shape, take) in takes.activation) {
             check(enrollment.beginActivation(shape) == null)
-            offerAll(enrollment, take)
+            offerAll(enrollment, take, epoch)
         }
         return when (val result = lifecycle.commit()) {
-            is PersonalProfileCommitResult.Refused -> CommitOutcome.Refused(result.reason)
-            is PersonalProfileCommitResult.Committed ->
-                CommitOutcome.Committed(checkNotNull(lifecycle.exportProfile()), result.refusedChannels)
+            is PersonalProfileCommitResult.Refused ->
+                EnrollmentResult(null, result.reason, emptySet(), result.refusedChannels, result.heldExpression)
+            is PersonalProfileCommitResult.Committed -> EnrollmentResult(
+                text = checkNotNull(lifecycle.exportProfile()),
+                refusal = null,
+                committedChannels = result.record.ranges.keys,
+                refusedChannels = result.refusedChannels,
+                heldExpression = result.heldExpression,
+            )
         }
     }
 
-    private fun offerAll(enrollment: PersonalProfileEnrollment, take: List<Frame>) {
+    private fun offerAll(enrollment: PersonalProfileEnrollment, take: List<Frame>, epoch: TrackingContextEpoch) {
         for (frame in take) {
-            check(enrollment.offer(observation(ENROLLMENT_EPOCH, frame)) == PersonalProfileOffer.ACCEPTED)
+            check(enrollment.offer(observation(epoch, frame)) == PersonalProfileOffer.ACCEPTED)
         }
         enrollment.endTake()
     }
@@ -214,7 +257,7 @@ internal object PersonalReplayComparison {
         val clock = Clock(START_EPOCH_MS + LATER_SESSION_DELAY_MS)
         val lifecycle = restoredLifecycle(clock, text)
         clock.now = nowMs
-        val refusal = lifecycle.bindRuntime(context(person, epoch))
+        val refusal = lifecycle.bindRuntime(context(person.id, epoch))
         val frame = observation(epoch, PROBE_FRAME) as PersonalProfileObservation.Face
         val output = lifecycle.apply(frame)
         return refusal to (output.values == frame.input.estimator && output.calibrated.isEmpty())
@@ -245,14 +288,19 @@ internal object PersonalReplayComparison {
         )
     }
 
-    private fun context(person: Person, epoch: TrackingContextEpoch) = PersonalFaceCalibrationContext(
-        enrollment = ParticipantEnrollmentBinding("replay-${person.id}"),
+    private fun context(personId: String, epoch: TrackingContextEpoch) = PersonalFaceCalibrationContext(
+        enrollment = ParticipantEnrollmentBinding("replay-$personId"),
         epoch = epoch,
         processingRevision = 0u,
         preprocessingId = "synthetic-raw-v1",
     )
 
-    private fun epoch(session: String, width: Int, height: Int) = TrackingContextEpoch(
+    private fun epoch(
+        session: String,
+        width: Int,
+        height: Int,
+        channels: List<BlendShape> = PersonalReplayScenario.CHANNELS,
+    ) = TrackingContextEpoch(
         epochId = 1u,
         sessionInstanceId = SessionInstanceId(session),
         estimator = EstimatorArtifact(FaceTrackingBackend.MEDIAPIPE, Known("synthetic"), Known(SYNTHETIC_MODEL_SHA256)),
@@ -263,7 +311,7 @@ internal object PersonalReplayComparison {
         inputHeight = Known(height),
         mirroredBeforeInference = Known(false),
         configuredTransforms = emptyList(),
-        activeBlendShapes = PersonalReplayScenario.CHANNELS.toSet(),
+        activeBlendShapes = channels.toSet(),
     )
 
     // ---- Statistics ----
@@ -301,7 +349,8 @@ internal object PersonalReplayComparison {
     private const val CAMERA_CHANGED_WIDTH = 1280
     private const val CAMERA_CHANGED_HEIGHT = 720
 
-    private val ENROLLMENT_EPOCH = epoch("replay-enrollment-session", WIDTH, HEIGHT)
+    private const val ENROLLMENT_SESSION = "replay-enrollment-session"
+    private val ENROLLMENT_EPOCH = epoch(ENROLLMENT_SESSION, WIDTH, HEIGHT)
     private val LATER_EPOCH = epoch("replay-later-session", WIDTH, HEIGHT)
     private val CAMERA_CHANGED_EPOCH =
         epoch("replay-camera-changed-session", CAMERA_CHANGED_WIDTH, CAMERA_CHANGED_HEIGHT)

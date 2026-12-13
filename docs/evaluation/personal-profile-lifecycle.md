@@ -50,7 +50,8 @@ and must stay local, out of logs, crash reports, analytics and account sync.
 ## Matched synthetic replay
 
 ```bash
-./gradlew :kmp-facelink:personalProfileReplay [-PpersonalProfileReplayOutput=<report.md>]
+./gradlew :kmp-facelink:personalProfileReplay [-PpersonalProfileReplayOutput=<report.md>] \
+  [-PpersonalProfileReplaySeed=<int>]   # default: the original, exploratory seed 1042
 ```
 
 The report (default `kmp-facelink/build/personal-profile-replay/report.md`) runs every arm that exists on master

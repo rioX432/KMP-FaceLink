@@ -74,9 +74,9 @@ internal object PersonalReplayScenario {
 
     class Enrollment(val neutral: List<Frame>, val activation: Map<BlendShape, List<Frame>>)
 
-    /** Canonical description of every constant above, hashed into the report. */
-    fun configuration(): String = buildString {
-        append("seed=$SEED;frameMs=$FRAME_MS;noise=$NOISE_STD;")
+    /** Canonical description of every constant above for [seed], hashed into the report. */
+    fun configuration(seed: Int = SEED): String = buildString {
+        append("seed=$seed;frameMs=$FRAME_MS;noise=$NOISE_STD;")
         append("persons=$VARIED_PERSONS/$ACCURATE_PERSONS/$HELD_NEUTRAL_PERSONS;heldJaw=$HELD_NEUTRAL_JAW;")
         append("rest=$REST_MIN..$REST_MAX;gainMin=$GAIN_MIN;gamma=$GAMMA_MIN..$GAMMA_MAX;")
         append("laterRest=+-$LATER_REST_SHIFT;laterGain=x$LATER_GAIN_MIN..$LATER_GAIN_MAX;")
@@ -85,52 +85,80 @@ internal object PersonalReplayScenario {
         append("blink=$BLINK_MS/$SPONTANEOUS_BLINK_PERIOD_MS;ramp=$ACTIVATION_RAMP_MS")
     }
 
-    fun persons(): List<Person> {
-        val random = Random(SEED)
-        val varied = (0 until VARIED_PERSONS).map { variedPerson("varied-$it", Cohort.VARIED, random, it) }
+    /** The existing cohorts for [seed]; [SEED] is the original, exploratory seed. */
+    fun persons(seed: Int = SEED): List<Person> {
+        val random = Random(seed)
+        val varied = (0 until VARIED_PERSONS).map { variedPerson("varied-$it", Cohort.VARIED, random, seed + it) }
         val accurate = (0 until ACCURATE_PERSONS).map { index ->
             val ideal = CHANNELS.associateWith { ChannelModel(rest = 0.0, gain = 1.0, gamma = 1.0) }
-            Person("accurate-$index", Cohort.ACCURATE, ideal, ideal, SEED + ACCURATE_SEED_OFFSET + index)
+            Person("accurate-$index", Cohort.ACCURATE, ideal, ideal, seed + ACCURATE_SEED_OFFSET + index)
         }
         val held = (0 until HELD_NEUTRAL_PERSONS).map {
-            variedPerson("held-neutral-$it", Cohort.HELD_NEUTRAL, random, HELD_SEED_OFFSET + it)
+            variedPerson("held-neutral-$it", Cohort.HELD_NEUTRAL, random, seed + HELD_SEED_OFFSET + it)
         }
         return varied + accurate + held
     }
 
-    private fun variedPerson(id: String, cohort: Cohort, random: Random, index: Int): Person {
-        val enrollment = CHANNELS.associateWith {
-            val rest = random.nextDouble(REST_MIN, REST_MAX)
-            ChannelModel(rest, random.nextDouble(GAIN_MIN, 1.0 - rest), random.nextDouble(GAMMA_MIN, GAMMA_MAX))
-        }
+    /** One enrollment-session channel model from the generator's ranges (draw order: rest, gain, curvature). */
+    fun drawModel(random: Random): ChannelModel {
+        val rest = random.nextDouble(REST_MIN, REST_MAX)
+        return ChannelModel(rest, random.nextDouble(GAIN_MIN, 1.0 - rest), random.nextDouble(GAMMA_MIN, GAMMA_MAX))
+    }
+
+    private fun variedPerson(id: String, cohort: Cohort, random: Random, personSeed: Int): Person {
+        val enrollment = CHANNELS.associateWith { drawModel(random) }
         val later = enrollment.mapValues { (_, model) ->
             val rest = (model.rest + random.nextDouble(-LATER_REST_SHIFT, LATER_REST_SHIFT)).coerceAtLeast(0.0)
             val gain = (model.gain * random.nextDouble(LATER_GAIN_MIN, LATER_GAIN_MAX)).coerceAtMost(1.0 - rest)
             ChannelModel(rest, gain, model.gamma)
         }
-        return Person(id, cohort, enrollment, later, SEED + index)
+        return Person(id, cohort, enrollment, later, personSeed)
     }
 
     /** Enrollment-session takes for [protocol]; every arm receives exactly these frames. */
     fun enrollment(person: Person, protocol: Protocol): Enrollment {
-        val noise = Gaussian(person.seed * PROTOCOLS.size + PROTOCOLS.indexOf(protocol))
-        val heldJaw = if (person.cohort == Cohort.HELD_NEUTRAL) HELD_NEUTRAL_JAW else 0.0
+        val held = if (person.cohort == Cohort.HELD_NEUTRAL) {
+            mapOf(BlendShape.JAW_OPEN to HELD_NEUTRAL_JAW)
+        } else {
+            emptyMap()
+        }
+        return takes(CHANNELS, held, person.enrollmentSession, person.seed, protocol)
+    }
+
+    /**
+     * A neutral take with each channel in [held] held at its truth for the whole take (spontaneous blinks still
+     * occur on top), then one activation take per channel in [channels] order, in which no channel is held. Noise is
+     * seeded by [noiseSeed] and [protocol], so every arm receives exactly these frames.
+     */
+    fun takes(
+        channels: List<BlendShape>,
+        held: Map<BlendShape, Double>,
+        models: Map<BlendShape, ChannelModel>,
+        noiseSeed: Int,
+        protocol: Protocol,
+    ): Enrollment {
+        val noise = Gaussian(noiseSeed * PROTOCOLS.size + PROTOCOLS.indexOf(protocol))
         val neutral = frames(0L, protocol.neutralMs) { time ->
-            spontaneousBlinks(time) + (BlendShape.JAW_OPEN to heldJaw)
-        }.map { observe(person.enrollmentSession, it, noise) }
+            restTruth(channels, time).mapValues { (shape, value) -> maxOf(value, held[shape] ?: 0.0) }
+        }.map { observe(models, it, noise) }
         var start = protocol.neutralMs + TAKE_GAP_MS
         val activation = LinkedHashMap<BlendShape, List<Frame>>()
         if (protocol.activationMs > 0L) {
-            for (shape in CHANNELS) {
+            for (shape in channels) {
                 val takeStart = start
                 activation[shape] = frames(takeStart, protocol.activationMs) { time ->
-                    val rest = spontaneousBlinks(time) + (BlendShape.JAW_OPEN to 0.0)
-                    rest + (shape to hold(time - takeStart, protocol.activationMs))
-                }.map { observe(person.enrollmentSession, it, noise) }
+                    restTruth(channels, time) + (shape to hold(time - takeStart, protocol.activationMs))
+                }.map { observe(models, it, noise) }
                 start += protocol.activationMs + TAKE_GAP_MS
             }
         }
         return Enrollment(neutral, activation)
+    }
+
+    // Truth at rest for [channels], in their order: spontaneous blinks on the blink channels, zero elsewhere.
+    private fun restTruth(channels: List<BlendShape>, time: Long): Map<BlendShape, Double> {
+        val blinks = spontaneousBlinks(time)
+        return channels.associateWith { blinks[it] ?: 0.0 }
     }
 
     /** The later-session performance, identical for every arm and protocol. */

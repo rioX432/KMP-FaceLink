@@ -2,6 +2,7 @@ package io.github.kmpfacelink.research.personalization
 
 import io.github.kmpfacelink.calibration.PersonalProfileChannelRefusal
 import io.github.kmpfacelink.calibration.PersonalProfileFitter
+import io.github.kmpfacelink.calibration.PersonalProfileHeldExpressionStatus
 import io.github.kmpfacelink.calibration.PersonalProfileLifecycle
 import io.github.kmpfacelink.model.BlendShape
 import io.github.kmpfacelink.model.sha256Hex
@@ -42,7 +43,7 @@ internal object PersonalReplayReport {
 
     fun summary(report: Report, protocol: Protocol, arm: Arm): Summary {
         val varied = PersonalReplayComparison.improvements(report, protocol, arm, Cohort.VARIED)
-        val seed = PersonalReplayScenario.SEED + PROTOCOLS.indexOf(protocol) * SEED_STRIDE + ARMS.indexOf(arm)
+        val seed = report.seed + PROTOCOLS.indexOf(protocol) * SEED_STRIDE + ARMS.indexOf(arm)
         val worst = Cohort.entries.associateWith { cohort ->
             PersonalReplayComparison.improvements(report, protocol, arm, cohort).min()
         }
@@ -98,7 +99,9 @@ internal object PersonalReplayReport {
         appendLine("# Personal profile matched replay (#1042): $LABEL")
         appendLine()
         appendLine("- Source revision: `$sourceRevision`")
-        val configuration = PersonalReplayScenario.configuration()
+        appendLine("- Seed: `${report.seed}`")
+        val configuration = PersonalReplayScenario.configuration(report.seed) + ";" +
+            PersonalReplayHeldPanel.configuration()
         appendLine("- Generator configuration SHA-256: `${sha256Hex(configuration.encodeToByteArray())}`")
         appendLine("- Generator configuration: `$configuration`")
         val persons = Cohort.entries.joinToString { cohort ->
@@ -107,13 +110,15 @@ internal object PersonalReplayReport {
         appendLine("- Persons: $persons")
         appendLine(
             "- Lifecycle: `PersonalProfileLifecycle` (bound ${PersonalProfileLifecycle.MAX_ENROLLMENT_SAMPLES} " +
-                "samples, neutral ceiling ${PersonalProfileFitter.NEUTRAL_BASELINE_CEILING}), profile TTL " +
+                "samples, neutral ceiling ${PersonalProfileFitter.NEUTRAL_BASELINE_CEILING}, held-expression ratio " +
+                "${PersonalProfileFitter.HELD_EXPRESSION_RATIO_THRESHOLD}), profile TTL " +
                 "${PersonalReplayComparison.PROFILE_TTL_MS / DAY_MS} days; later session +1 day.",
         )
         appendLine()
         appendIntro()
         for (protocol in PROTOCOLS) appendProtocol(protocol, summaries.filter { it.protocol === protocol })
         appendFailureModes(report)
+        appendHeldCheck(report)
         appendNotRun()
     }
 
@@ -196,6 +201,73 @@ internal object PersonalReplayReport {
         }
         appendLine()
     }
+
+    private fun StringBuilder.appendHeldCheck(report: Report) {
+        val cases = PersonalReplayHeldCheck.cases(report)
+        val verdict = PersonalReplayHeldCheck.verdict(cases)
+        appendLine("## Held-expression check, pre-registered ($LABEL)")
+        appendLine()
+        appendLine(
+            "Rule fixed before this run (docs/evaluation/personal-profile-lifecycle.md): an estimator channel is " +
+                "refused when its neutral baseline is at or above ${PersonalProfileFitter.NEUTRAL_BASELINE_CEILING}, " +
+                "or, for neutral+activation arms, at or above " +
+                "${PersonalProfileFitter.HELD_EXPRESSION_RATIO_THRESHOLD} " +
+                "of the person's own activation anchor. Every outcome below is what the production commit reported.",
+        )
+        appendLine()
+        appendLine(
+            "- Verdict for seed ${report.seed}: **${verdict.label}**. Held cases missed (committed) in " +
+                "${PersonalReplayHeldCheck.Family.PERSON_RELATIVE.label}: ${verdict.misses} of ${verdict.heldCases}. " +
+                "Honest cases refused as held (all arms and protocols): ${verdict.wronglyRefused} of " +
+                "${verdict.honestCases}.",
+        )
+        appendLine()
+        appendCaseTable(
+            "Held cases",
+            cases.filter { it.held },
+            "Refused as held | Refused (insufficient range) | No profile | Missed: NOT_DETECTED | NOT_DETECTABLE",
+        ) { group ->
+            listOf(
+                group.count { it.outcome == PersonalReplayHeldCheck.Outcome.REFUSED_AS_HELD },
+                group.count { it.outcome == PersonalReplayHeldCheck.Outcome.REFUSED_INSUFFICIENT_RANGE },
+                group.count { it.outcome == PersonalReplayHeldCheck.Outcome.NO_PROFILE },
+                group.count { it.status == PersonalProfileHeldExpressionStatus.NOT_DETECTED && it.committed },
+                group.count { it.status == PersonalProfileHeldExpressionStatus.NOT_DETECTABLE && it.committed },
+            )
+        }
+        appendCaseTable(
+            "Honest cases",
+            cases.filter { !it.held },
+            "Wrongly refused as held | Refused (insufficient range) | No profile | Committed",
+        ) { group ->
+            listOf(
+                group.count { it.outcome == PersonalReplayHeldCheck.Outcome.REFUSED_AS_HELD },
+                group.count { it.outcome == PersonalReplayHeldCheck.Outcome.REFUSED_INSUFFICIENT_RANGE },
+                group.count { it.outcome == PersonalReplayHeldCheck.Outcome.NO_PROFILE },
+                group.count { it.committed },
+            )
+        }
+    }
+
+    private fun StringBuilder.appendCaseTable(
+        title: String,
+        cases: List<PersonalReplayHeldCheck.Case>,
+        header: String,
+        cells: (List<PersonalReplayHeldCheck.Case>) -> List<Int>,
+    ) {
+        appendLine("$title:")
+        appendLine()
+        appendLine("| Group | Arm family | Cases | $header |")
+        appendLine("|---|---|---|" + "---|".repeat(header.split("|").size))
+        val groups = cases.groupBy { it.group to it.family }
+        for ((key, group) in groups) {
+            appendLine("| ${key.first} | ${key.second.label} | ${group.size} | ${cells(group).joinToString(" | ")} |")
+        }
+        appendLine()
+    }
+
+    private val PersonalReplayHeldCheck.Case.committed: Boolean
+        get() = outcome == PersonalReplayHeldCheck.Outcome.COMMITTED
 
     private fun StringBuilder.appendNotRun() {
         appendLine("## Not run")

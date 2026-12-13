@@ -281,6 +281,7 @@ tasks.register<JavaExec>("smoothingBenchmark") {
 // Synthetic personal-profile matched replay (#1042): synthetic, not human qualification.
 // Usage: ./gradlew :kmp-facelink:personalProfileReplay [-PpersonalProfileReplayOutput=<report.md>]
 //        [-PpersonalProfileReplayOverwrite=true] [-PpersonalProfileReplaySourceSha=<40 hex>]
+//        [-PpersonalProfileReplaySeed=<int>] (default: the original, exploratory seed 1042)
 // Relative output paths resolve against the repository root; an existing report is kept unless overwritten.
 tasks.register<JavaExec>("personalProfileReplay") {
     group = "verification"
@@ -294,9 +295,12 @@ tasks.register<JavaExec>("personalProfileReplay") {
     val sourceSha = providers.gradleProperty("personalProfileReplaySourceSha").orElse(
         providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.map { it.trim() },
     )
+    val seed = providers.gradleProperty("personalProfileReplaySeed")
     argumentProviders.add(
         CommandLineArgumentProvider {
-            listOf(output.get(), sourceSha.get()) + if (overwrite.get()) listOf("--overwrite") else emptyList()
+            listOf(output.get(), sourceSha.get()) +
+                (if (overwrite.get()) listOf("--overwrite") else emptyList()) +
+                seed.map { listOf("--seed=$it") }.getOrElse(emptyList())
         },
     )
 }

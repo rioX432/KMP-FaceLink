@@ -1,0 +1,357 @@
+{
+  "assets": {
+    "asset_manifest_sha256": null,
+    "items": [],
+    "kind": "procedural_primitives"
+  },
+  "camera": {
+    "cx": 36.0,
+    "cy": 26.0,
+    "distortion": "none",
+    "fx": 64.0,
+    "fy": 64.0,
+    "render_height": 52,
+    "render_width": 72
+  },
+  "claim_boundary": "simulated_geometry_only_not_human_sensor_or_arkit_accuracy",
+  "coordinate_system": {
+    "camera": "x_right_y_down_z_forward",
+    "head": "x_subject_left_y_down_z_into_head",
+    "length_unit": "meter",
+    "pixel_origin": "top_left_corner_pixel_centers_at_half"
+  },
+  "degradations": {
+    "compression": "none",
+    "depth_noise_sigma_m": 0.0,
+    "exposure_ev": 0.0,
+    "motion_blur_shutter_fraction": 0.0,
+    "rgb_noise_sigma": 0.0
+  },
+  "depth": {
+    "depth_unit_m": 0.001,
+    "encoding": "uint16_le",
+    "invalid_value": 0,
+    "registered_to": "rgb",
+    "value": "z_along_optical_axis"
+  },
+  "extrinsics": {
+    "rgb_from_depth": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "world_from_camera": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "fixture_id": "procedural-smoke-v1",
+  "generator": {
+    "backend": "procedural-numeric/1",
+    "bit_identical_rerender": true,
+    "generator_source_sha256": "c04b7663c7aa7c67e1b442a03009385d3b5ec21e640d9a4d677c4b588b104c92",
+    "renderer": {
+      "binary_sha256": null,
+      "name": "facelink-procedural-raycaster",
+      "version": "1"
+    }
+  },
+  "identity": {
+    "identity_id": "procedural-sphere-a",
+    "scene_id": "flat-backdrop-card-occluder",
+    "seed": 20261213,
+    "split": "development"
+  },
+  "image": {
+    "bytes_per_pixel": 4,
+    "crop": {
+      "height": 48,
+      "width": 64,
+      "x": 4,
+      "y": 2
+    },
+    "mirrored": false,
+    "pixel_format": "RGBA_8888"
+  },
+  "labels": {
+    "measures": [
+      {
+        "kind": "distance",
+        "name": "eyelid_aperture_left_m",
+        "points": [
+          "lid_upper_left",
+          "lid_lower_left"
+        ]
+      },
+      {
+        "kind": "distance",
+        "name": "eyelid_aperture_right_m",
+        "points": [
+          "lid_upper_right",
+          "lid_lower_right"
+        ]
+      },
+      {
+        "kind": "distance",
+        "name": "lip_aperture_m",
+        "points": [
+          "lip_upper",
+          "lip_lower"
+        ]
+      }
+    ],
+    "points": [
+      {
+        "name": "eye_inner_left",
+        "rigid": true,
+        "side": "left"
+      },
+      {
+        "name": "eye_outer_left",
+        "rigid": true,
+        "side": "left"
+      },
+      {
+        "name": "lid_upper_left",
+        "rigid": false,
+        "side": "left"
+      },
+      {
+        "name": "lid_lower_left",
+        "rigid": true,
+        "side": "left"
+      },
+      {
+        "name": "eye_inner_right",
+        "rigid": true,
+        "side": "right"
+      },
+      {
+        "name": "eye_outer_right",
+        "rigid": true,
+        "side": "right"
+      },
+      {
+        "name": "lid_upper_right",
+        "rigid": false,
+        "side": "right"
+      },
+      {
+        "name": "lid_lower_right",
+        "rigid": true,
+        "side": "right"
+      },
+      {
+        "name": "nose_tip",
+        "rigid": true,
+        "side": "center"
+      },
+      {
+        "name": "mouth_corner_left",
+        "rigid": true,
+        "side": "left"
+      },
+      {
+        "name": "mouth_corner_right",
+        "rigid": true,
+        "side": "right"
+      },
+      {
+        "name": "lip_upper",
+        "rigid": true,
+        "side": "center"
+      },
+      {
+        "name": "lip_lower",
+        "rigid": false,
+        "side": "center"
+      }
+    ],
+    "semantics": "measured_simulated_geometry"
+  },
+  "payloads": {
+    "depth": {
+      "bytes": 294912,
+      "path": "depth.u16le",
+      "sha256": "1242082e1991ebcb69d18ccecf85deef6fc5225e8771bf96afae18d57af10d59"
+    },
+    "labels": {
+      "bytes": 80026,
+      "path": "labels.jsonl",
+      "sha256": "db4d6d80e0f03c1f75f57826ad829001eb479af593ee92b20aaa5e8db08a5c7b"
+    },
+    "rgb": {
+      "bytes": 589824,
+      "path": "rgb.rgba",
+      "sha256": "1cc7c05df1458e7f34cbaa451e8ad90178a102d615326b239d92c7b91a2f46f4"
+    },
+    "rig_controls": {
+      "bytes": 5813,
+      "path": "rig_controls.jsonl",
+      "sha256": "12f3c98282716ba7236f12cf3f3d2566784f7df691c1e6d20a0f246e33c09c90"
+    },
+    "segmentation": {
+      "bytes": 147456,
+      "path": "segmentation.u8",
+      "sha256": "9773dde67a7c2d155c516d4abc7bffafbc004e56a9d4d502ba656075cbd66162"
+    }
+  },
+  "recipe_sha256": "1160c1022bd3952e199f6d97f45f8bc40b0c781ab446b0fe639777cd86089861",
+  "reconstruction": {
+    "command": "python3 -m tools.facelink_synthetic.generate --recipe <recipe.json> --output <new-dir>",
+    "notes": "procedural-numeric/1 uses only IEEE-754 arithmetic and sqrt; a rerun of the same recipe and generator source reproduces identical bytes on any platform."
+  },
+  "reference_events": {
+    "censored": {
+      "eye_closure_left": 0,
+      "eye_closure_right": 0,
+      "mouth_open": 0
+    },
+    "derivation": [
+      {
+        "baseline_phase": "NEUTRAL",
+        "measure": "eyelid_aperture_left_m",
+        "mode": "closure_relative_to_baseline",
+        "name": "eye_closure_left",
+        "reference_m": null,
+        "threshold": 0.5
+      },
+      {
+        "baseline_phase": "NEUTRAL",
+        "measure": "eyelid_aperture_right_m",
+        "mode": "closure_relative_to_baseline",
+        "name": "eye_closure_right",
+        "reference_m": null,
+        "threshold": 0.5
+      },
+      {
+        "baseline_phase": null,
+        "measure": "lip_aperture_m",
+        "mode": "opening_relative_to_reference",
+        "name": "mouth_open",
+        "reference_m": 0.02,
+        "threshold": 0.5
+      }
+    ],
+    "events": [
+      {
+        "name": "eye_closure_left",
+        "offset_ms": 600,
+        "onset_ms": 500
+      },
+      {
+        "name": "eye_closure_left",
+        "offset_ms": 800,
+        "onset_ms": 700
+      },
+      {
+        "name": "eye_closure_right",
+        "offset_ms": 600,
+        "onset_ms": 500
+      },
+      {
+        "name": "mouth_open",
+        "offset_ms": 1066,
+        "onset_ms": 900
+      }
+    ]
+  },
+  "rig_controls": {
+    "names": [
+      "rig.head_yaw",
+      "rig.jaw_open",
+      "rig.lid_close_left",
+      "rig.lid_close_right"
+    ],
+    "semantics": "rig_control_metadata_not_arkit_ground_truth"
+  },
+  "rights": {
+    "data_class": "synthetic",
+    "derived_from": [],
+    "generative_alteration": false,
+    "human_likeness": "none",
+    "identifiable_person": false,
+    "rights_approval_ref": "not-required:procedural-primitives-generated-in-repository"
+  },
+  "schema_version": "facelink-synthetic-rgbd-sequence/1",
+  "segmentation": {
+    "classes": {
+      "background": 0,
+      "occluder": 2,
+      "subject": 1
+    },
+    "encoding": "uint8"
+  },
+  "synthetic": true,
+  "timeline": {
+    "fps_denominator": 1,
+    "fps_numerator": 30,
+    "frame_count": 48,
+    "phase_codes": {
+      "ACTED": 3,
+      "NEUTRAL": 2,
+      "PRE_ROLL": 1
+    },
+    "phases": [
+      {
+        "first_frame": 0,
+        "frame_count": 6,
+        "phase": "PRE_ROLL"
+      },
+      {
+        "first_frame": 6,
+        "frame_count": 8,
+        "phase": "NEUTRAL"
+      },
+      {
+        "first_frame": 14,
+        "frame_count": 34,
+        "phase": "ACTED"
+      }
+    ],
+    "start_timestamp_ns": 0
+  }
+}

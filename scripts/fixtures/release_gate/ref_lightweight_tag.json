@@ -1,0 +1,11 @@
+{
+  "_comment": "GET /repos/{repo}/git/ref/tags/{tag} response for a lightweight tag (object.type is commit).",
+  "ref": "refs/tags/v0.3.202612120831",
+  "node_id": "REF_kwDORFbgRbtyZWZzL3RhZ3MvdjAuMy4yMDI2MTIxMjA4MzE",
+  "url": "https://api.github.com/repos/rioX432/KMP-FaceLink/git/refs/tags/v0.3.202612120831",
+  "object": {
+    "sha": "28575e947ab85809a1d12000942f9d5899f9b96e",
+    "type": "commit",
+    "url": "https://api.github.com/repos/rioX432/KMP-FaceLink/git/commits/28575e947ab85809a1d12000942f9d5899f9b96e"
+  }
+}

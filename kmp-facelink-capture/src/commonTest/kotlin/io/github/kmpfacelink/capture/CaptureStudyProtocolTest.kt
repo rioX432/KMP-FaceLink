@@ -3,6 +3,7 @@ package io.github.kmpfacelink.capture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class CaptureStudyProtocolTest {
     @Test
@@ -43,12 +44,9 @@ class CaptureStudyProtocolTest {
             ),
             protocol.scenarios,
         )
-        assertEquals(listOf(1, 2), studyTakeSlots(protocol.scenarios).filter {
-            it.scenario == CaptureScenario.BLOW
-        }.map { it.attempt })
-        assertEquals(listOf(1, 2), studyTakeSlots(protocol.scenarios).filter {
-            it.scenario == CaptureScenario.PUCKER
-        }.map { it.attempt })
+        val slots = studyTakeSlots(protocol.scenarios)
+        assertEquals(listOf(1, 2), slots.filter { it.scenario == CaptureScenario.BLOW }.map { it.attempt })
+        assertEquals(listOf(1, 2), slots.filter { it.scenario == CaptureScenario.PUCKER }.map { it.attempt })
     }
 
     @Test
@@ -96,6 +94,57 @@ class CaptureStudyProtocolTest {
         }
         assertFailsWith<IllegalArgumentException> {
             nextProtocolAttempt(emptyList(), protocol, CaptureScenario.SMILE)
+        }
+    }
+
+    @Test
+    fun thresholdCalibrationIdentityStorageAndRepeatedSlotsAreFrozenTogether() {
+        val protocol = CaptureStudyProtocol.thresholdCalibration11()
+
+        assertEquals(CaptureStudyProtocol.THRESHOLD_CALIBRATION_ID, protocol.id)
+        assertEquals(CaptureStorageProfile.COEFFICIENTS_ONLY_V1, protocol.storageProfile)
+        assertEquals(11, protocol.scenarios.size)
+        val slots = studyTakeSlots(protocol.scenarios)
+        assertEquals(listOf(1, 2, 3), slots.filter { it.scenario == CaptureScenario.NEUTRAL }.map { it.attempt })
+        listOf(CaptureScenario.JAW_OPEN, CaptureScenario.SMILE, CaptureScenario.CHEEK_PUFF).forEach { scenario ->
+            assertEquals(listOf(1, 2), slots.filter { it.scenario == scenario }.map { it.attempt })
+        }
+        assertEquals(1, slots.count { it.scenario == CaptureScenario.BLINK })
+        assertEquals(1, slots.count { it.scenario == CaptureScenario.HEAD_TURN })
+        assertEquals(CaptureScenario.NEUTRAL, protocol.scenarios.first())
+        assertEquals(CaptureScenario.NEUTRAL, protocol.scenarios.last())
+        assertEquals(CaptureFramingPolicy.CALIBRATION_V1, protocol.framingPolicy)
+        assertEquals(TakeQualityPolicy.CALIBRATION_V1, protocol.takeQualityPolicy)
+    }
+
+    @Test
+    fun thresholdCalibrationIdentityRefusesAnyOtherStorageOrOrder() {
+        val scenarios = CaptureStudyProtocol.thresholdCalibration11().scenarios
+        assertFailsWith<IllegalArgumentException> {
+            CaptureStudyProtocol(
+                CaptureStudyProtocol.THRESHOLD_CALIBRATION_ID,
+                CaptureStorageProfile.CANONICAL_RGBA_240X320_V1,
+                scenarios,
+            )
+        }
+        assertFailsWith<IllegalArgumentException> {
+            CaptureStudyProtocol(
+                CaptureStudyProtocol.THRESHOLD_CALIBRATION_ID,
+                CaptureStorageProfile.COEFFICIENTS_ONLY_V1,
+                scenarios.reversed().drop(1),
+            )
+        }
+    }
+
+    @Test
+    fun existingProtocolsKeepTheHardGateOnlyAndTheirPublishPath() {
+        listOf(
+            CaptureStudyProtocol.guided22(),
+            CaptureStudyProtocol.iosRegisteredCoefficient17(),
+            CaptureStudyProtocol.learnedPatchSessionC12(),
+        ).forEach { protocol ->
+            assertEquals(CaptureFramingPolicy.LEGACY, protocol.framingPolicy)
+            assertNull(protocol.takeQualityPolicy)
         }
     }
 

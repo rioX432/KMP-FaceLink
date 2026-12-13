@@ -91,29 +91,59 @@ class PersonalReplayComparisonTest {
 
     @Test
     fun existingCohortFramesAreUnchangedForTheOriginalSeed() {
-        // Arrange: every model and frame of the existing cohorts, in a fixed spelling.
-        val text = buildString {
-            for (person in PersonalReplayScenario.persons()) {
-                append(person.id).append(person.cohort).append(person.seed)
-                for (models in listOf(person.enrollmentSession, person.laterSession)) {
-                    for ((shape, model) in models) {
-                        append(shape).append(model.rest).append(model.gain).append(model.gamma)
-                    }
-                }
-                for (protocol in PROTOCOLS) {
-                    val takes = PersonalReplayScenario.enrollment(person, protocol)
-                    for (frame in takes.neutral + takes.activation.values.flatten()) {
-                        append(frame.timestampMs).append(frame.truth).append(frame.observed)
-                    }
-                }
-                for (frame in PersonalReplayScenario.evaluation(person)) {
-                    append(frame.timestampMs).append(frame.truth).append(frame.observed).append(frame.stratum)
-                }
-            }
-        }
+        // Arrange: every model and frame of the existing cohorts, in a fixed spelling. Values are
+        // rounded to 1e-6 first: kotlin.math on the JVM may differ by an ulp between CPU
+        // architectures (x86_64 and arm64 runners), and the check is about the generator's
+        // logic, not about bit-exact floating-point results.
+        val text = buildString { appendExistingCohorts() }
 
         // Assert: the SHA-256 recorded before the held-expression panel was added.
         assertEquals(EXISTING_COHORTS_SHA256, sha256Hex(text.encodeToByteArray()))
+    }
+
+    private fun StringBuilder.appendExistingCohorts() {
+        for (person in PersonalReplayScenario.persons()) {
+            append(person.id).append('|').append(person.cohort).append('|').append(person.seed).append('|')
+            for (models in listOf(person.enrollmentSession, person.laterSession)) {
+                for ((shape, model) in models) {
+                    append(shape).append('|')
+                    appendQuantized(model.rest)
+                    appendQuantized(model.gain)
+                    appendQuantized(model.gamma)
+                }
+            }
+            for (protocol in PROTOCOLS) {
+                val takes = PersonalReplayScenario.enrollment(person, protocol)
+                for (frame in takes.neutral + takes.activation.values.flatten()) {
+                    appendFrame(frame)
+                }
+            }
+            for (frame in PersonalReplayScenario.evaluation(person)) {
+                appendFrame(frame)
+                append(frame.stratum).append('|')
+            }
+        }
+    }
+
+    private fun StringBuilder.appendFrame(frame: PersonalReplayScenario.Frame) {
+        append(frame.timestampMs).append('|')
+        for ((shape, value) in frame.truth) {
+            append(shape).append('=')
+            appendQuantized(value)
+        }
+        val observed = frame.observed
+        if (observed == null) {
+            append("null|")
+        } else {
+            for ((shape, value) in observed) {
+                append(shape).append('=')
+                appendQuantized(value.toDouble())
+            }
+        }
+    }
+
+    private fun StringBuilder.appendQuantized(value: Double) {
+        append(kotlin.math.round(value * QUANTUM_PER_UNIT).toLong()).append('|')
     }
 
     @Test
@@ -193,6 +223,7 @@ class PersonalReplayComparisonTest {
 
     private companion object {
         const val HALF = 0.5
-        const val EXISTING_COHORTS_SHA256 = "413c8dbd97e560c3ecfe9c9d2d25fe38de626fb2616c774b0d4308b682da8e07"
+        const val QUANTUM_PER_UNIT = 1_000_000.0
+        const val EXISTING_COHORTS_SHA256 = "972faeb700c1a1c5e816fbd565f5645660dfd863e1f5ee6ab87ef7575581e48f"
     }
 }

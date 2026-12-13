@@ -116,7 +116,9 @@ ordinary rest. Misses near the threshold are therefore expected and will be repo
 
 - **Fresh seed: 970690**, drawn at random once and checked absent from the repository before this commit. It is
   run exactly once after steps (2) and (3); the seed 1042 result is reported next to it.
-- **Fixture extension (step 3).** Existing cohorts and their generation stay unchanged. A separate held-expression
+- **Fixture extension (step 3).** Existing cohorts and their generation stay unchanged (a test pins a SHA-256 over
+  every existing model and frame, rounded to 1e-6 because JVM math can differ by an ulp between x86_64 and arm64; the
+  same hash comes out of the commit before the panel was added). A separate held-expression
   panel, generated from its own random stream of the same seed with the same estimator model ranges, enrolls one of
   two three-channel groups so the 1 s / 30 s / 90 s protocols keep their durations and fit the sample bound:
   `eyeBlinkLeft, eyeBlinkRight, jawOpen` or `mouthSmileLeft, mouthSmileRight, cheekPuff`. Held truth through the

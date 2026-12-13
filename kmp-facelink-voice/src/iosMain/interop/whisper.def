@@ -1,6 +1,0 @@
-package = whisper
-headers = whisper.h
-headerFilter = whisper.h
-staticLibraries = libwhisper_all.a
-
-linkerOpts = -lc++ -framework Foundation -framework Metal -framework Accelerate -framework MetalKit

@@ -6,7 +6,6 @@ enum TrackingMode: String, CaseIterable {
     case home = "Home"
     case face = "Face"
     case hand = "Hand"
-    case interact = "Interact"
 }
 
 struct ContentView: View {
@@ -41,8 +40,6 @@ struct ContentView: View {
                 CMPFaceTrackingView()
             case .hand:
                 CMPHandTrackingView()
-            case .interact:
-                CMPInteractDemoView()
             }
         }
     }
@@ -180,18 +177,6 @@ class CMPFaceTrackingViewModel: ObservableObject {
 
     deinit {
         session.release()
-    }
-}
-
-// MARK: - CMP Interact Demo (Compose Multiplatform)
-
-/// Compose Multiplatform interact demo screen hosted via ComposeUIViewController.
-struct CMPInteractDemoView: View {
-    var body: some View {
-        ComposeViewControllerWrapper {
-            InteractDemoViewControllerKt.InteractDemoViewController()
-        }
-        .ignoresSafeArea()
     }
 }
 

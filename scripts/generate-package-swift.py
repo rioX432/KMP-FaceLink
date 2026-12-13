@@ -25,14 +25,10 @@ from pathlib import Path
 CANONICAL_ORDER = [
     "KMPFaceLink",
     "KMPFaceLinkAvatar",
-    "KMPFaceLinkActions",
-    "KMPFaceLinkVoice",
-    "KMPFaceLinkLlm",
-    "KMPFaceLinkPipeline",
+    "KMPFaceLinkRecording",
     "KMPFaceLinkNetworking",
     "KMPFaceLinkVMC",
     "KMPFaceLinkIFM",
-    "KMPFaceLinkInteract",
 ]
 
 SUFFIX = ".xcframework.zip"

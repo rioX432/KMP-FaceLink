@@ -5,14 +5,14 @@ Strictly follow the rules in [AGENTS.md](./AGENTS.md).
 ## Core Values
 
 1. **高精度なフェイス・ハンド・モーショントラッキング** — ネイティブプラットフォーム機能（ARKit/MediaPipe）を活用し、正確で滑らかな追跡を提供
-2. **VTuber配信を盛り上げる体験** — トラッキングデータを活用したエフェクト・演出機能で、配信者と視聴者の体験を強化
-3. **KMP統一APIでVTuberアプリ開発を簡単に** — Android/iOSのトラッキング→アバター→配信まで、単一コードベースで実装可能
+2. **Tracking output other tools can consume** — Sparse blend shapes, head pose, landmarks, recording/replay and protocol output (VMC, iFacialMocap, VTube Studio, stream transport). Effects, AI companions, speech and audience interaction belong in the application layer
+3. **One KMP API for tracking** — Android/iOS from camera capture to avatar parameters and protocol output in a single codebase
 
 ## Won't Do
-- **クラウドLLMフォールバック** — LLMモジュールはローカルLLM（Gemma 3n / Apple Foundation Models）のみ。クラウドAPI連携は範囲外。VTuberアプリ側で必要なら自前で実装すべき
+- **AI companion, LLM, speech or audience-interaction features in the SDK** — No cloud or on-device LLM clients, ASR/TTS/lip-sync pipelines, action/emotion trigger systems or Twitch/YouTube event sources (removed in #973 S03–S07, see docs/migration/tracking-only.md). Apps implement these on top of tracking output
 - **Desktop GUI application** — KMP-FaceLink is an SDK/library, not an end-user VTuber app. Building a standalone GUI (like VTube Studio or Warudo) is out of scope
 - **Community marketplace / item store** — Asset marketplace features (model store, effect store) belong in the application layer, not the SDK
-- **Effect rendering engine** — The SDK outputs renderer-agnostic effect parameters (position, intensity, duration). Actual particle/visual rendering is the consumer app's responsibility
+- **Effect rendering engine or effect orchestration** — The SDK outputs tracking data and avatar parameters only. Effect triggers and particle/visual rendering are the consumer app's responsibility
 - **MCP server for SDK integration** — Premature at current adoption scale. Revisit when developer community reaches critical mass. llms.txt already serves AI-assisted integration
 - **CocoaPods distribution** — CocoaPods trunk goes read-only December 2026. SPM via Package.swift is the sole iOS distribution channel
 

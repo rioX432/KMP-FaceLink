@@ -15,7 +15,7 @@ End-to-end smoke tests for the KMP-FaceLink Android sample app using [Maestro](h
 | `app_launch.yaml` | Verifies the app launches and the home screen is visible |
 | `camera_permission.yaml` | Grants camera permission and checks the tracking UI appears |
 | `face_tracking_start.yaml` | Starts face tracking, verifies active state, then stops |
-| `mode_switch.yaml` | Switches between tracking modes (Face, Hand, Holistic, Actions, Voice) |
+| `mode_switch.yaml` | Switches between tracking modes (Face, Hand, Holistic, Recording) |
 | `stop_and_release.yaml` | Starts tracking, stops, verifies idle state, and checks responsiveness |
 
 ## Running Tests

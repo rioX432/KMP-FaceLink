@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.kmpfacelink.sample.ui.HomeScreen
-import io.github.kmpfacelink.sample.ui.InteractDemoScreen
 import io.github.kmpfacelink.sample.ui.TrackingMode as SharedTrackingMode
 
 /**
@@ -74,17 +73,13 @@ internal fun MainScreen(
             onStartClick = onStartClick,
             onStopClick = onStopClick,
         )
-        TrackingMode.ACTIONS -> ActionsTrackingScreen(
+        TrackingMode.RECORDING -> RecordingTrackingScreen(
             faceTracker = stateHolder.faceTracker,
             faceTrackingDataState = stateHolder.faceTrackingDataState,
             onModeChange = onModeChange,
             onStartClick = onStartClick,
             onStopClick = onStopClick,
         )
-        TrackingMode.VOICE -> VoiceTrackingScreen(
-            onModeChange = onModeChange,
-        )
-        TrackingMode.INTERACT -> InteractDemoScreen()
     }
 }
 
@@ -117,7 +112,5 @@ internal fun SharedTrackingMode.toLocal(): TrackingMode = when (this) {
     SharedTrackingMode.FACE -> TrackingMode.FACE
     SharedTrackingMode.HAND -> TrackingMode.HAND
     SharedTrackingMode.HOLISTIC -> TrackingMode.HOLISTIC
-    SharedTrackingMode.ACTIONS -> TrackingMode.ACTIONS
-    SharedTrackingMode.VOICE -> TrackingMode.VOICE
-    SharedTrackingMode.INTERACT -> TrackingMode.INTERACT
+    SharedTrackingMode.RECORDING -> TrackingMode.RECORDING
 }

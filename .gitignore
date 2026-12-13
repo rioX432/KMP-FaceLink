@@ -22,11 +22,6 @@ __pycache__/
 # ONNX model files (FP32 originals + quantized variants)
 *.onnx
 
-# whisper.cpp source and build artifacts (downloaded via scripts/setup-whisper-ios.sh)
-/whisper.cpp/
-/whisper/
-/build-whisper-ios-*/
-
 # Live2D SDK and model files (downloaded via scripts/setup-live2d.sh)
 /live2d/
 /androidApp/src/main/assets/live2d/

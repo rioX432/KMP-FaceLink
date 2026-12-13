@@ -31,16 +31,12 @@ apiValidation {
 val publishableModules = setOf(
     "kmp-facelink",
     "kmp-facelink-avatar",
-    "kmp-facelink-actions",
-    "kmp-facelink-voice",
-    "kmp-facelink-llm",
-    "kmp-facelink-pipeline",
+    "kmp-facelink-recording",
     "kmp-facelink-networking",
     "kmp-facelink-vmc",
     "kmp-facelink-ifm",
     "kmp-facelink-stream",
     "kmp-facelink-vts",
-    "kmp-facelink-interact",
     "kmp-facelink-compose",
     "kmp-facelink-bom",
 )
@@ -48,16 +44,12 @@ val publishableModules = setOf(
 val pomDescriptions = mapOf(
     "kmp-facelink" to "Kotlin Multiplatform face, hand, and body tracking library",
     "kmp-facelink-avatar" to "Live2D parameter mapping for KMP-FaceLink",
-    "kmp-facelink-actions" to "Gesture and expression trigger system for KMP-FaceLink",
-    "kmp-facelink-voice" to "ASR, TTS, and lip sync for KMP-FaceLink",
-    "kmp-facelink-llm" to "LLM streaming API for KMP-FaceLink",
-    "kmp-facelink-pipeline" to "AI avatar pipeline orchestrating voice, LLM, and animation for KMP-FaceLink",
+    "kmp-facelink-recording" to "In-memory face tracking recording and timed playback for KMP-FaceLink",
     "kmp-facelink-networking" to "Shared UDP socket and time utilities for KMP-FaceLink protocol modules",
     "kmp-facelink-vmc" to "VMC Protocol (OSC over UDP) sender and receiver for KMP-FaceLink",
     "kmp-facelink-ifm" to "iFacialMocap protocol output for KMP-FaceLink",
     "kmp-facelink-stream" to "WebSocket streaming server for KMP-FaceLink phone-as-tracker use case",
     "kmp-facelink-vts" to "VTube Studio Plugin API integration for KMP-FaceLink",
-    "kmp-facelink-interact" to "Stream interaction events (chat, gifts, raids) for KMP-FaceLink",
     "kmp-facelink-compose" to "Compose Multiplatform remember helpers for KMP-FaceLink trackers",
     "kmp-facelink-bom" to "Bill of Materials for KMP-FaceLink multi-module version alignment",
 )
@@ -75,16 +67,12 @@ dependencies {
     detektPlugins(detektFormatting)
     dokka(project(":kmp-facelink"))
     dokka(project(":kmp-facelink-avatar"))
-    dokka(project(":kmp-facelink-actions"))
-    dokka(project(":kmp-facelink-voice"))
-    dokka(project(":kmp-facelink-llm"))
-    dokka(project(":kmp-facelink-pipeline"))
+    dokka(project(":kmp-facelink-recording"))
     dokka(project(":kmp-facelink-networking"))
     dokka(project(":kmp-facelink-vmc"))
     dokka(project(":kmp-facelink-ifm"))
     dokka(project(":kmp-facelink-stream"))
     dokka(project(":kmp-facelink-vts"))
-    dokka(project(":kmp-facelink-interact"))
     dokka(project(":kmp-facelink-compose"))
 }
 
@@ -218,44 +206,7 @@ project(":kmp-facelink-avatar") {
     }
 }
 
-project(":kmp-facelink-actions") {
-    afterEvaluate {
-        detekt {
-            source.setFrom(
-                "src/commonMain/kotlin",
-                "src/commonTest/kotlin",
-            )
-        }
-    }
-}
-
-project(":kmp-facelink-voice") {
-    afterEvaluate {
-        detekt {
-            source.setFrom(
-                "src/commonMain/kotlin",
-                "src/androidMain/kotlin",
-                "src/iosMain/kotlin",
-                "src/commonTest/kotlin",
-            )
-        }
-    }
-}
-
-project(":kmp-facelink-llm") {
-    afterEvaluate {
-        detekt {
-            source.setFrom(
-                "src/commonMain/kotlin",
-                "src/androidMain/kotlin",
-                "src/iosMain/kotlin",
-                "src/commonTest/kotlin",
-            )
-        }
-    }
-}
-
-project(":kmp-facelink-pipeline") {
+project(":kmp-facelink-recording") {
     afterEvaluate {
         detekt {
             source.setFrom(
@@ -328,17 +279,6 @@ project(":kmp-facelink-vts") {
     }
 }
 
-project(":kmp-facelink-interact") {
-    afterEvaluate {
-        detekt {
-            source.setFrom(
-                "src/commonMain/kotlin",
-                "src/commonTest/kotlin",
-            )
-        }
-    }
-}
-
 project(":kmp-facelink-compose") {
     afterEvaluate {
         detekt {
@@ -371,22 +311,12 @@ tasks.register("validateModuleDependencies") {
         val allowedDependencies = mapOf(
             ":kmp-facelink" to emptySet(),
             ":kmp-facelink-avatar" to setOf(core),
-            ":kmp-facelink-actions" to setOf(core, ":kmp-facelink-interact"),
-            ":kmp-facelink-voice" to setOf(core, networking),
-            ":kmp-facelink-llm" to setOf(core, networking),
-            ":kmp-facelink-pipeline" to setOf(
-                core,
-                ":kmp-facelink-voice",
-                ":kmp-facelink-llm",
-                ":kmp-facelink-actions",
-                ":kmp-facelink-avatar",
-            ),
+            ":kmp-facelink-recording" to setOf(core),
             ":kmp-facelink-networking" to emptySet(),
             ":kmp-facelink-vmc" to setOf(core, networking),
             ":kmp-facelink-ifm" to setOf(core, networking),
             ":kmp-facelink-stream" to setOf(core),
             ":kmp-facelink-vts" to setOf(core),
-            ":kmp-facelink-interact" to setOf(core),
             ":kmp-facelink-compose" to setOf(core),
             ":kmp-facelink-capture" to setOf(core),
         )

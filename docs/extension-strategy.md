@@ -1,5 +1,10 @@
 # KMP-FaceLink Extension Strategy
 
+> **Status: historical proposal.** Superseded by the tracking-only scope in
+> [the migration inventory](migration/tracking-only.md). `kmp-facelink-actions` was removed in
+> #978 S06 and the effects module was never built; the module sketches below are kept as provenance
+> and are not the current SDK surface.
+
 Evolving KMP-FaceLink from a **pure tracking library** into a **Mobile VTuber SDK foundation**.
 
 ---

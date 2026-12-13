@@ -88,13 +88,12 @@ class SampleSourceContractTest(unittest.TestCase):
         ):
             self.assertIn(required, build)
 
-    def test_default_ios_sample_excludes_experimental_voice_toolchain(self) -> None:
+    def test_default_ios_sample_has_no_voice_or_actions_screen(self) -> None:
         project = self._read("iosApp/project.yml")
         content = self._read("iosApp/FaceLink/ContentView.swift")
-        self.assertIn("VoiceTrackingView.swift", project)
-        self.assertIn("ActionsTrackingView.swift", project)
-        self.assertNotIn("KMPFaceLinkVoice.framework", project)
-        self.assertNotIn("KMPFaceLinkActions.framework", project)
+        for removed in ("VoiceTrackingView.swift", "ActionsTrackingView.swift"):
+            self.assertFalse((ROOT / "iosApp" / "FaceLink" / removed).exists())
+            self.assertNotIn(removed, project)
         self.assertNotIn("KMPFaceLink.framework", project)
         self.assertEqual(1, project.count("SampleShared.framework"))
         self.assertNotIn("case voice", content)
@@ -105,11 +104,9 @@ class SampleSourceContractTest(unittest.TestCase):
         project_spec = self._read("iosApp/project.yml")
         checked_project = self._read("iosApp/FaceLink.xcodeproj/project.pbxproj")
         excluded = {
-            "ActionsTrackingView.swift",
             "HandTrackingView.swift",
             "HolisticTrackingView.swift",
             "SmoothingSettingsView.swift",
-            "VoiceTrackingView.swift",
         }
         for source_name in excluded:
             self.assertIn(f"- {source_name}", project_spec)

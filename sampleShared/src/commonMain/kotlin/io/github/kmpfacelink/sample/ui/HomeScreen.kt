@@ -182,21 +182,9 @@ private val featureCards = listOf(
         description = "Combined face + hand tracking in a single pipeline for full upper-body capture.",
     ),
     FeatureCardData(
-        mode = TrackingMode.ACTIONS,
-        icon = "\u26A1",
-        title = "Actions",
-        description = "High-level action detection built on top of face tracking data.",
-    ),
-    FeatureCardData(
-        mode = TrackingMode.VOICE,
-        icon = "\uD83C\uDFA4",
-        title = "Voice",
-        description = "TTS with real-time lip sync blend shapes and speech recognition.",
-    ),
-    FeatureCardData(
-        mode = TrackingMode.INTERACT,
-        icon = "💬",
-        title = "Interact",
-        description = "Live stream event feed with mock chat, gifts, raids, and action triggers.",
+        mode = TrackingMode.RECORDING,
+        icon = "\u23FA",
+        title = "Recording",
+        description = "Record face tracking frames in memory and review the captured session.",
     ),
 )

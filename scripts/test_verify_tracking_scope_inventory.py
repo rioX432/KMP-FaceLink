@@ -44,6 +44,64 @@ class TrackingScopeInventoryTest(unittest.TestCase):
     def project(self, path: str) -> dict:
         return next(p for p in self.inv["gradleProjects"] if p["path"] == path)
 
+    def add_candidate(
+        self,
+        name: str = "kmp-facelink-legacy",
+        depends_on: tuple[str, ...] = (":kmp-facelink",),
+        remove_after: tuple[str, ...] = (),
+    ) -> dict:
+        """A synthetic out-of-scope candidate, so these controls do not depend on real candidates."""
+        path = f":{name}"
+        suffix = name.removeprefix("kmp-facelink-")
+        framework = f"KMPFaceLink{suffix.capitalize()}"
+        package = f"io.github.kmpfacelink.{suffix}"
+        self.src[MODULE.SETTINGS] += f'\ninclude("{path}")\n'
+        self.src[f"{name}/build.gradle.kts"] = f'val xcf = XCFramework("{framework}")\n' + "".join(
+            f'api(project("{dependency}"))\n' for dependency in depends_on
+        )
+        guide = f"docs/{suffix}-guide.md"
+        self.files[guide] = f"Add `{package}` from `{name}`."
+        self.src[MODULE.MIGRATION_DOC] += f"\n| `{path}` | `out-of-scope-candidate` | None |\n"
+        entry = {
+            "path": path,
+            "classification": "out-of-scope-candidate",
+            "disposition": "removal-approved",
+            "maven": False,
+            "bom": False,
+            "dokka": False,
+            "xcframework": framework,
+            "xcframeworkPublished": False,
+            "swiftProduct": False,
+            "dependsOn": sorted(depends_on),
+            "packages": [package],
+            "protectedContracts": [],
+            "removal": {
+                "removeAfter": list(remove_after),
+                "extraPrerequisites": [],
+                "ownedSurfaces": [f"{name}/"],
+                "inboundReferences": [{"path": guide, "surface": "docs"}],
+            },
+        }
+        self.inv["gradleProjects"].append(entry)
+        return entry
+
+    def add_removed(self, name: str = "kmp-facelink-retired") -> dict:
+        """A synthetic removed module named by one explicit historical reference."""
+        suffix = name.removeprefix("kmp-facelink-")
+        history = f"docs/{suffix}-history.md"
+        self.files[history] = f"`{name}` was removed; pin the last release that shipped it."
+        self.src[MODULE.MIGRATION_DOC] += f"\n| `{name}` | #999 S99 | None |\n"
+        entry = {
+            "path": f":{name}",
+            "removedBy": "#999 S99",
+            "xcframework": f"KMPFaceLink{suffix.capitalize()}",
+            "packages": [f"io.github.kmpfacelink.{suffix}"],
+            "replacement": "None.",
+            "historicalReferences": [{"path": history, "reason": "Fixture history."}],
+        }
+        self.inv.setdefault("removedModules", []).append(entry)
+        return entry
+
     # Positive control -------------------------------------------------------------------------
 
     def test_repository_inventory_passes(self) -> None:
@@ -55,7 +113,8 @@ class TrackingScopeInventoryTest(unittest.TestCase):
             if project["classification"] != "out-of-scope-candidate":
                 continue
             for earlier in project["removal"]["removeAfter"]:
-                self.assertLess(order.index(earlier), order.index(project["path"]))
+                if earlier in order:  # a removed module is already gone
+                    self.assertLess(order.index(earlier), order.index(project["path"]))
 
     # Settings / classification ---------------------------------------------------------------
 
@@ -81,9 +140,13 @@ class TrackingScopeInventoryTest(unittest.TestCase):
         self.project(":kmp-facelink-vts")["classification"] = "experimental"
         self.assertViolation("unknown classification 'experimental'")
 
+    def test_synthetic_candidate_passes(self) -> None:
+        self.add_candidate()
+        self.assertEqual([], self.violations())
+
     def test_candidate_without_pending_disposition_fails(self) -> None:
-        self.project(":kmp-facelink-llm")["disposition"] = "retain"
-        self.assertViolation("only out-of-scope candidates carry the pending removal disposition")
+        self.add_candidate()["disposition"] = "retain"
+        self.assertViolation("only out-of-scope candidates carry the removal-approved disposition")
 
     def test_unknown_included_build_fails(self) -> None:
         self.src[MODULE.SETTINGS] = self.src[MODULE.SETTINGS].replace(
@@ -135,7 +198,7 @@ class TrackingScopeInventoryTest(unittest.TestCase):
 
     def test_swift_generator_order_drift_fails(self) -> None:
         self.src[MODULE.SWIFT_GENERATOR] = self.src[MODULE.SWIFT_GENERATOR].replace(
-            '    "KMPFaceLinkInteract",\n', '    "KMPFaceLinkInteract",\n    "KMPFaceLinkCompose",\n'
+            '    "KMPFaceLinkIFM",\n', '    "KMPFaceLinkIFM",\n    "KMPFaceLinkCompose",\n'
         )
         self.assertViolation("CANONICAL_ORDER: source declares ['KMPFaceLinkCompose']")
 
@@ -144,6 +207,22 @@ class TrackingScopeInventoryTest(unittest.TestCase):
             '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),', ""
         )
         self.assertViolation("Package.swift products: inventory expects ['KMPFaceLinkIFM']")
+
+    def test_unreleased_published_framework_may_appear_in_manifest(self) -> None:
+        self.src[MODULE.SWIFT_MANIFEST] = self.src[MODULE.SWIFT_MANIFEST].replace(
+            '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),',
+            '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),\n'
+            '        .library(name: "KMPFaceLinkRecording", targets: ["KMPFaceLinkRecording"]),',
+        )
+        self.assertEqual([], self.violations())
+
+    def test_unknown_swift_manifest_product_fails(self) -> None:
+        self.src[MODULE.SWIFT_MANIFEST] = self.src[MODULE.SWIFT_MANIFEST].replace(
+            '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),',
+            '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),\n'
+            '        .library(name: "KMPFaceLinkCompose", targets: ["KMPFaceLinkCompose"]),',
+        )
+        self.assertViolation("Package.swift products: source declares ['KMPFaceLinkCompose']")
 
     def test_declared_xcframework_drift_fails(self) -> None:
         self.project(":kmp-facelink-compose")["xcframework"] = None
@@ -163,45 +242,122 @@ class TrackingScopeInventoryTest(unittest.TestCase):
         self.assertViolation("kmp-facelink-vmc/build.gradle.kts project dependencies")
 
     def test_retained_module_depending_on_candidate_fails(self) -> None:
+        self.add_candidate()
         build = "kmp-facelink-avatar/build.gradle.kts"
-        self.src[build] += '\n// injected\nval x = project(":kmp-facelink-voice")\n'
-        self.project(":kmp-facelink-avatar")["dependsOn"].append(":kmp-facelink-voice")
+        self.src[build] += '\n// injected\nval x = project(":kmp-facelink-legacy")\n'
+        self.project(":kmp-facelink-avatar")["dependsOn"].append(":kmp-facelink-legacy")
         self.project(":kmp-facelink-avatar")["dependsOn"].sort()
-        self.assertViolation("retained module depends on candidate :kmp-facelink-voice")
+        self.assertViolation("retained module depends on candidate :kmp-facelink-legacy")
 
     def test_remove_after_missing_dependent_fails(self) -> None:
-        self.project(":kmp-facelink-interact")["removal"]["removeAfter"] = []
-        self.assertViolation(":kmp-facelink-actions depends on it, so removeAfter must include")
+        self.add_candidate("kmp-facelink-base")
+        self.add_candidate("kmp-facelink-top", depends_on=(":kmp-facelink", ":kmp-facelink-base"))
+        self.assertViolation(":kmp-facelink-top depends on it, so removeAfter must include")
 
     def test_remove_after_cycle_fails(self) -> None:
-        self.project(":kmp-facelink-pipeline")["removal"]["removeAfter"] = [":kmp-facelink-interact"]
+        self.add_candidate("kmp-facelink-first", remove_after=(":kmp-facelink-second",))
+        self.add_candidate("kmp-facelink-second", remove_after=(":kmp-facelink-first",))
         self.assertViolation("removeAfter cycle")
+
+    def test_remove_after_may_name_a_removed_module(self) -> None:
+        self.add_removed()
+        self.add_candidate(remove_after=(":kmp-facelink-retired",))
+        self.assertEqual([], self.violations())
+        self.assertIn(":kmp-facelink-legacy", MODULE.removal_order(self.inv))
 
     # Inbound references ----------------------------------------------------------------------
 
     def test_new_unlisted_reference_fails(self) -> None:
-        self.files["docs/new-guide.md"] = "Add `io.github.kmpfacelink.voice` to your app."
+        self.add_candidate()
+        self.files["docs/new-guide.md"] = "Add `io.github.kmpfacelink.legacy` to your app."
         self.assertViolation("docs/new-guide.md references it but is not on its inbound-reference")
 
     def test_framework_name_reference_is_detected(self) -> None:
-        self.files["iosApp/FaceLink/NewView.swift"] = "import KMPFaceLinkInteract\n"
+        self.add_candidate()
+        self.files["iosApp/FaceLink/NewView.swift"] = "import KMPFaceLinkLegacy\n"
         self.assertViolation("iosApp/FaceLink/NewView.swift references it")
 
     def test_similar_name_is_not_a_reference(self) -> None:
-        self.files["docs/new-guide.md"] = "kmp-facelink-actionsfoo and io.github.kmpfacelink.voicex"
+        self.add_candidate()
+        self.files["docs/new-guide.md"] = "kmp-facelink-legacyfoo and io.github.kmpfacelink.legacyx"
         self.assertEqual([], self.violations())
 
     def test_excluded_history_is_not_scanned(self) -> None:
-        self.files["docs/research/new-note.md"] = "kmp-facelink-voice"
+        self.add_candidate()
+        self.files["docs/research/new-note.md"] = "kmp-facelink-legacy"
         self.assertEqual([], self.violations())
 
     def test_stale_checklist_entry_fails(self) -> None:
-        self.files["docs/on-device-llm.md"] = "Moved."
-        self.assertViolation("inbound reference 'docs/on-device-llm.md' no longer references it")
+        self.add_candidate()
+        self.files["docs/legacy-guide.md"] = "Moved."
+        self.assertViolation("inbound reference 'docs/legacy-guide.md' no longer references it")
 
     def test_unknown_surface_fails(self) -> None:
-        self.project(":kmp-facelink-llm")["removal"]["inboundReferences"][0]["surface"] = "misc"
+        self.add_candidate()["removal"]["inboundReferences"][0]["surface"] = "misc"
         self.assertViolation("unknown surface 'misc'")
+
+    # Removed modules -------------------------------------------------------------------------
+
+    def test_synthetic_removed_module_passes(self) -> None:
+        self.add_removed()
+        self.assertEqual([], self.violations())
+
+    def test_removed_module_still_included_fails(self) -> None:
+        self.add_removed()
+        self.src[MODULE.SETTINGS] += '\ninclude(":kmp-facelink-retired")\n'
+        self.assertViolation("removed module is still included")
+
+    def test_removed_module_with_tracked_sources_fails(self) -> None:
+        self.add_removed()
+        self.files["kmp-facelink-retired/src/commonMain/kotlin/Leftover.kt"] = "object Leftover"
+        self.assertViolation("removed module still has tracked files")
+
+    def test_live_reference_to_removed_module_fails(self) -> None:
+        self.add_removed()
+        self.files["sampleShared/build.gradle.kts"] += '\nimplementation(project(":kmp-facelink-retired"))\n'
+        self.assertViolation(
+            "sampleShared/build.gradle.kts names the removed module but is not an explicit historical"
+        )
+
+    def test_removed_package_import_is_detected(self) -> None:
+        self.add_removed()
+        self.files["androidApp/src/main/kotlin/New.kt"] = "import io.github.kmpfacelink.retired.Thing\n"
+        self.assertViolation("androidApp/src/main/kotlin/New.kt names the removed module")
+
+    def test_removed_framework_import_is_detected(self) -> None:
+        self.add_removed()
+        self.files["iosApp/FaceLink/NewView.swift"] = "import KMPFaceLinkRetired\n"
+        self.assertViolation("iosApp/FaceLink/NewView.swift names the removed module")
+
+    def test_stale_historical_reference_fails(self) -> None:
+        self.add_removed()
+        self.files["docs/retired-history.md"] = "Nothing here."
+        self.assertViolation("historical reference 'docs/retired-history.md' no longer names it")
+
+    def test_historical_reference_without_reason_fails(self) -> None:
+        self.add_removed()["historicalReferences"][0]["reason"] = " "
+        self.assertViolation("needs a reason")
+
+    def test_removed_module_also_listed_as_project_fails(self) -> None:
+        self.add_removed()
+        self.inv["removedModules"][0]["path"] = ":kmp-facelink-vts"
+        self.assertViolation("listed both as a Gradle project and as a removed module")
+
+    def test_removed_module_missing_from_migration_log_fails(self) -> None:
+        self.add_removed()
+        self.src[MODULE.MIGRATION_DOC] = self.src[MODULE.MIGRATION_DOC].replace(
+            "| `kmp-facelink-retired` | #999 S99 | None |", ""
+        )
+        self.assertViolation("removed-module table: inventory expects ['kmp-facelink-retired']")
+
+    def test_removed_framework_may_stay_in_released_manifest(self) -> None:
+        self.add_removed()
+        self.src[MODULE.SWIFT_MANIFEST] = self.src[MODULE.SWIFT_MANIFEST].replace(
+            '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),',
+            '.library(name: "KMPFaceLinkIFM", targets: ["KMPFaceLinkIFM"]),\n'
+            '        .library(name: "KMPFaceLinkRetired", targets: ["KMPFaceLinkRetired"]),',
+        )
+        self.assertEqual([], self.violations())
 
     # Migration guide ---------------------------------------------------------------------------
 

@@ -24,10 +24,7 @@ kmp-facelink = "0.3.0"
 [libraries]
 kmp-facelink = { module = "com.anotherball:kmp-facelink", version.ref = "kmp-facelink" }
 kmp-facelink-avatar = { module = "com.anotherball:kmp-facelink-avatar", version.ref = "kmp-facelink" }
-kmp-facelink-actions = { module = "com.anotherball:kmp-facelink-actions", version.ref = "kmp-facelink" }
-kmp-facelink-voice = { module = "com.anotherball:kmp-facelink-voice", version.ref = "kmp-facelink" }
-kmp-facelink-llm = { module = "com.anotherball:kmp-facelink-llm", version.ref = "kmp-facelink" }
-kmp-facelink-pipeline = { module = "com.anotherball:kmp-facelink-pipeline", version.ref = "kmp-facelink" }
+kmp-facelink-recording = { module = "com.anotherball:kmp-facelink-recording", version.ref = "kmp-facelink" }
 kmp-facelink-vmc = { module = "com.anotherball:kmp-facelink-vmc", version.ref = "kmp-facelink" }
 kmp-facelink-ifm = { module = "com.anotherball:kmp-facelink-ifm", version.ref = "kmp-facelink" }
 kmp-facelink-stream = { module = "com.anotherball:kmp-facelink-stream", version.ref = "kmp-facelink" }
@@ -42,7 +39,6 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.kmp.facelink)          // Core tracking
             implementation(libs.kmp.facelink.avatar)   // Live2D/VRM mapping
-            implementation(libs.kmp.facelink.actions)  // Gesture triggers
             // Add other modules as needed
         }
     }
@@ -60,7 +56,6 @@ dependencies {
     implementation(platform("com.anotherball:kmp-facelink-bom:0.3.0"))
     implementation("com.anotherball:kmp-facelink")          // No version needed
     implementation("com.anotherball:kmp-facelink-avatar")   // No version needed
-    implementation("com.anotherball:kmp-facelink-actions")  // No version needed
     // Add other modules as needed
 }
 ```
@@ -103,10 +98,7 @@ Provide `gpr.user` / `gpr.key` in `~/.gradle/gradle.properties` (or `GITHUB_ACTO
 5. Choose the libraries you need:
    - `KMPFaceLink` — Core tracking
    - `KMPFaceLinkAvatar` — Live2D/VRM parameter mapping
-   - `KMPFaceLinkActions` — Gesture and expression triggers
-   - `KMPFaceLinkVoice` — ASR, TTS, and lip sync
-   - `KMPFaceLinkLlm` — LLM streaming API
-   - `KMPFaceLinkPipeline` — Full avatar pipeline
+   - `KMPFaceLinkRecording` — Tracking recording and playback
    - `KMPFaceLinkNetworking` — UDP networking utilities
    - `KMPFaceLinkVMC` — VMC Protocol support
    - `KMPFaceLinkIFM` — iFacialMocap protocol
@@ -136,10 +128,7 @@ targets: [
 | BOM | `kmp-facelink-bom` | -- | Version alignment (Android-only; not usable in KMP `commonMain`) |
 | Core | `kmp-facelink` | `KMPFaceLink` | Face, hand, and body tracking |
 | Avatar | `kmp-facelink-avatar` | `KMPFaceLinkAvatar` | Live2D and VRM parameter mapping |
-| Actions | `kmp-facelink-actions` | `KMPFaceLinkActions` | Gesture and expression triggers |
-| Voice | `kmp-facelink-voice` | `KMPFaceLinkVoice` | ASR, TTS, and lip sync |
-| LLM | `kmp-facelink-llm` | `KMPFaceLinkLlm` | LLM streaming (cloud + on-device) |
-| Pipeline | `kmp-facelink-pipeline` | `KMPFaceLinkPipeline` | Voice → LLM → TTS → Animation |
+| Recording | `kmp-facelink-recording` | `KMPFaceLinkRecording` | Tracking recording and timed playback |
 | Networking | `kmp-facelink-networking` | `KMPFaceLinkNetworking` | Shared UDP socket utilities |
 | VMC | `kmp-facelink-vmc` | `KMPFaceLinkVMC` | VMC Protocol (OSC over UDP) |
 | IFM | `kmp-facelink-ifm` | `KMPFaceLinkIFM` | iFacialMocap protocol output |

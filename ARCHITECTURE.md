@@ -2,18 +2,17 @@
 
 ## High-Level Overview
 
-KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tracking engines (MediaPipe on Android, ARKit/Vision on iOS) behind a unified Kotlin API. Extension modules layer avatar mapping, gesture actions, voice, LLM, and protocol output on top of the core tracking layer.
+KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tracking engines (MediaPipe on Android, ARKit/Vision on iOS) behind a unified Kotlin API. Extension modules layer avatar mapping, recording, and protocol output on top of the core tracking layer.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │                     Consumer Application                     │
 ├──────────────────────────────────────────────────────────────┤
-│  Pipeline │ Interact │   VMC  │  IFM  │ Stream │    VTS     │
-│  (voice→llm→tts→lip→expr)    │ (OSC) │ (UDP) │  (WS)  │ (Plugin) │
+│      VMC      │      IFM      │     Stream    │     VTS      │
+│     (OSC)     │     (UDP)     │      (WS)     │   (Plugin)   │
 ├──────────────────────────────────────────────────────────────┤
-│    Voice   │   LLM    │  Avatar  │ Actions │  Networking    │
-│  (ASR/TTS) │ (cloud+  │ (Live2D, │ (gesture│  (UDP, mDNS)  │
-│  (lip sync)│  device) │  VRM)    │  emotion│               │
+│       Avatar       │      Recording      │     Networking    │
+│   (Live2D, VRM)    │   (record, replay)  │    (UDP, mDNS)    │
 ├──────────────────────────────────────────────────────────────┤
 │              kmp-facelink (Core Tracking)                    │
 │   Face │ Hand │ Body │ Holistic │ BlendShape │ Smoothing    │
@@ -29,16 +28,12 @@ KMP-FaceLink is a modular Kotlin Multiplatform SDK that wraps platform-native tr
 KMP-FaceLink/
 ├── kmp-facelink/                  # Core tracking API (face, hand, body, holistic)
 ├── kmp-facelink-avatar/           # BlendShape → Live2D / VRM parameter mapping
-├── kmp-facelink-actions/          # Gesture triggers, emotion classification, recording
-├── kmp-facelink-voice/            # TTS, ASR, multilingual lip sync
-├── kmp-facelink-llm/              # LLM streaming (cloud + on-device + hybrid)
-├── kmp-facelink-pipeline/         # AI avatar pipeline orchestration
+├── kmp-facelink-recording/        # In-memory tracking recording and timed playback
 ├── kmp-facelink-networking/       # Shared UDP socket, time utils, mDNS discovery
 ├── kmp-facelink-vmc/              # VMC Protocol (OSC over UDP) sender/receiver
 ├── kmp-facelink-ifm/              # iFacialMocap protocol output
 ├── kmp-facelink-stream/           # WebSocket streaming server
 ├── kmp-facelink-vts/              # VTube Studio Plugin API integration
-├── kmp-facelink-interact/         # Stream interaction (Twitch, YouTube chat events)
 ├── kmp-facelink-compose/          # Compose Multiplatform remember helpers for trackers
 ├── kmp-facelink-bom/              # Bill of Materials for version alignment
 ├── kmp-facelink-cbridge/          # C interop bridge for native bindings
@@ -59,7 +54,6 @@ KMP-FaceLink/
 │   ├── publishing.md
 │   ├── migration.md
 │   ├── troubleshooting.md
-│   ├── on-device-llm.md
 │   ├── extension-strategy.md
 │   ├── design/                    # Architecture diagrams
 │   └── research/                  # Experimental feature research
@@ -67,8 +61,6 @@ KMP-FaceLink/
 ├── scripts/                       # Utility scripts (ML quantization, SPM generation)
 ├── tools/                         # Training and calibration tools
 ├── maestro/                       # Maestro E2E test flows
-├── whisper/                       # Whisper speech-to-text integration
-├── whisper.cpp/                   # Whisper C++ backend
 ├── live2d/                        # Live2D SDK integration artifacts
 │
 ├── llms.txt                       # LLM-friendly project overview
@@ -83,37 +75,22 @@ KMP-FaceLink/
 graph TD
     core[kmp-facelink]
     avatar[kmp-facelink-avatar]
-    actions[kmp-facelink-actions]
-    voice[kmp-facelink-voice]
-    llm[kmp-facelink-llm]
-    pipeline[kmp-facelink-pipeline]
+    recording[kmp-facelink-recording]
     net[kmp-facelink-networking]
     vmc[kmp-facelink-vmc]
     ifm[kmp-facelink-ifm]
     stream[kmp-facelink-stream]
     vts[kmp-facelink-vts]
-    interact[kmp-facelink-interact]
     compose[kmp-facelink-compose]
 
     avatar --> core
-    actions --> core
-    voice --> core
-    voice --> net
-    llm --> core
-    llm --> net
-    pipeline --> core
-    pipeline --> voice
-    pipeline --> llm
-    pipeline --> actions
-    pipeline --> avatar
+    recording --> core
     vmc --> core
     vmc --> net
     ifm --> core
     ifm --> net
     stream --> core
     vts --> core
-    interact --> core
-    interact --> actions
     compose --> core
 ```
 
@@ -123,16 +100,12 @@ graph TD
 |--------|---------|-----------|-------------|
 | `kmp-facelink` | Android, iOS, JVM, Wasm | **Stable** | Core face/hand/body tracking with N-euro Predictor smoothing and depth-aware hand Z-axis correction |
 | `kmp-facelink-avatar` | Android, iOS, Wasm | **Stable** | BlendShape → Live2D / VRM / VRChat parameter mapping |
-| `kmp-facelink-actions` | Android, iOS, Wasm | **Stable** | Gesture triggers, emotion classification, tracking recording |
-| `kmp-facelink-voice` | Android, iOS | **Experimental** | TTS (OpenAI, ElevenLabs, Voicevox), ASR (Whisper), lip sync |
-| `kmp-facelink-llm` | Android, iOS | **Experimental** | LLM streaming with cloud, on-device (llama.cpp, Apple FM), and hybrid routing |
-| `kmp-facelink-pipeline` | Common only | **Experimental** | Voice → LLM → TTS → LipSync → Expression orchestration |
+| `kmp-facelink-recording` | Android, iOS | **Stable** | In-memory face tracking recording and timed playback |
 | `kmp-facelink-networking` | Android, iOS | **Stable** | Shared UDP socket, mDNS/NSD discovery |
 | `kmp-facelink-vmc` | Common only | **Stable** | VMC Protocol (OSC over UDP) for VRM apps |
 | `kmp-facelink-ifm` | Common only | **Stable** | iFacialMocap protocol output for VTube Studio |
 | `kmp-facelink-stream` | JVM only | **Experimental** | WebSocket/WebRTC streaming server |
 | `kmp-facelink-vts` | JVM only | **Stable** | VTube Studio Plugin API via WebSocket |
-| `kmp-facelink-interact` | Common only | **Stable** | Stream event aggregation (Twitch EventSub, YouTube Live Chat) |
 | `kmp-facelink-compose` | Android, iOS, JVM | **Stable** | Compose Multiplatform `remember*` helpers for tracker lifecycle (incl. Compose Desktop) |
 | `kmp-facelink-bom` | — | **Stable** | Bill of Materials (dependency version alignment) |
 
@@ -161,8 +134,6 @@ Each library module follows this pattern:
 | Hand | `MediaPipeHandTracker` | Hand Landmarker with gesture classification |
 | Body | `MediaPipeBodyTracker` | Pose Landmarker |
 | Camera | `CameraXManager` | `ImageProxyConverter` + `BitmapPool` for bitmap reuse |
-| Voice | `WhisperCppBridge` | JNI bindings + Android AudioRecord/AudioTrack |
-| LLM | `LlamaCppEngine` | llama.cpp JNI for on-device inference |
 
 ### iOS (ARKit + Vision)
 
@@ -171,8 +142,6 @@ Each library module follows this pattern:
 | Face | `ARKitFaceTracker` | ARFaceTrackingConfiguration (TrueDepth) |
 | Hand | `VisionHandTracker` | VNDetectHumanHandPoseRequest + AVCaptureSession |
 | Body | `VisionBodyTracker` | VNDetectHumanBodyPose3DRequest + AVCaptureSession |
-| Voice | `WhisperCppBridge` | Native bindings + AVFoundation |
-| LLM | `FoundationModelsProvider` | Apple Foundation Models (iOS 26+) |
 
 ### JVM (ONNX Runtime)
 
@@ -186,7 +155,7 @@ Face tracking via ONNX Runtime + JavaCV. Hand and body tracking are no-op stubs.
 | Hand | `MediaPipeWasmHandTracker` | Hand Landmarker JS interop |
 | Body | `MediaPipeWasmBodyTracker` | Pose Landmarker JS interop |
 
-Avatar mapping and action triggers are fully functional. WebGPU delegate detection is handled by `WebGpuCapability`. The host page must set `globalThis.__faceLinkVision` to the loaded `@mediapipe/tasks-vision` module before starting a tracker.
+Avatar mapping is fully functional. WebGPU delegate detection is handled by `WebGpuCapability`. The host page must set `globalThis.__faceLinkVision` to the loaded `@mediapipe/tasks-vision` module before starting a tracker.
 
 Remaining gaps: holistic tracking is a no-op stub (`NoOpHolisticTracker`), smoothing (`SmoothingConfig` filters) is not yet implemented on the Wasm trackers, and depth estimation is not available (Android-only).
 

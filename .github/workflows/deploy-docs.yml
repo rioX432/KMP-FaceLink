@@ -42,9 +42,6 @@ jobs:
       - name: Set up local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Setup whisper.cpp for iOS
-        run: ./scripts/setup-whisper-ios.sh
-
       - name: Generate Dokka HTML
         run: ./gradlew dokkaGenerate
 

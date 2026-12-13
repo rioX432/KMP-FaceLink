@@ -26,8 +26,7 @@ pinned in `gradle/libs.versions.toml`.
 | `kmp-facelink` | `wasmJs { browser() }` in `kmp-facelink/build.gradle.kts` | Face/hand/body trackers via MediaPipe JS; holistic is a no-op |
 | `kmp-facelink-avatar` | `wasmJs { browser() }` in `kmp-facelink-avatar/build.gradle.kts` | Common code only |
 
-Every other library module declares no `wasmJs` target in its build file, including
-`kmp-facelink-actions`. `kmp-facelink-stream` and `kmp-facelink-vts` are JVM-only.
+Every other library module declares no `wasmJs` target in its build file. `kmp-facelink-stream` and `kmp-facelink-vts` are JVM-only.
 
 ## wasmJs actual implementations (kmp-facelink core)
 

@@ -1,4 +1,4 @@
-// Copyright (c) KMP-FaceLink contributors. Licensed under Apache-2.0.
+// Copyright (c) KMP-FaceLink contributors. Licensed under the MIT License; see LICENSE at the repository root.
 
 // C bridge between Unity (DllImport) and KMP-FaceLink iOS (Kotlin/Native).
 //

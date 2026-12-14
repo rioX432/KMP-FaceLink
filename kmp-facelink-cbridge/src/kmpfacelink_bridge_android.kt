@@ -7,7 +7,7 @@
 
 package io.github.kmpfacelink.cbridge
 
-// Copyright (c) KMP-FaceLink contributors. Licensed under Apache-2.0.
+// Copyright (c) KMP-FaceLink contributors. Licensed under the MIT License; see LICENSE at the repository root.
 import android.content.Context
 import io.github.kmpfacelink.api.FaceTracker
 import io.github.kmpfacelink.api.HandTracker

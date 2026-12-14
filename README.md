@@ -8,6 +8,8 @@
 [![API Docs](https://img.shields.io/badge/API%20Docs-Dokka-blue)](https://riox432.github.io/KMP-FaceLink/)
 [![Coverage](https://img.shields.io/badge/Coverage-Report-brightgreen)](https://github.com/rioX432/KMP-FaceLink/actions/workflows/ci.yml)
 
+> **Development has moved.** KMP-FaceLink is now developed in a private repository, and this repository is the distribution mirror. Releases, the Maven packages (`com.anotherball:kmp-facelink*`) and the Swift package keep being published from here, so nothing changes for users. Pull requests opened here are not merged directly.
+
 Unified face, hand & body tracking SDK for Kotlin Multiplatform — one API across platforms. The
 shared API does not imply equal estimator capability or measured quality on every platform.
 

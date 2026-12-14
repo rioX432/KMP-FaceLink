@@ -24,7 +24,7 @@
     "url": "https://github.com/rioX432/KMP-FaceLink.git",
     "directory": "unity-plugin"
   },
-  "license": "Apache-2.0",
+  "license": "MIT",
   "samples": [
     {
       "displayName": "Face Tracking",

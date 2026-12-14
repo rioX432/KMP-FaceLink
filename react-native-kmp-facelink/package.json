@@ -42,7 +42,7 @@
     "directory": "react-native-kmp-facelink"
   },
   "author": "KMP-FaceLink contributors",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "homepage": "https://github.com/rioX432/KMP-FaceLink#readme",
   "peerDependencies": {
     "react": ">=18.0.0",

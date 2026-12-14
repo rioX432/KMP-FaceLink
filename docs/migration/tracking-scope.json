@@ -904,9 +904,11 @@
       "classification": "core-tracking",
       "protectedContracts": [
         "replay-conformance-format",
-        "live-link-52-order"
+        "live-link-52-order",
+        "head-transform-six-float",
+        "sparse-blendshape-missing-vs-zero"
       ],
-      "notes": "Rust parity workspace (facelink-core, facelink-replay); publish = false; no FFI binding."
+      "notes": "Rust parity workspace (facelink-core, facelink-replay, facelink-native); publish = false; facelink-native exposes a versioned C ABI; no JNI or Swift binding."
     },
     {
       "path": "tools/facelink_conformance",

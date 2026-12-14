@@ -8,6 +8,7 @@ Toolchain is pinned in `rust-toolchain.toml` (1.99.0); there are no third-party 
 |---|---|
 | `facelink-core` | Pure state machine: 52-channel types, source ordering and latch, image-geometry guard, ESTIMATOR and MEDIAPIPE_APERTURE scalar fitting with the Face Mesh model contract, legacy One-Euro/category filters (f32), timestamp category filter (f64 state), live EMA and Kalman smoothers (f32), selection, Live Link lowering, and `face_tracking`: field-for-field mirror types of Kotlin `FaceTrackingData`. No file, network or camera APIs. |
 | `facelink-replay` | JSONL readers/writers (`facelink-observation-replay/1` in, `facelink-observation-output/1` out; `facelink-live-smoother-replay/1` in, `facelink-live-smoother-output/1` out), the `facelink-face-tracking-snapshot/1` codec, strict duplicate-key-rejecting JSON parser, SHA-256, and the `facelink-replay` CLI. |
+| `facelink-native` | Native session boundary: the safe Rust `NativeSession` API and the versioned C ABI declared in `crates/facelink-native/include/facelink_native.h` (`cdylib` + `staticlib`). One observation in, one atomic snapshot out, over the real `TrackingSession`. |
 
 ## CLI
 
@@ -30,7 +31,8 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-CI runs these three checks with the pinned toolchain in the `rust-core` job of `.github/workflows/ci.yml`.
+CI runs these three checks with the pinned toolchain in the `rust-core` job of `.github/workflows/ci.yml`, then
+`cargo run -p facelink-native --example native_host` and `crates/facelink-native/c/run_c_consumer.sh` (below).
 
 `python3 scripts/kotlin_rust_parity.py` (also run by that job) replays every parity fixture through the Kotlin
 `experimentalReplay` task and this crate at the current checkout, compares the two fresh outputs, and compares the
@@ -109,7 +111,46 @@ Rust spell some floats differently). This is a conformance format, not a per-fra
 The candidate session's own duplicate/out-of-order check is not implemented: the processor rejects those frames earlier, so it is unreachable.
 The JSON reader also rejects lone surrogate escapes, which is stricter than the Python validator.
 
+`NATIVE_SESSION_C_ABI_V1` (`facelink-native`, `FLN_ABI_VERSION 1`): a host that runs its own camera and estimator
+submits one observation per estimator result and reads the latest snapshot, with no Kotlin runtime and no per-frame
+JSON. The header documents every rule; in short:
+
+- Observation (`FlnObservation`, schema 1): 52 floats in Live Link order with a `present_mask` (a clear bit is absent,
+  the float is ignored; a set bit with `0.0` is a measured rest value), source session / configuration id, epoch and
+  processing revision (the core's `SourceContext`), `timestamp_ms` on the host monotonic clock, an optional
+  `result_timestamp_ms` on the same clock (source age = result - capture; minimal optional extension, the library
+  reads no clock), and an optional head pose in the legacy six-float contract (degrees, metres) with an optional
+  column-major 4x4 matrix. Unknown schema, clock, head space, matrix layout or flag bits are refused before the core.
+- Session: `fln_session_create` / `configure` / `submit` / `read_latest` / `reset` / `release`, plus
+  `fln_get_capabilities`, `fln_channel_name` and `fln_last_error` (per thread). Handles come from a bounded registry
+  (`FLN_MAX_SESSIONS`) and are never reused, so a released handle is `FLN_STATUS_STALE_HANDLE`, not a use-after-free.
+  Every caller struct carries `struct_size`; the config carries `abi_version`. Panics are caught at the boundary.
+- `submit` runs the core synchronously on the calling thread. Accepted and no-face outcomes replace the single
+  snapshot slot (latest wins, `unread_replaced` counts snapshots nobody read); a core rejection is returned to the
+  submitter and leaves the snapshot. `reset` and `configure` start a new `session_generation` with a fresh core and no
+  snapshot. One mutex per session serializes calls, so a reader never sees a torn snapshot.
+- Snapshot (`FlnSnapshot`, schema 1): `raw` (estimator), `processed` (core `trial`, `processed_applied` names the
+  temporal filter) and `published` (`published_plane` says RAW for BASELINE/SHADOW, PROCESSED for SELECTED, so a
+  renderer does not filter twice), each with its present mask; head pose passed through unprocessed.
+- Not in v1, reported as unsupported by `fln_get_capabilities` and never faked: landmarks, calibration profiles,
+  selection routes, gaze, multiple faces, per-channel confidence, head pose processing.
+
+Tests: `tests/header_sync.rs` parses the hand-written header and compares every constant, prototype, struct field,
+offset and size with the Rust side; `tests/abi_replay_parity.rs` feeds every committed replay trace the ABI can
+express (no profile, routes or landmarks) through the C functions and compares status, rejection, estimator, trial and
+published with the Kotlin `experimentalReplay` references at the parity tolerance; `tests/abi_golden.rs` covers the
+shared Live Link fixture, sides, units, matrix layout, absent vs zero, schema/length/ABI refusals, ordering, reset and
+stale handles, and runs its oracle against single-stage mutations; `tests/lifecycle.rs`, `tests/capacity.rs` and
+`tests/allocation.rs` cover restart, calls racing a release, concurrent readers, backpressure, the registry bound and
+zero net heap growth while streaming.
+
+`crates/facelink-native/c/run_c_consumer.sh [--bench]` builds the crate in release, stages the header and the static
+and dynamic libraries out of tree, compiles `c/consumer_smoke.c` with the system C compiler against the staged copies,
+runs both binaries and prints a receipt (git SHA, toolchains, SHA-256 of header, source and libraries).
+`cargo bench -p facelink-native --bench ffi_copy` measures the core alone, the Rust session, a C submit and a C read
+on prebuilt inputs (no inference).
+
 ## Not supported
 
-Landmark detection itself (the core only reads landmarks it is given), native camera capture, and any FFI binding (JNI,
-Swift). None of these exist as stubs. `SmoothingConfig.NeuroPredictive` (placeholder weights) has no port.
+Landmark detection itself (the core only reads landmarks it is given), native camera capture, and JNI or Swift
+bindings and packaged Android (AAR) or iOS (XCFramework) artifacts of `facelink-native`. None of these exist as stubs. `SmoothingConfig.NeuroPredictive` (placeholder weights) has no port.

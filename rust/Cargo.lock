@@ -7,6 +7,14 @@ name = "facelink-core"
 version = "0.1.0"
 
 [[package]]
+name = "facelink-native"
+version = "0.1.0"
+dependencies = [
+ "facelink-core",
+ "facelink-replay",
+]
+
+[[package]]
 name = "facelink-replay"
 version = "0.1.0"
 dependencies = [

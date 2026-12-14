@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/facelink-core", "crates/facelink-replay"]
+members = ["crates/facelink-core", "crates/facelink-replay", "crates/facelink-native"]
 
 [workspace.package]
 version = "0.1.0"
